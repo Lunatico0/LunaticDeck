@@ -1,0 +1,12 @@
+Logo de LunaticDeck: la luna creciente partida en cuatro teclas, un cuadrante en ámbar y la estrella.
+Colores: fondo #06191D, teal #2DD4BF, ámbar #FBBF24. Bandeja clara: teal #0F766E y ámbar #B45309.
+
+web/icon.svg                  Favicon del web client (public/icon.svg).
+windows/icon.ico              Tauri: 16, 24, 32, 48, 64, 128 y 256 px.
+windows/icon.png, 32x32.png, 128x128.png, 128x128@2x.png   Juego de íconos de Tauri.
+windows/tray-dark.*           Ícono de bandeja sin fondo, para barra oscura.
+windows/tray-light.*          Ícono de bandeja sin fondo, para barra clara.
+android/res/                  Copiar dentro de app/src/main/res: ícono adaptativo (frente, fondo y monocromo para Android 13) y los íconos clásicos.
+windows/installer-sidebar.bmp   Imagen lateral del instalador NSIS (164 × 314), bundle.windows.nsis.sidebarImage.
+windows/installer-header.bmp    Encabezado del instalador NSIS (150 × 57), bundle.windows.nsis.headerImage.
+logo-source.py                Geometría del logo en Python (shapely): genera el SVG con cualquier color.

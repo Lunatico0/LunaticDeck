@@ -1,0 +1,37 @@
+:root {
+  --ground: #070c10; /* Fondo del deck y del editor */
+  --surface: #0d171b; /* Teclas, widgets y paneles */
+  --surface-raised: #142228; /* Diálogos, menús y avisos */
+  --edge: rgba(255,255,255,0.07); /* Borde de superficies */
+  --control-edge: #5f7d79; /* Borde de campos */
+  --ink: #e8f1ef; /* Texto principal */
+  --ink-muted: #9db0ad; /* Texto secundario y etiquetas */
+  --brand: #14b8a6; /* Relleno teal: botón primario, marca */
+  --brand-ink: #2dd4bf; /* Ícono y texto teal: prendido */
+  --brand-soft: rgba(45,212,191,0.14); /* Fondo de tecla prendida */
+  --on-brand: #03201c; /* Texto sobre teal */
+  --danger: #fb7185; /* Aviso: silenciado, batería baja */
+  --on-danger: #2a0710; /* Texto e ícono sobre rojo */
+  --warning: #fbbf24; /* Esperando respuesta, nivel medio */
+  --success: #4ade80; /* Conectado, nivel alto */
+  --info: #7dd3fc; /* Pensando, cargando */
+  --font-ui: 'Bricolage Grotesque', system-ui, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, monospace;
+  --text-display: 600 96px/1 var(--font-ui);   /* reloj del reposo */
+  --text-page: 650 36px/40px var(--font-ui);   /* título de página */
+  --text-title: 600 22px/28px var(--font-ui);
+  --text-subtitle: 600 17px/24px var(--font-ui);
+  --text-body: 400 15px/22px var(--font-ui);
+  --text-body-sm: 500 14px/20px var(--font-ui); /* etiqueta de tecla */
+  --text-caption: 400 13px/18px var(--font-ui);
+  --text-label: 600 12px/16px var(--font-ui);  /* mayúsculas, 0.08em */
+  --text-mono: 500 15px/20px var(--font-mono);
+  --text-mono-sm: 400 13px/18px var(--font-mono);
+  --radius-key: 18px; --radius-control: 12px; --radius-panel: 20px; --radius-dialog: 28px; --radius-pill: 999px;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px;
+  --deck-padding: 22px 26px; --deck-gap: 8px;
+  --press-scale: 0.96; --press-duration: 160ms;
+  --disabled-opacity: 0.45;
+  --shadow-surface: inset 0 1px 0 rgba(255,255,255,0.05);
+  --shadow-float: inset 0 1px 0 rgba(255,255,255,0.10), 0 40px 80px -20px rgba(0,0,0,0.75);
+}

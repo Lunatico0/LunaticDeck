@@ -1,0 +1,135 @@
+{
+  "name": "Lunatic Glass",
+  "version": 1,
+  "color": {
+    "themes": [
+      { "id": "dark", "name": "Noche" },
+      { "id": "light", "name": "Niebla" }
+    ],
+    "tokens": [
+      { "name": "ground", "value": { "dark": "#070c10", "light": "#e6efed" }, "usage": "Fondo de la página, debajo de la aurora. Nunca lleva texto directo: el texto vive sobre vidrio." },
+      { "name": "aurora-1", "value": { "dark": "#14b8a6", "light": "#5eead4" }, "usage": "Mancha principal de la aurora (teal LunaticOS). Solo en el fondo animado, nunca en componentes." },
+      { "name": "aurora-2", "value": { "dark": "#0e7490", "light": "#7dd3fc" }, "usage": "Segunda mancha de la aurora (océano). Solo en el fondo animado." },
+      { "name": "aurora-3", "value": { "dark": "#f59e0b", "light": "#fcd34d" }, "usage": "Brasa cálida de la aurora, siempre a baja opacidad. Contrapeso al teal; nunca en componentes." },
+
+      { "name": "glass-1", "value": { "dark": "rgba(10,18,22,0.62)", "light": "rgba(255,255,255,0.72)" }, "usage": "Vidrio base: GlassPanel, tablas, sidebar. Opacidad mínima que garantiza 4.5:1 del texto sobre la aurora." },
+      { "name": "glass-2", "value": { "dark": "rgba(16,28,33,0.74)", "light": "rgba(255,255,255,0.84)" }, "usage": "Vidrio elevado: inputs, filas en hover, segmented, chips de filtro." },
+      { "name": "glass-3", "value": { "dark": "rgba(20,34,40,0.86)", "light": "rgba(255,255,255,0.92)" }, "usage": "Vidrio flotante: Dialog, Toast, menús. Lo más opaco del sistema." },
+      { "name": "glass-edge", "value": { "dark": "rgba(255,255,255,0.10)", "light": "rgba(255,255,255,0.75)" }, "usage": "Borde de 1px de toda superficie de vidrio. Decorativo: separa, no comunica." },
+      { "name": "glass-shine", "value": { "dark": "rgba(255,255,255,0.14)", "light": "rgba(255,255,255,0.95)" }, "usage": "Reflejo interno del borde superior y brillo que sigue al cursor." },
+      { "name": "control-edge", "value": { "dark": "#5f7d79", "light": "#6f8683" }, "usage": "Borde de controles (TextField, OtpInput, Segmented). 3:1 sobre glass-1 y glass-2 en ambos temas." },
+      { "name": "scrim", "value": { "dark": "rgba(3,6,8,0.60)", "light": "rgba(11,31,28,0.28)" }, "usage": "Velo detrás de Dialog. Se combina con blur-heavy." },
+
+      { "name": "ink", "value": { "dark": "#e8f1ef", "light": "#0b1f1c" }, "usage": "Texto principal sobre glass-1, glass-2 y glass-3. Mínimo medido 12.8:1." },
+      { "name": "ink-muted", "value": { "dark": "#9db0ad", "light": "#41595a" }, "usage": "Texto secundario, labels, placeholders y metadatos sobre cualquier vidrio. Mínimo medido 6.5:1." },
+
+      { "name": "brand", "value": { "dark": "#14b8a6", "light": "#0f766e" }, "usage": "Relleno de la acción principal (Button primary) y del indicador activo. Un solo uso fuerte por vista." },
+      { "name": "brand-ink", "value": { "dark": "#2dd4bf", "light": "#0f766e" }, "usage": "Teal como texto o ícono: links, valores destacados, ícono activo. 4.9:1 o más sobre vidrio." },
+      { "name": "on-brand", "value": { "dark": "#03201c", "light": "#ffffff" }, "usage": "Texto sobre brand. 6.9:1 en Noche, 5.5:1 en Niebla. En Noche el texto va oscuro, nunca blanco." },
+      { "name": "brand-soft", "value": { "dark": "rgba(45,212,191,0.14)", "light": "rgba(15,118,110,0.12)" }, "usage": "Fondo de lo seleccionado: item activo de Sidebar, thumb del Segmented, fila elegida." },
+      { "name": "focus", "value": { "dark": "#5eead4", "light": "#0f766e" }, "usage": "Anillo de foco sólido de 2px con 2px de separación. 13:1 en Noche y 4.7:1 en Niebla contra ground." },
+
+      { "name": "success", "value": { "dark": "#4ade80", "light": "#166534" }, "usage": "Estado OK: activa, cobrada, aprovisionada. Siempre con palabra e ícono, nunca solo color." },
+      { "name": "success-soft", "value": { "dark": "rgba(74,222,128,0.14)", "light": "rgba(22,101,52,0.10)" }, "usage": "Fondo de StatusChip y Alert de éxito." },
+      { "name": "warning", "value": { "dark": "#fbbf24", "light": "#92400e" }, "usage": "Estado que pide atención: vence pronto, pendiente, reintentando." },
+      { "name": "warning-soft", "value": { "dark": "rgba(251,191,36,0.14)", "light": "rgba(146,64,14,0.10)" }, "usage": "Fondo de StatusChip y Alert de advertencia." },
+      { "name": "danger", "value": { "dark": "#fb7185", "light": "#be123c" }, "usage": "Error, suspendida, impaga, acción destructiva. Siempre con palabra e ícono." },
+      { "name": "danger-soft", "value": { "dark": "rgba(251,113,133,0.14)", "light": "rgba(190,18,60,0.10)" }, "usage": "Fondo de StatusChip, Alert y Button danger en reposo." },
+      { "name": "on-danger", "value": { "dark": "#2a0710", "light": "#ffffff" }, "usage": "Texto sobre danger relleno (confirmación destructiva en Dialog)." },
+      { "name": "info", "value": { "dark": "#7dd3fc", "light": "#0369a1" }, "usage": "Información neutra: borrador, en revisión, aviso del sistema." },
+      { "name": "info-soft", "value": { "dark": "rgba(125,211,252,0.14)", "light": "rgba(3,105,161,0.10)" }, "usage": "Fondo de StatusChip y Alert informativos." }
+    ]
+  },
+  "type": {
+    "fonts": [],
+    "families": {
+      "sans": "\"Bricolage Grotesque\", \"Segoe UI Variable\", \"Segoe UI\", system-ui, sans-serif",
+      "mono": "\"Geist Mono\", \"Cascadia Mono\", ui-monospace, Consolas, monospace"
+    },
+    "groups": [
+      {
+        "name": "Display",
+        "family": "sans",
+        "styles": [
+          { "name": "display-xl", "fontSize": "56px", "lineHeight": "56px", "fontWeight": 700, "letterSpacing": "-0.035em", "opticalSize": 96, "sample": "$ 1.284.000", "usage": "Un único número protagonista por pantalla (MRR del tablero)." },
+          { "name": "display-lg", "fontSize": "36px", "lineHeight": "40px", "fontWeight": 650, "letterSpacing": "-0.025em", "opticalSize": 72, "sample": "Empresas", "usage": "Título de página en PageHeader." },
+          { "name": "title", "fontSize": "22px", "lineHeight": "28px", "fontWeight": 600, "letterSpacing": "-0.015em", "opticalSize": 32, "sample": "Credenciales de la app", "usage": "Título de GlassPanel y de Dialog." },
+          { "name": "subtitle", "fontSize": "17px", "lineHeight": "24px", "fontWeight": 600, "opticalSize": 20, "sample": "Datos de facturación", "usage": "Subsecciones dentro de un panel." }
+        ]
+      },
+      {
+        "name": "Texto",
+        "family": "sans",
+        "styles": [
+          { "name": "body", "fontSize": "15px", "lineHeight": "22px", "fontWeight": 400, "opticalSize": 14, "sample": "La suscripción se renueva el 1 de diciembre.", "usage": "Texto de lectura, celdas de tabla, inputs." },
+          { "name": "body-strong", "fontSize": "15px", "lineHeight": "22px", "fontWeight": 600, "opticalSize": 14, "sample": "Gomería Don Tito", "usage": "Nombre principal de una fila, botones." },
+          { "name": "body-sm", "fontSize": "14px", "lineHeight": "20px", "fontWeight": 400, "opticalSize": 12, "sample": "Creada el 28/10/2026 por Patricio", "usage": "Metadatos, ayudas de campo. Piso de lectura: nada de lectura por debajo de 14px." },
+          { "name": "label", "fontSize": "12px", "lineHeight": "16px", "fontWeight": 600, "letterSpacing": "0.08em", "opticalSize": 12, "sample": "ESTADO", "usage": "Encabezados de columna y eyebrows, en mayúsculas. Solo textos de una o dos palabras." }
+        ]
+      },
+      {
+        "name": "Datos",
+        "family": "mono",
+        "styles": [
+          { "name": "mono-amount", "fontSize": "15px", "lineHeight": "22px", "fontWeight": 500, "sample": "ARS 48.500,00", "usage": "Montos (componente Money). Cifras tabulares, cero con barra." },
+          { "name": "mono-sm", "fontSize": "13px", "lineHeight": "18px", "fontWeight": 450, "sample": "app_7f3c91e2", "usage": "IDs, hashes de auditoría, códigos TOTP, secretos enmascarados." }
+        ]
+      }
+    ]
+  },
+  "spacing": {
+    "tokens": [
+      { "name": "space-1", "value": "4px", "usage": "Entre ícono y texto dentro de un chip." },
+      { "name": "space-2", "value": "8px", "usage": "Entre ícono y label en Button; gap de chips." },
+      { "name": "space-3", "value": "12px", "usage": "Padding vertical de inputs y celdas." },
+      { "name": "space-4", "value": "16px", "usage": "Padding horizontal de controles; gap de formularios." },
+      { "name": "space-5", "value": "24px", "usage": "Padding de GlassPanel; gap entre paneles." },
+      { "name": "space-6", "value": "32px", "usage": "Padding de Dialog; separación de secciones." },
+      { "name": "space-7", "value": "48px", "usage": "Margen de página en desktop." },
+      { "name": "space-8", "value": "64px", "usage": "Aire sobre el PageHeader." }
+    ]
+  },
+  "radius": {
+    "tokens": [
+      { "name": "radius-xs", "value": "8px", "usage": "Celdas del OtpInput, Skeleton de línea." },
+      { "name": "radius-sm", "value": "12px", "usage": "Botones, inputs, items de Sidebar." },
+      { "name": "radius-md", "value": "20px", "usage": "GlassPanel, DataTable, Alert." },
+      { "name": "radius-lg", "value": "28px", "usage": "Dialog, shell (sidebar y contenedor principal)." },
+      { "name": "radius-pill", "value": "999px", "usage": "StatusChip, Segmented, Toast." }
+    ]
+  },
+  "shadow": {
+    "tokens": [
+      { "name": "shadow-glass", "value": { "dark": "inset 0 1px 0 0 rgba(255,255,255,0.08), 0 24px 48px -16px rgba(0,0,0,0.60)", "light": "inset 0 1px 0 0 rgba(255,255,255,0.90), 0 24px 48px -20px rgba(15,60,55,0.25)" }, "usage": "Toda superficie glass-1 y glass-2." },
+      { "name": "shadow-float", "value": { "dark": "inset 0 1px 0 0 rgba(255,255,255,0.10), 0 40px 80px -20px rgba(0,0,0,0.75)", "light": "inset 0 1px 0 0 rgba(255,255,255,0.95), 0 40px 80px -24px rgba(15,60,55,0.35)" }, "usage": "Dialog y Toast (glass-3)." },
+      { "name": "shadow-glow", "value": { "dark": "0 0 0 1px rgba(45,212,191,0.45), 0 10px 36px -8px rgba(20,184,166,0.60)", "light": "0 0 0 1px rgba(15,118,110,0.35), 0 10px 30px -10px rgba(15,118,110,0.45)" }, "usage": "Button primary en hover y el item activo de Sidebar. Máximo un glow visible por vista." }
+    ]
+  },
+  "blur": {
+    "note": "Desenfoque del backdrop-filter. Siempre acompañado de saturate(160%).",
+    "tokens": [
+      { "name": "blur-glass", "value": "18px", "usage": "glass-1 y glass-2." },
+      { "name": "blur-heavy", "value": "28px", "usage": "glass-3 y scrim." },
+      { "name": "blur-aurora", "value": "72px", "usage": "Manchas de la aurora." }
+    ]
+  },
+  "duration": {
+    "note": "Duraciones de movimiento. Detalle de uso en la sección Movimiento.",
+    "tokens": [
+      { "name": "dur-instant", "value": "90ms", "usage": "Press de botón, cambio de color en hover." },
+      { "name": "dur-quick", "value": "160ms", "usage": "Salidas: cerrar Dialog, Toast que se va, hover-out." },
+      { "name": "dur-base", "value": "260ms", "usage": "Entradas: pill de Sidebar, thumb de Segmented, Dialog que abre." },
+      { "name": "dur-slow", "value": "520ms", "usage": "Entrada escalonada de página, conteo de Money." },
+      { "name": "dur-ambient", "value": "36s", "usage": "Un ciclo de deriva de la aurora." }
+    ]
+  },
+  "easing": {
+    "note": "Curvas de movimiento.",
+    "tokens": [
+      { "name": "ease-out", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "usage": "Toda entrada: llega rápido y se asienta suave." },
+      { "name": "ease-spring", "value": "cubic-bezier(0.34, 1.56, 0.64, 1)", "usage": "Lo que se desliza a una posición: pill de Sidebar, thumb de Segmented, chip que aparece." },
+      { "name": "ease-in", "value": "cubic-bezier(0.4, 0, 1, 1)", "usage": "Toda salida." },
+      { "name": "ease-drift", "value": "cubic-bezier(0.45, 0, 0.55, 1)", "usage": "Deriva ambiental de la aurora." }
+    ]
+  }
+}
