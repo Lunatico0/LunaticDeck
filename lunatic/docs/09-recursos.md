@@ -40,18 +40,39 @@ Host: `MacroDeckHost.exe` compilado en Release por `make dev`, lanzado directo c
 | Procesos WebView2 con el editor cerrado | Cero | 0 | Con el editor abierto: 6 procesos, 235 MB privados en total |
 | Desde iniciar el host hasta listo | Menos de 5 s | 7,1 s | Desde lanzar el proceso hasta "Application started". No incluye el inicio de sesión de Windows |
 
-Pendiente para la PC: medir con 1 teléfono conectado y con el bootstrapper en release (`npm run build` con el host empaquetado), que es lo que se instala.
+### PC con 1 teléfono conectado, medida el 28/11/2026
 
-### Teléfono (Galaxy A12): cómo medir
+Mismo host y mismo método, ahora con `ASPNETCORE_WEBROOT` apuntando al cliente web y el A12 conectado por Wi-Fi con el deck abierto (2 teclas y 1 slider), sin tocarlo durante los 10 minutos.
 
-Lo mide Patricio con el A12 enchufado a la PC por USB y la depuración USB activada.
+| Métrica | Meta | Medido | Nota |
+|---|---|---|---|
+| Memoria privada del host, 1 teléfono conectado | 120 MB o menos | 179 MB promedio (146 a 192), 365 MB de working set | Da menos que sin teléfono (222 MB): la diferencia es el recolector de .NET entre corridas, no el teléfono. 57 hilos, 1352 handles |
+| CPU promedio del host, 10 minutos | Menos de 0,5 % | 0,20 % del equipo (2,4 % de un núcleo) | |
+| Desde iniciar el host hasta listo | Menos de 5 s | 6,4 s | Segunda corrida; la primera dio 7,1 s |
 
-1. En la PC, desde Git Bash en la raíz del repo: `make dev`. Abrí `http://localhost:4200`, creá la cuenta y dejá el deck con algunas teclas y un slider. Cerrá esa pestaña.
-2. En el A12, conectado al mismo Wi-Fi, abrí Chrome en `http://<IP de la PC>:7193` (hoy `192.168.1.34`) e iniciá sesión. Si no carga, permití el host en el firewall de Windows.
-3. Memoria (PSS) con el deck abierto: `adb shell dumpsys meminfo com.android.chrome`. Anotá el `TOTAL PSS` del proceso de Chrome y del renderer (`adb shell dumpsys meminfo | grep -i chrome` lista los procesos).
-4. Cuadros: `adb shell dumpsys gfxinfo com.android.chrome reset`, pulsá teclas y mové un slider 10 segundos, y después `adb shell dumpsys gfxinfo com.android.chrome`. Anotá `Janky frames` y los percentiles 50, 90 y 99.
-5. CPU con el deck quieto: `adb shell top -b -n 6 -d 10 | grep -i chrome` (un minuto). Anotá el `%CPU` promedio.
-6. Latencia: pulsá una tecla y compará la hora del toque con la línea del log del host que registra la acción. Repetí 10 veces y anotá el promedio.
-7. Temperatura: después de una hora con el deck abierto y enchufado, `adb shell dumpsys battery` y anotá `temperature` (viene en décimas de °C: 352 son 35,2 °C).
+Pendiente para la PC: el bootstrapper en release (`npm run build` con el host empaquetado), que es lo que se instala.
 
-La app nativa todavía no existe: en la etapa 5 se repite con `app.codebypittana.lunaticDeck` en lugar de `com.android.chrome`.
+### Teléfono (Galaxy A12), medido el 28/11/2026
+
+Samsung SM-A125M, pantalla de 720 x 1600, conectado por depuración inalámbrica y sin cargador. Todavía no existe la app nativa: se midió el cliente web del original en Chrome, así que la memoria es la de Chrome entero y no se puede comparar directo con la meta de la app.
+
+| Métrica | Meta (app nativa) | Medido (cliente web en Chrome) | Nota |
+|---|---|---|---|
+| Memoria (PSS) | 150 MB o menos | Pestaña (renderer): 103 MB. Chrome entero: 450 MB (navegador 252, renderer 103, GPU 95) | Chrome tenía otras pestañas abiertas, que suman al proceso del navegador |
+| CPU con el deck quieto, 1 minuto | Casi cero | 1,3 % de un núcleo en total (renderer 0,55, navegador 0,70, GPU 0,05), unos 0,16 % de los 8 núcleos | Promedio de 6 muestras de 10 s, sin la primera |
+| Latencia de un toque | Menos de 100 ms | Del toque al envío: 12 ms (10 a 15). Del envío a la respuesta del host: 19 ms de mediana (17 a 30, más un pico de 216 ms en el primer toque) | 10 toques en el slider. Una tecla sin acción no manda nada al host, por eso se midió con el slider |
+| Cuadros por segundo | 60 | 60,2 durante 10 s moviendo el slider: 601 cuadros, percentil 99 de 16,8 ms, ninguno de más de 25 ms | Medido con `requestAnimationFrame` en la página. `dumpsys gfxinfo com.android.chrome` no sirve: ve la interfaz de Chrome, no el contenido de la página |
+| Temperatura | Menos de 40 °C | 30,4 °C al empezar, 32,1 °C a los 15 minutos | Sin cargador. Falta la prueba de una hora enchufado |
+
+### Teléfono: cómo medir
+
+Con el A12 conectado por depuración USB o inalámbrica.
+
+1. En la PC, levantá el host con el cliente web (`make host-web-client`, o el exe de Release con `ASPNETCORE_WEBROOT=ui/web-client/dist`). Para la cuenta y el deck alcanza con el editor; sin editor, `POST /api/auth/setup` y `POST /api/widgets` en el puerto loopback con el header `X-MacroDeck-Loopback-Secret` (el secreto está en `.data/config/loopback-secret`).
+2. En el A12, conectado al mismo Wi-Fi, abrí Chrome en `http://<IP de la PC>:7193` (hoy `192.168.1.34`) y entrá con el código de vinculación (`GET /api/auth/pairing-code`). Si no carga, permití el host en el firewall de Windows.
+3. Memoria (PSS): `adb shell dumpsys meminfo | grep -i chrome`. Anotá el renderer (`sandboxed_process`) y el total de Chrome.
+4. CPU con el deck quieto: `adb shell top -b -n 7 -d 10 -p <pids de Chrome> -o PID,%CPU,RES,NAME`. Descartá la primera muestra y promediá el resto.
+5. Latencia y cuadros: `adb forward tcp:9222 localabstract:chrome_devtools_remote` y, por el protocolo de DevTools, medí en la página el tiempo de `pointerdown` a `WebSocket.send` y de ahí al primer mensaje que vuelve, y los cuadros con `requestAnimationFrame` mientras movés el slider. Los toques, con `adb shell input tap` y `adb shell input swipe`. Los swipes no pueden empezar cerca del borde de la pantalla: con la navegación por gestos, Android los toma como "atrás" y saca a Chrome de la página.
+6. Temperatura: después de una hora con el deck abierto y enchufado, `adb shell dumpsys battery` y anotá `temperature` (viene en décimas de °C: 352 son 35,2 °C).
+
+En la etapa 5 se repite con la app nativa `app.codebypittana.lunaticDeck`. Ahí `dumpsys meminfo` y `dumpsys gfxinfo` sí miden lo que pide la meta.
