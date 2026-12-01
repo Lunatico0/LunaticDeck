@@ -5,6 +5,19 @@
         <OutputType Condition="'$(RuntimeIdentifier)' == 'win-x64'">WinExe</OutputType>
     </PropertyGroup>
 
+    <!-- LunaticDeck: the host runs 24/7 on a desktop, so it uses workstation GC without the
+         background thread and asks the runtime to keep the heap small (lunatic/docs/02-arquitectura.md).
+         ReadyToRun only applies to RID publishes and shortens startup. Native AOT and trimming stay
+         off: plugins and EF Core rely on reflection. -->
+    <PropertyGroup>
+        <ServerGarbageCollection>false</ServerGarbageCollection>
+        <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+        <PublishReadyToRun>true</PublishReadyToRun>
+    </PropertyGroup>
+    <ItemGroup>
+        <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
+    </ItemGroup>
+
     <!-- Packaged builds are one framework-dependent launcher that only ever uses the runtime staged in runtime/ next to it.
          Plain build/test pass no RID and stay framework-dependent on the machine's dotnet. -->
     <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">

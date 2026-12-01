@@ -76,3 +76,15 @@ Con el A12 conectado por depuración USB o inalámbrica.
 6. Temperatura: después de una hora con el deck abierto y enchufado, `adb shell dumpsys battery` y anotá `temperature` (viene en décimas de °C: 352 son 35,2 °C).
 
 En la etapa 5 se repite con la app nativa `app.codebypittana.lunaticDeck`. Ahí `dumpsys meminfo` y `dumpsys gfxinfo` sí miden lo que pide la meta.
+
+## Etapa 4
+
+### Memoria del host, medida el 01/12/2026
+
+Mismo equipo y mismo método que la línea de base de la PC (sin editor ni clientes, 1 minuto de calentamiento y 60 muestras cada 10 s). Único cambio: recolector de estación de trabajo, sin recolección concurrente y con `System.GC.ConserveMemory` en 5 (`host/src/MacroDeckHost/MacroDeckHost.csproj`).
+
+| Métrica | Meta | Antes (línea de base) | Después | Nota |
+|---|---|---|---|---|
+| Memoria privada del host en reposo | 120 MB o menos | 222 MB promedio (211 a 261) | 113 MB promedio (101 a 164) | 252 MB de working set (antes 380). 40 hilos (antes 62), 1122 handles |
+| CPU promedio del host en reposo, 10 minutos | Menos de 0,5 % | 0,17 % del equipo | 0,18 % del equipo (2,1 % de un núcleo) | Sin cambio: el log en nivel Debug sigue escribiendo en reposo |
+| Desde iniciar el host hasta listo | Menos de 5 s | 7,1 s | 7,3 s (7,1 a 7,4 en 3 corridas) | La primera corrida en frío dio 15 s. ReadyToRun solo aplica al publicar con RID, así que este build no lo tiene |
