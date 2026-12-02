@@ -45,4 +45,12 @@ public sealed record PluginSessionRequest
 	/// know.
 	/// </summary>
 	public IReadOnlyList<string>? HostApiFeatures { get; init; }
+
+	/// <summary>
+	/// The integrations this plugin hosts, each under its own id, when it hosts more than the implicit one
+	/// named after the plugin. Optional and additive for the same reason as <see cref="DeclaredVersion" />:
+	/// a plugin that sends nothing keeps its single integration whose id is the plugin id. The host answers
+	/// each entry in <see cref="PluginSessionResponse.Integrations" />.
+	/// </summary>
+	public IReadOnlyList<DeclaredIntegration>? Integrations { get; init; }
 }

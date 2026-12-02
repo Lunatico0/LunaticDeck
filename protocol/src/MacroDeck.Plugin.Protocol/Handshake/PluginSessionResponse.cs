@@ -24,4 +24,11 @@ public sealed record PluginSessionResponse
 	/// against a newer SDK can still deserialize a response from an older host that does not send it.
 	/// </summary>
 	public PluginCompatibilityReport? Compatibility { get; init; }
+
+	/// <summary>
+	/// The host's answer to each entry of <see cref="PluginSessionRequest.Integrations" />, one per declared
+	/// id. Nullable for the same reason as <see cref="Compatibility" />, and absent when the plugin declared
+	/// no integrations, so a response to an older plugin keeps its exact shape.
+	/// </summary>
+	public IReadOnlyList<IntegrationNegotiationResult>? Integrations { get; init; }
 }

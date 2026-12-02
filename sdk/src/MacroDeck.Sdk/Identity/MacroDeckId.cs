@@ -16,6 +16,10 @@ public static partial class MacroDeckId
 
 	public const int MaxResourceLocalIdLength = MacroDeckIdPatterns.MaxResourceLocalIdLength;
 
+	/// <summary>The inherited namespace of the original application's integrations; see
+	/// <see cref="IsReservedLegacyId" />.</summary>
+	public const string ReservedLegacyPrefix = MacroDeckIdPatterns.ReservedLegacyPrefix;
+
 	// Anchored with \A and \z, not ^ and $: in .NET '$' also matches before a trailing newline, which
 	// would let "play\n" pass as a declared id and then miss every lookup for "play". The patterns
 	// themselves live in MacroDeckIdPatterns, shared as linked source with MacroDeck.Plugin.Analyzers -
@@ -46,6 +50,34 @@ public static partial class MacroDeckId
 	public static bool IsValidLocalId(string? localId, LocalIdKind kind)
 	{
 		return TryValidateLocalId(localId, kind, out _);
+	}
+
+	/// <summary>
+	/// Whether a plugin may claim <paramref name="integrationId" />: the id must be a valid package owner id
+	/// and either equal <paramref name="pluginId" /> or sit under it as a dotted child
+	/// (<c>com.example.app.audio</c> for <c>com.example.app</c>). Compared ordinally and on whole segments,
+	/// so <c>com.a.bc</c> is never owned by <c>com.a.b</c>: a plain prefix test would let one plugin claim
+	/// another's namespace.
+	/// </summary>
+	public static bool IsOwnedBy(string integrationId, string pluginId)
+	{
+		if (!IsValidOwnerId(integrationId, OwnerIdKind.Package) || string.IsNullOrEmpty(pluginId))
+		{
+			return false;
+		}
+
+		return string.Equals(integrationId, pluginId, StringComparison.Ordinal)
+			|| integrationId.StartsWith(pluginId + ".", StringComparison.Ordinal);
+	}
+
+	/// <summary>
+	/// Whether <paramref name="id" /> sits in the original application's inherited namespace,
+	/// <see cref="ReservedLegacyPrefix" />. Compared ordinally, so it matches only the exact lowercase
+	/// prefix.
+	/// </summary>
+	public static bool IsReservedLegacyId(string id)
+	{
+		return id is not null && id.StartsWith(ReservedLegacyPrefix, StringComparison.Ordinal);
 	}
 
 	/// <summary>

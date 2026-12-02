@@ -18,6 +18,15 @@ public static class HostApiFeatures
 	/// <c>BindingsChanged</c> on every push.</summary>
 	public const string EventBindingResolvedValue = "event-bindings.resolved-value";
 
-	/// <summary>Every feature this protocol version defines.</summary>
-	public static readonly IReadOnlyList<string> All = [ScriptInputColor, EventBindingResolvedValue];
+	/// <summary>The plugin hosts several integrations, each under its own id: it sends
+	/// <c>PluginSessionRequest.Integrations</c> and tags capabilities and host calls with
+	/// <c>integrationId</c>. Without it the plugin has exactly one integration, whose id is the plugin
+	/// id.</summary>
+	public const string MultipleIntegrations = "integrations.multiple";
+
+	/// <summary>Every feature the host grants. <see cref="MultipleIntegrations" /> joins once the host
+	/// registrar negotiates it; granting it earlier would tell a plugin the host routes integrations it
+	/// does not.</summary>
+	public static readonly IReadOnlyList<string> All =
+		[ScriptInputColor, EventBindingResolvedValue];
 }

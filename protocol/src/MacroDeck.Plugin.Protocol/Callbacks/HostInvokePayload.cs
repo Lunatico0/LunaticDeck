@@ -18,4 +18,11 @@ public sealed record HostInvokePayload
 
 	/// <summary>Operation arguments, shaped by the API and operation. Absent when there are none.</summary>
 	public JsonElement? Arguments { get; init; }
+
+	/// <summary>
+	/// Which of the plugin's integrations is calling, for a plugin that declares several. Optional and
+	/// additive: absent means the implicit integration whose id is the plugin id, exactly as before, and it
+	/// is omitted from the wire when null.
+	/// </summary>
+	public string? IntegrationId { get; init; }
 }

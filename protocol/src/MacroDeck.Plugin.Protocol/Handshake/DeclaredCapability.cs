@@ -18,4 +18,11 @@ public sealed record DeclaredCapability
 	public required CapabilityVersionRange VersionRange { get; init; }
 
 	public string? DisplayName { get; init; }
+
+	/// <summary>
+	/// Which of the plugin's integrations declares this capability, one of the ids in
+	/// <see cref="PluginSessionRequest.Integrations" />. Optional and additive: absent means the implicit
+	/// integration whose id is the plugin id, exactly as before, and it is omitted from the wire when null.
+	/// </summary>
+	public string? IntegrationId { get; init; }
 }

@@ -32,4 +32,8 @@ internal static class MacroDeckIdPatterns
 	/// <summary>Two or more of those segments joined by dots: <c>app.macro-deck.spotify</c>.</summary>
 	public const string PackageOwnerPattern =
 		@"\A[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?:\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*)+\z";
+
+	/// <summary>The namespace the original application's own integrations were published under:
+	/// <c>app.macro-deck.obs</c>. Ids under it are inherited, not a third party's to claim.</summary>
+	public const string ReservedLegacyPrefix = "app.macro-deck.";
 }
