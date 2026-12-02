@@ -40,13 +40,13 @@ public sealed class McpSecretTools
 	}
 
 	[McpServerTool(Name = "set_secret", Title = "Set secret", UseStructuredContent = true)]
-	[Description("Asks the user to type a secret (password, API key, token) into a Macro Deck page in their browser "
+	[Description("Asks the user to type a secret (password, API key, token) into a LunaticDeck page in their browser "
 		+ "and returns a reference to it. The value never passes through this client. Use the returned "
 		+ "{\"$secret\":\"<id>\"} object as the value of a parameter marked secret in the catalog.")]
 	public async Task<McpSetSecretResult> SetSecret(
 		McpServer server,
 		RequestContext<CallToolRequestParams> context,
-		[Description("password or secret. A password can later be shown to the user in Macro Deck, a secret never.")]
+		[Description("password or secret. A password can later be shown to the user in LunaticDeck, a secret never.")]
 		string kind,
 		[Description("A short label the user sees, for example \"OBS WebSocket password\".")]
 		string label,

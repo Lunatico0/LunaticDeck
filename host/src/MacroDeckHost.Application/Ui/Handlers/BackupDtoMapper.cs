@@ -118,7 +118,7 @@ public static class BackupDtoMapper
 	{
 		return RuntimeInformation.IsOSPlatform(OSPlatform.Windows) || RuntimeInformation.IsOSPlatform(OSPlatform.OSX)
 			? (true, null)
-			: (false, "Macro Deck does not install updates itself on Linux.");
+			: (false, "LunaticDeck does not install updates itself on Linux.");
 	}
 
 	public static TransportError ToTransportError(BackupError error, string? message)

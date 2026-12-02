@@ -237,7 +237,7 @@ internal sealed class CarThingProvisioner : IWebClientTargetProvisioner
 
 		return "<!doctype html>\n"
 			+ "<meta charset=\"utf-8\">\n"
-			+ "<title>Macro Deck</title>\n"
+			+ "<title>LunaticDeck</title>\n"
 			+ "<style>html,body{height:100%;margin:0;background:#101014;color:#a0a0a8;"
 			+ "font-family:sans-serif;display:flex;align-items:center;justify-content:center}</style>\n"
 			+ $"<body><p>{WebUtility.HtmlEncode(waitingText)}</p>\n"

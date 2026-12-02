@@ -164,13 +164,13 @@ public static class LocalCertificateAuthority
 	private static X500DistinguishedName BuildAuthoritySubject(string machineName)
 	{
 		var builder = new X500DistinguishedNameBuilder();
-		builder.AddOrganizationName("Macro Deck");
+		builder.AddOrganizationName("LunaticDeck");
 
 		// The machine name is carried so two Macro Deck installations on one network are distinguishable
 		// in a device's trust store. It is escaped by the builder rather than concatenated into a DN.
 		builder.AddCommonName(string.IsNullOrWhiteSpace(machineName)
-			? "Macro Deck Local CA"
-			: $"Macro Deck Local CA ({machineName.Trim()})");
+			? "LunaticDeck Local CA"
+			: $"LunaticDeck Local CA ({machineName.Trim()})");
 
 		return builder.Build();
 	}
@@ -178,8 +178,8 @@ public static class LocalCertificateAuthority
 	private static X500DistinguishedName BuildHostSubject()
 	{
 		var builder = new X500DistinguishedNameBuilder();
-		builder.AddOrganizationName("Macro Deck");
-		builder.AddCommonName("Macro Deck Host");
+		builder.AddOrganizationName("LunaticDeck");
+		builder.AddCommonName("LunaticDeck Host");
 
 		return builder.Build();
 	}

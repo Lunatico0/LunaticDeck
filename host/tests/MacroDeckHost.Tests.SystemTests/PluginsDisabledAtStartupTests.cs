@@ -68,7 +68,7 @@ internal sealed class PluginsDisabledAtStartupTests : SystemTestFixture
 		{
 			Assert.That(databaseExisted, Is.True);
 			Assert.That(versionExit, Is.Zero, string.Join('\n', version));
-			Assert.That(version[0], Does.StartWith("Macro Deck "));
+			Assert.That(version[0], Does.StartWith("LunaticDeck "));
 			Assert.That(listExit, Is.Zero, string.Join('\n', list));
 			Assert.That(list, Does.Contain(PluginId));
 			Assert.That(helpExit, Is.Zero, string.Join('\n', help));

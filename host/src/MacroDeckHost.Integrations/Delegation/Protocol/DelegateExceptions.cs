@@ -29,7 +29,7 @@ internal sealed class DelegateTlsException : DelegateClientException
 internal sealed class DelegateNotMacroDeckException : DelegateClientException
 {
 	public DelegateNotMacroDeckException(
-		string message = "That address did not answer as a Macro Deck.",
+		string message = "That address did not answer as a LunaticDeck.",
 		Exception? inner = null)
 		: base(message, inner)
 	{

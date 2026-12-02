@@ -390,7 +390,7 @@ public class HostControllerTests
 		{
 			Assert.That(result, Is.InstanceOf<OkResult>());
 			Assert.That(notifications, Has.Count.EqualTo(1));
-			Assert.That(notifications[0].Title, Is.EqualTo("Macro Deck 1.2.3 is available"));
+			Assert.That(notifications[0].Title, Is.EqualTo("LunaticDeck 1.2.3 is available"));
 		});
 	}
 

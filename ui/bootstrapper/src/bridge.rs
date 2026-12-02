@@ -339,7 +339,7 @@ async fn pick_save_path(
     }
     if !extensions.is_empty() {
         let filters: Vec<&str> = extensions.iter().map(String::as_str).collect();
-        dialog = dialog.add_filter("Macro Deck", &filters);
+        dialog = dialog.add_filter("LunaticDeck", &filters);
     }
 
     let (tx, mut rx) = tauri::async_runtime::channel(1);

@@ -46,7 +46,7 @@ public sealed class McpWriteTools
 		+ "scripts and variables in one batch. Everything is validated first; with dryRun nothing is written. "
 		+ "A create may carry a ref such as \"r1\"; a later change in the same batch names it as \"@r1\" in any id "
 		+ "field. Applied batches can be reverted with undo. Blocks that use a secret stay inactive until the user "
-		+ "approves them in Macro Deck.")]
+		+ "approves them in LunaticDeck.")]
 	public async Task<McpApplyResult> ApplyChanges(
 		McpServer server,
 		RequestContext<CallToolRequestParams> context,

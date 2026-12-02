@@ -529,7 +529,7 @@ fn log_damage(damage: &Damage) {
             }
         }
         Damage::VersionMismatch { manifest, expected } => logging::error(&format!(
-            "[integrity] the installation is damaged: the installed files are version {manifest}, Macro Deck is {expected}"
+            "[integrity] the installation is damaged: the installed files are version {manifest}, LunaticDeck is {expected}"
         )),
         other => logging::error(&format!(
             "[integrity] the installation is damaged: {}",
@@ -970,7 +970,7 @@ mod tests {
         assert_eq!((second.verdict, second.hashed), (Verdict::Intact, 0));
 
         let changed = dir.join("wwwroot/index.html");
-        fs::write(&changed, "<!doctype html><title>Macro Deck</title>?").unwrap();
+        fs::write(&changed, "<!doctype html><title>LunaticDeck</title>?").unwrap();
         let later = std::time::SystemTime::now() + Duration::from_secs(5);
         File::options()
             .write(true)
@@ -1036,13 +1036,13 @@ mod tests {
 
     #[test]
     fn caches_are_separate_per_installation_and_build() {
-        let deb = cache_file_name("/usr/lib/Macro Deck/host", "abc1234");
+        let deb = cache_file_name("/usr/lib/LunaticDeck/host", "abc1234");
         assert_ne!(
             deb,
             cache_file_name("/home/me/Macro_Deck.AppImage", "abc1234")
         );
-        assert_ne!(deb, cache_file_name("/usr/lib/Macro Deck/host", "def5678"));
-        assert_eq!(deb, cache_file_name("/usr/lib/Macro Deck/host", "abc1234"));
+        assert_ne!(deb, cache_file_name("/usr/lib/LunaticDeck/host", "def5678"));
+        assert_eq!(deb, cache_file_name("/usr/lib/LunaticDeck/host", "abc1234"));
     }
 
     #[test]

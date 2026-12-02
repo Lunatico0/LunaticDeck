@@ -33,7 +33,7 @@ public class GetEventDefinitionsRequestMessageHandlerTests
 		Assert.Multiple(() =>
 		{
 			Assert.That(variableChanged.ProviderId, Is.EqualTo("macro-deck"));
-			Assert.That(TestLocalization.Resolve(variableChanged.ProviderName), Is.EqualTo("Macro Deck"));
+			Assert.That(TestLocalization.Resolve(variableChanged.ProviderName), Is.EqualTo("LunaticDeck"));
 			Assert.That(variableChanged.IsIntegration, Is.False);
 			Assert.That(TestLocalization.Resolve(variableChanged.Name), Is.EqualTo("Variable Changed"));
 			Assert.That(variableChanged.DeliveryKind, Is.EqualTo("push"));

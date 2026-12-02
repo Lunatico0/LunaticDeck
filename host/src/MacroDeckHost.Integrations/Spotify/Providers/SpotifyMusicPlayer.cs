@@ -1047,7 +1047,7 @@ internal sealed class SpotifyMusicPlayer : ICatalogMusicPlayer, IMusicPlayerDevi
 			return;
 		}
 
-		throw new SpotifyThrottledException($"Spotify is limiting this Spotify app, so Macro Deck cannot {what} until "
+		throw new SpotifyThrottledException($"Spotify is limiting this Spotify app, so LunaticDeck cannot {what} until "
 			+ $"{_apiLimit?.PausedUntil.ToLocalTime():HH:mm}.");
 	}
 

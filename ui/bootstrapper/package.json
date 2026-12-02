@@ -1,9 +1,9 @@
 {
   "name": "macro-deck-bootstrapper",
-  "productName": "Macro Deck",
+  "productName": "LunaticDeck",
   "version": "1.0.0",
   "private": true,
-  "description": "Macro Deck Bootstrapper - native tray/WebView shell (Tauri)",
+  "description": "LunaticDeck Bootstrapper - native tray/WebView shell (Tauri)",
   "scripts": {
     "tauri": "tauri",
     "dev": "tauri dev",

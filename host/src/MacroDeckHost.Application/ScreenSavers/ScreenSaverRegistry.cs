@@ -59,7 +59,7 @@ public sealed class ScreenSaverRegistry : IScreenSaverRegistry
 		// the clock every device falls back to, and take it away again on its uninstall.
 		if (string.Equals(ownerId, BuiltInScreenSavers.ProviderId, StringComparison.Ordinal))
 		{
-			throw new ArgumentException($"'{ownerId}' is reserved for Macro Deck's own screensavers.", nameof(ownerId));
+			throw new ArgumentException($"'{ownerId}' is reserved for LunaticDeck's own screensavers.", nameof(ownerId));
 		}
 
 		if (!QualifiedId.TryCreate(ownerId, screenSaver.Id, OwnerIdKind.Package, LocalIdKind.Resource, out var id))

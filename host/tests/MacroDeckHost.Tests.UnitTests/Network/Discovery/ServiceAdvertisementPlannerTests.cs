@@ -40,6 +40,12 @@ internal sealed class ServiceAdvertisementPlannerTests
 	}
 
 	[Test]
+	public void The_advertised_service_type_is_the_lunaticdeck_one()
+	{
+		Assert.That(ServiceAdvertisementPlanner.ServiceType, Is.EqualTo("_lunaticdeck._tcp"));
+	}
+
+	[Test]
 	public void The_txt_record_carries_the_instance_name_and_the_version_under_lower_case_keys()
 	{
 		var plan = Plan();

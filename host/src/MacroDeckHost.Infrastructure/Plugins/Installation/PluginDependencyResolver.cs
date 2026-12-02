@@ -46,7 +46,7 @@ public sealed class PluginDependencyResolver : IPluginDependencyResolver
 			if (!PluginPermissions.IsKnown(permission))
 			{
 				warnings.Add(PluginInstallWarning.Advisory(PluginDependencyWarningCodes.UnknownPermission,
-					$"Permission '{permission}' is not one this version of Macro Deck knows about.",
+					$"Permission '{permission}' is not one this version of LunaticDeck knows about.",
 					permission));
 			}
 		}

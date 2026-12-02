@@ -97,7 +97,7 @@ internal sealed class SpotifyOAuthClient : ISpotifyOAuthClient
 					IsRateLimit = true, RetryAfter = limited.RetryAfter > TimeSpan.Zero ? limited.RetryAfter : null
 				},
 			SpotifyThrottledException
-				=> new SpotifyAuthTransientException("Macro Deck is pacing its Spotify token requests.", ex),
+				=> new SpotifyAuthTransientException("LunaticDeck is pacing its Spotify token requests.", ex),
 			APIException when SpotifyMusicPlayer.IsInvalidGrant(ex)
 				=> new SpotifyAuthRejectedException(invalidGrantMessage, ex),
 			APIException { Response: { } failed }

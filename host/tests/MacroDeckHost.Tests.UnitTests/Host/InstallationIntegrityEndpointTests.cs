@@ -113,6 +113,6 @@ public class InstallationIntegrityEndpointTests
 	{
 		return _host.Services.GetRequiredService<IUserNotificationStore>()
 			.Snapshot()
-			.Where(n => n.Title == "Macro Deck was not updated completely");
+			.Where(n => n.Title == "LunaticDeck was not updated completely");
 	}
 }

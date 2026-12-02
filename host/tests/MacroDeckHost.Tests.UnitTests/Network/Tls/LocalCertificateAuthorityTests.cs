@@ -167,6 +167,26 @@ public class LocalCertificateAuthorityTests
 		Assert.That(uncovered, Is.EqualTo(new[] { IPAddress.Parse("10.0.0.7") }));
 	}
 
+	[Test]
+	public void The_Authority_And_The_Host_Certificate_Carry_The_Lunaticdeck_Name()
+	{
+		var (authority, authorityCertificate, hostCertificate) = IssueChain();
+		using (authority)
+		using (authorityCertificate)
+		using (hostCertificate)
+		{
+			var nameless = LocalCertificateAuthority.CreateAuthority("   ", _now);
+			using var namelessCertificate = X509Certificate2.CreateFromPem(nameless.CertificatePem);
+
+			Assert.Multiple(() =>
+			{
+				Assert.That(authorityCertificate.Subject, Is.EqualTo("O=LunaticDeck, CN=LunaticDeck Local CA (deck-pc)"));
+				Assert.That(namelessCertificate.Subject, Is.EqualTo("O=LunaticDeck, CN=LunaticDeck Local CA"));
+				Assert.That(hostCertificate.Subject, Is.EqualTo("O=LunaticDeck, CN=LunaticDeck Host"));
+			});
+		}
+	}
+
 	private static X509Certificate2 LoadAuthority()
 	{
 		return X509Certificate2.CreateFromPem(LocalCertificateAuthority.CreateAuthority("deck-pc", _now)

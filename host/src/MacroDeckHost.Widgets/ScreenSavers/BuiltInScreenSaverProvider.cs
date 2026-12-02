@@ -63,7 +63,7 @@ public sealed class BuiltInScreenSaverProvider : IScreenSaverProvider, IBuiltInI
 
 	public string IntegrationId => BuiltInScreenSavers.ProviderId;
 
-	public string ProviderName => "Macro Deck";
+	public string ProviderName => "LunaticDeck";
 
 	public IReadOnlyList<UiSurfaceDeclaration> Surfaces { get; } =
 	[

@@ -84,7 +84,7 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
         let quit = MenuItemBuilder::with_id(QUIT_ITEM_ID, localization::t(keys::MENU_QUIT))
             .accelerator("Cmd+Q")
             .build(app)?;
-        let application = SubmenuBuilder::new(app, "Macro Deck")
+        let application = SubmenuBuilder::new(app, "LunaticDeck")
             .about_with_text(localization::t(keys::MENU_ABOUT), Some(about))
             .separator()
             .item(&settings)
@@ -110,7 +110,7 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
         // Every item here is a WebView editing command, and on macOS the key
         // equivalents only work because the menu carries them: without these
         // items ⌘C/⌘V/⌘Z are dead inside the window, so the menu stays even
-        // though nothing in it is Macro Deck's own.
+        // though nothing in it is LunaticDeck's own.
         let edit = SubmenuBuilder::new(app, localization::t(keys::MENU_EDIT))
             .undo()
             .redo()

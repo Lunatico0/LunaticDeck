@@ -28,7 +28,7 @@ internal sealed class DelegateIntegrationTests
 		Assert.Multiple(() =>
 		{
 			Assert.That(_integration.Id, Is.EqualTo("app.macro-deck.delegate"));
-			Assert.That(TestLocalization.Resolve(_integration.Name), Is.EqualTo("Macro Deck Delegate"));
+			Assert.That(TestLocalization.Resolve(_integration.Name), Is.EqualTo("LunaticDeck Delegate"));
 			Assert.That(typeof(DelegateIntegration).GetCustomAttributes(typeof(MacroDeckIntegrationAttribute), false),
 				Is.Not.Empty);
 		});

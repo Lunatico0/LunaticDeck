@@ -5,6 +5,10 @@ noticeHeader: |
   Macro Deck
   Copyright (c) 2026 Macro Deck Contributors.
 
+  LunaticDeck is a derivative work of Macro Deck 3. It changes the name and icons,
+  keeps only English and Spanish, removes the extension store and the Macro Deck
+  servers, and trims the bundled integrations.
+
   This product is licensed under the Apache License 2.0 (see LICENSE).
 
   Third-party components and their licenses are listed in THIRD-PARTY-NOTICES.

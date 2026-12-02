@@ -108,7 +108,7 @@ fn http_client() -> reqwest::Result<reqwest::Client> {
 }
 
 fn report(message: &str) {
-    eprintln!("Macro Deck MCP bridge: {message}");
+    eprintln!("LunaticDeck MCP bridge: {message}");
 }
 
 fn stdout_output() -> Output {

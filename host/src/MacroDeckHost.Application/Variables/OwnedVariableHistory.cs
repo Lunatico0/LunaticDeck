@@ -37,7 +37,7 @@ public sealed class OwnedVariableHistory
 		{
 			Release(ownerId);
 			throw new VariableHistoryException(VariableHistoryErrorCode.LimitExceeded,
-				"The caller holds as many variable history windows as Macro Deck allows.");
+				"The caller holds as many variable history windows as LunaticDeck allows.");
 		}
 
 		var window = _history.Open(name, Math.Clamp(capacity, 1, MaxCapacity));

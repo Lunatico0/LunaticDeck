@@ -3121,7 +3121,7 @@ mod tests {
     #[test]
     fn a_database_from_a_newer_version_is_explained_instead_of_the_log() {
         let message = exit_failure_reason(Some(HOST_DATABASE_FROM_NEWER_VERSION_EXIT_CODE), "boom");
-        assert!(message.contains("newer version of Macro Deck"));
+        assert!(message.contains("newer version of LunaticDeck"));
         assert!(!message.contains("did not start"));
     }
 

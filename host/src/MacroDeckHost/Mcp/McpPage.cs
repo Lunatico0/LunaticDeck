@@ -32,7 +32,7 @@ public static class McpPage
 
 		await context.Response.WriteAsync("<!doctype html><html><head><meta charset=\"utf-8\">"
 			+ "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
-			+ $"<title>{Encode(title)} - Macro Deck</title><style>{Style}</style></head>"
+			+ $"<title>{Encode(title)} - LunaticDeck</title><style>{Style}</style></head>"
 			+ $"<body><main>{body}</main></body></html>");
 	}
 

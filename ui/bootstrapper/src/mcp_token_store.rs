@@ -58,7 +58,7 @@ pub fn service(build_channel: &str) -> String {
 // Only the host calls this, with the token on stdin so it never shows up in a process listing.
 pub fn run(args: &[OsString]) -> i32 {
     let Some(command) = parse_command(args) else {
-        eprintln!("Macro Deck MCP token store: expected {SUBCOMMAND} store|delete <token id>");
+        eprintln!("LunaticDeck MCP token store: expected {SUBCOMMAND} store|delete <token id>");
         return 2;
     };
     let service = service(host::BUILD_CHANNEL);
@@ -66,7 +66,7 @@ pub fn run(args: &[OsString]) -> i32 {
         Command::Store(id) => match read_token(std::io::stdin().lock()) {
             Some(token) => write(&service, &id, &token),
             None => {
-                eprintln!("Macro Deck MCP token store: no token on stdin");
+                eprintln!("LunaticDeck MCP token store: no token on stdin");
                 return 2;
             }
         },

@@ -661,7 +661,7 @@ public sealed class PluginCallbackRouter : IPluginCallbackRouter
 				== VariableHistoryErrorCode.LimitExceeded)
 			{
 				return HostCallbackResult.Fail(ProtocolErrorCodes.CapabilityUnavailable,
-					"This plugin holds as many variable history windows as Macro Deck allows.");
+					"This plugin holds as many variable history windows as LunaticDeck allows.");
 			}
 		}
 

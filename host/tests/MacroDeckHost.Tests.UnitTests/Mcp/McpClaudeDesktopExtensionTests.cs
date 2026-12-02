@@ -15,7 +15,7 @@ namespace MacroDeckHost.Tests.UnitTests.Mcp;
 public partial class McpEndpointTests
 {
 	private const string SpanishExtensionDescription
-		= "Permite que Claude trabaje con tu configuración de Macro Deck en este equipo: ver y crear botones, "
+		= "Permite que Claude trabaje con tu configuración de LunaticDeck en este equipo: ver y crear botones, "
 		+ "carpetas y automatizaciones, y ejecutar acciones. Claude nunca ve tus secretos.";
 
 	private static readonly byte[] _pngSignature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
@@ -84,7 +84,7 @@ public partial class McpEndpointTests
 			Assert.That(response.Headers.CacheControl?.NoStore, Is.True);
 			Assert.That(validation.IsValid, Is.True, JsonSerializer.Serialize(validation));
 			Assert.That(manifest["manifest_version"]!.GetValue<string>(), Is.EqualTo("0.3"));
-			Assert.That(manifest["display_name"]!.GetValue<string>(), Is.EqualTo("Macro Deck"));
+			Assert.That(manifest["display_name"]!.GetValue<string>(), Is.EqualTo("LunaticDeck"));
 			Assert.That(manifest["description"]!.GetValue<string>(), Is.EqualTo(SpanishExtensionDescription));
 			Assert.That(server["type"]!.GetValue<string>(), Is.EqualTo("binary"));
 			Assert.That(server["mcp_config"]!["command"]!.GetValue<string>(), Is.EqualTo(shell.Executable));

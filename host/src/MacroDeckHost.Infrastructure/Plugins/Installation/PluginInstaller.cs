@@ -369,7 +369,7 @@ public sealed class PluginInstaller : IPluginInstaller
 		if (coordinator.IsRestorePending)
 		{
 			return PluginInstallResult.Fail(PluginInstallError.Failed,
-				"A restore is waiting to be applied. Restart Macro Deck before updating plugins.",
+				"A restore is waiting to be applied. Restart LunaticDeck before updating plugins.",
 				pluginId);
 		}
 
@@ -1460,7 +1460,7 @@ public sealed class PluginInstaller : IPluginInstaller
 			return null;
 		}
 
-		return ($"The plugin needs Macro Deck '{hostRange}'; this host is {HostVersion.Current}.",
+		return ($"The plugin needs LunaticDeck '{hostRange}'; this host is {HostVersion.Current}.",
 			PluginHostCompatibility.ClassifyMacroDeckRange(hostRange, HostVersion.Current));
 	}
 
@@ -1572,7 +1572,7 @@ public sealed class PluginInstaller : IPluginInstaller
 		if (Declares(manifest, PluginPermissions.HostCompanionDevices))
 		{
 			warnings.Add(PluginInstallWarning.Advisory(PluginDependencyWarningCodes.UsesCompanionDevices,
-				"The plugin uses the devices connected through Macro Deck Companion."));
+				"The plugin uses the devices connected through LunaticDeck Companion."));
 		}
 
 		if (!HasEntrypointForThisHost(manifest))

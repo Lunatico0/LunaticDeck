@@ -8,7 +8,7 @@ namespace MacroDeckHost.Application.Network.Discovery;
 
 public static class ServiceAdvertisementPlanner
 {
-	public const string ServiceType = "_macrodeck._tcp";
+	public const string ServiceType = "_lunaticdeck._tcp";
 
 	private const int MaximumLabelBytes = 63;
 

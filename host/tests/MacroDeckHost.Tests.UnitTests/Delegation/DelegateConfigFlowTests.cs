@@ -39,7 +39,7 @@ internal sealed class DelegateConfigFlowTests
 		Assert.Multiple(() =>
 		{
 			Assert.That(result.Kind, Is.EqualTo(ConfigFlowResultKind.Complete));
-			Assert.That(result.EntryTitle, Is.EqualTo("Macro Deck (GAMING-PC)"));
+			Assert.That(result.EntryTitle, Is.EqualTo("LunaticDeck (GAMING-PC)"));
 			Assert.That(_client.LoginCount, Is.EqualTo(1));
 		});
 	}
@@ -74,7 +74,7 @@ internal sealed class DelegateConfigFlowTests
 			Assert.That(result.Kind, Is.EqualTo(ConfigFlowResultKind.Error));
 			Assert.That(result.FieldErrors, Contains.Key(DelegateConfigKeys.BaseUrl));
 			Assert.That(TestLocalization.Resolve(result.FieldErrors![DelegateConfigKeys.BaseUrl]),
-				Does.Contain("not a Macro Deck"));
+				Does.Contain("not a LunaticDeck"));
 			Assert.That(_client.LoginCount, Is.Zero);
 		});
 	}
@@ -141,7 +141,7 @@ internal sealed class DelegateConfigFlowTests
 		Assert.Multiple(() =>
 		{
 			Assert.That(result.Kind, Is.EqualTo(ConfigFlowResultKind.Error));
-			Assert.That(TestLocalization.Resolve(result.ErrorMessage), Does.Contain("this Macro Deck"));
+			Assert.That(TestLocalization.Resolve(result.ErrorMessage), Does.Contain("this LunaticDeck"));
 			Assert.That(result.Values, Is.Null);
 		});
 	}

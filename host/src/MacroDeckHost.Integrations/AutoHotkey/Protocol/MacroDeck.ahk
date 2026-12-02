@@ -22,7 +22,7 @@ class MacroDeck {
             loop {
                 line := this._Input.ReadLine()
                 if (line == "" && this._Input.AtEOF)
-                    throw Error("Macro Deck did not answer.", -1)
+                    throw Error("LunaticDeck did not answer.", -1)
                 parts := StrSplit(line, "`t", , 3)
                 if (parts.Length < 3 || parts[1] != id)
                     continue

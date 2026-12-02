@@ -2,7 +2,7 @@
   "name": "@macro-deck/web-client",
   "version": "0.0.0",
   "private": true,
-  "description": "The Macro Deck web client: a deck, without a framework.",
+  "description": "The LunaticDeck web client: a deck, without a framework.",
   "type": "module",
   "scripts": {
     "build": "node build.mjs",

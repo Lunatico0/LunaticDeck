@@ -144,7 +144,7 @@ pub fn create_main_window(app: &AppHandle) {
         .unwrap_or(false);
 
     let mut builder = WebviewWindowBuilder::new(app, MAIN_WINDOW, WebviewUrl::External(url))
-        .title("Macro Deck")
+        .title("LunaticDeck")
         .inner_size(1280.0, 800.0)
         .min_inner_size(MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT)
         .center()
@@ -361,7 +361,7 @@ pub fn show_main_window(app: &AppHandle) {
 }
 
 const TRAY_ID: &str = "main";
-const TRAY_TOOLTIP: &str = "Macro Deck";
+const TRAY_TOOLTIP: &str = "LunaticDeck";
 const MENU_BADGE_SIZE: u32 = 32;
 
 // macOS gets a flat black silhouette because it is used as a template image:

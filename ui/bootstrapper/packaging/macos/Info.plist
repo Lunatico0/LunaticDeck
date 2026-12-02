@@ -3,13 +3,6 @@
 <!--
   Merged into the generated Info.plist by the Tauri bundler (bundle.macOS.infoPlist).
 
-  CFBundleIconName points at the icon inside Assets.car, which is what macOS 26
-  and later prefer: that icon is the Icon Composer document in `Macro Deck.icon`,
-  so the system renders it itself for the light, dark, tinted and clear
-  appearances instead of showing one baked image everywhere. Older releases
-  ignore the key and fall back to CFBundleIconFile, which the bundler sets to the
-  icon.icns it copies in.
-
   NSAppleEventsUsageDescription is required for supported macOS system actions.
   TCC attributes the request to the responsible process - this bundle, since the
   host runs as its child - and reads the description from here. Under the hardened
@@ -20,8 +13,6 @@
 -->
 <plist version="1.0">
 <dict>
-  <key>CFBundleIconName</key>
-  <string>Macro Deck</string>
   <!-- Without this macOS treats the bundle as English-only and never looks in .lproj folders for the
        localized usage description below. -->
   <key>CFBundleDevelopmentRegion</key>
@@ -32,6 +23,6 @@
     <string>es</string>
   </array>
   <key>NSAppleEventsUsageDescription</key>
-  <string>Macro Deck uses Apple Events to perform supported macOS system actions.</string>
+  <string>LunaticDeck uses Apple Events to perform supported macOS system actions.</string>
 </dict>
 </plist>

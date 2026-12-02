@@ -80,7 +80,7 @@ public static class DatabaseMigrationHelper
 		if (unknown.Count > 0)
 		{
 			throw new DatabaseMigrationException(
-				$"The database was migrated by a newer Macro Deck (migrations {string.Join(", ", unknown)}).")
+				$"The database was migrated by a newer LunaticDeck (migrations {string.Join(", ", unknown)}).")
 			{
 				FromNewerHost = true
 			};

@@ -30,7 +30,7 @@ public class ReportUpdateStateRequestMessageHandlerTests
 			Assert.That(notifications, Has.Count.EqualTo(1));
 			Assert.That(notifications[0].Kind, Is.EqualTo(UserNotificationKind.Update));
 			Assert.That(notifications[0].Severity, Is.EqualTo(UserNotificationSeverity.Info));
-			Assert.That(notifications[0].Title, Is.EqualTo("Macro Deck 1.2.3 is available"));
+			Assert.That(notifications[0].Title, Is.EqualTo("LunaticDeck 1.2.3 is available"));
 		});
 	}
 
@@ -73,7 +73,7 @@ public class ReportUpdateStateRequestMessageHandlerTests
 		Assert.Multiple(() =>
 		{
 			Assert.That(notifications, Has.Count.EqualTo(1), "never two update rows in the center at once");
-			Assert.That(notifications[0].Title, Is.EqualTo("Macro Deck 1.3.0 is available"));
+			Assert.That(notifications[0].Title, Is.EqualTo("LunaticDeck 1.3.0 is available"));
 			Assert.That(notifications[0].Timestamp, Is.GreaterThanOrEqualTo(first.Timestamp));
 		});
 	}
@@ -234,7 +234,7 @@ public class ReportUpdateStateRequestMessageHandlerTests
 		Assert.Multiple(() =>
 		{
 			Assert.That(notifications, Has.Count.EqualTo(1));
-			Assert.That(notifications[0].Title, Is.EqualTo("Macro Deck 1.2.3 is ready to install"));
+			Assert.That(notifications[0].Title, Is.EqualTo("LunaticDeck 1.2.3 is ready to install"));
 			Assert.That(notifications[0].Progress, Is.Null);
 			Assert.That(notifications[0].Actions.Select(a => a.Kind),
 				Does.Contain(UserNotificationActionKind.InstallUpdate));
@@ -372,7 +372,7 @@ public class ReportUpdateStateRequestMessageHandlerTests
 
 		var titles = store.Snapshot().Select(n => n.Title);
 		Assert.That(titles,
-			Is.EquivalentTo(new[] { "Macro Deck 1.2.3 is available", "Could not check for updates" }));
+			Is.EquivalentTo(new[] { "LunaticDeck 1.2.3 is available", "Could not check for updates" }));
 	}
 
 	[Test]
@@ -385,7 +385,7 @@ public class ReportUpdateStateRequestMessageHandlerTests
 		await handler.Handle(new ReportUpdateStateRequest { Version = "1.2.3", Phase = "available" },
 			CancellationToken.None);
 
-		Assert.That(store.Snapshot().Select(n => n.Title), Is.EqualTo(new[] { "Macro Deck 1.2.3 is available" }));
+		Assert.That(store.Snapshot().Select(n => n.Title), Is.EqualTo(new[] { "LunaticDeck 1.2.3 is available" }));
 	}
 
 	[Test]
@@ -399,7 +399,7 @@ public class ReportUpdateStateRequestMessageHandlerTests
 			CancellationToken.None);
 
 		Assert.That(store.Snapshot().Single().Title,
-			Is.EqualTo("The update to Macro Deck 1.2.3 could not be completed"));
+			Is.EqualTo("The update to LunaticDeck 1.2.3 could not be completed"));
 	}
 
 	[Test]
@@ -418,7 +418,7 @@ public class ReportUpdateStateRequestMessageHandlerTests
 		var notifications = store.Snapshot();
 		Assert.Multiple(() =>
 		{
-			Assert.That(notifications.Select(n => n.Title), Is.EqualTo(new[] { "Macro Deck 1.2.3 is available" }));
+			Assert.That(notifications.Select(n => n.Title), Is.EqualTo(new[] { "LunaticDeck 1.2.3 is available" }));
 			Assert.That(notifications[0].Timestamp, Is.EqualTo(offer.Timestamp));
 		});
 	}

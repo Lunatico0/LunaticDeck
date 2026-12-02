@@ -52,7 +52,7 @@ public sealed class McpCatalogTools
 		ReadOnly = true,
 		Idempotent = true,
 		UseStructuredContent = true)]
-	[Description("Lists what can be built in Macro Deck: actions with their parameter schemas, events that can "
+	[Description("Lists what can be built in LunaticDeck: actions with their parameter schemas, events that can "
 		+ "start automations, and widget types with their data schemas. Parameters marked secret take a secret "
 		+ "reference created with set_secret, never a value.")]
 	public async Task<McpCatalogResult> Catalog(

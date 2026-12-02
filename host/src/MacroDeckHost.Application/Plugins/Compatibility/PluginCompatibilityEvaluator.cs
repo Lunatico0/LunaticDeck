@@ -53,9 +53,9 @@ public static class PluginCompatibilityEvaluator
 				Source = CompatibilityFindingSources.Negotiated,
 				Severity = CompatibilitySeverities.Error,
 				Subject = ProtocolSubject,
-				Guidance = $"This plugin speaks no protocol version this Macro Deck supports "
+				Guidance = $"This plugin speaks no protocol version this LunaticDeck supports "
 					+ $"({ProtocolVersions.Minimum}-{ProtocolVersions.Current}). Update the plugin, or run a "
-					+ "Macro Deck version it was built for."
+					+ "LunaticDeck version it was built for."
 			};
 
 			yield break;
@@ -147,8 +147,8 @@ public static class PluginCompatibilityEvaluator
 			Source = CompatibilityFindingSources.Unknown,
 			Severity = CompatibilitySeverities.Info,
 			Subject = apiId,
-			Guidance = "This plugin reports using an API this Macro Deck version does not know about, which "
-				+ "usually means it was built against a newer SDK. Updating Macro Deck will describe it."
+			Guidance = "This plugin reports using an API this LunaticDeck version does not know about, which "
+				+ "usually means it was built against a newer SDK. Updating LunaticDeck will describe it."
 		};
 	}
 

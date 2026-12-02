@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Lunatico0/LunaticDeck/schemas/widget-data-stopwatch-v1.schema.json",
-  "title": "Macro Deck Stopwatch widget data (v1)",
+  "title": "LunaticDeck Stopwatch widget data (v1)",
   "description": "Describes the JSON stored in WidgetEntity.Data for a Stopwatch widget (WidgetType.Stopwatch).",
   "$comment": "No top-level 'required': a freshly created widget's data is a near-empty JSON object, and every property here has to stay optional so it keeps validating. additionalProperties is deliberately left unset (defaults to true) on this schema and on every nested object - an older or newer client, or a plugin-driven flow, may write extension keys this schema does not know about, and rejecting them would make the widget unsavable.",
   "type": "object",

@@ -32,7 +32,7 @@ internal sealed class SpotifyThrottledHttpClient : IHTTPClient
 				context.Source,
 				context.Category);
 			throw new SpotifyThrottledException(
-				"Macro Deck skipped a Spotify request to stay under its own rate limit.");
+				"LunaticDeck skipped a Spotify request to stay under its own rate limit.");
 		}
 
 		if (wait > TimeSpan.Zero)

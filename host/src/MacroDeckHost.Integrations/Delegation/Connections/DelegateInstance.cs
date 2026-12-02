@@ -9,5 +9,5 @@ internal sealed record DelegateInstance(
 	string Username,
 	DateTimeOffset ConfiguredAt)
 {
-	public string Label => $"Macro Deck ({MachineName})";
+	public string Label => $"LunaticDeck ({MachineName})";
 }

@@ -187,7 +187,7 @@ public class PublicListenerUnavailableNotifierTests
 		var notification = fixture.Notifications.Snapshot().Single();
 		Assert.Multiple(() =>
 		{
-			Assert.That(notification.Title, Is.EqualTo("Macro Deck no es accesible en la red"));
+			Assert.That(notification.Title, Is.EqualTo("LunaticDeck no es accesible en la red"));
 			Assert.That(notification.Message, Does.Contain("puerto de red"));
 		});
 	}

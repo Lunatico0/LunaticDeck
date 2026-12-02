@@ -70,7 +70,7 @@ public class RestoreFailureNotifierTests
 		Assert.Multiple(() =>
 		{
 			Assert.That(notification.Severity, Is.EqualTo(UserNotificationSeverity.Error));
-			Assert.That(notification.Message, Does.Contain("Restart Macro Deck"));
+			Assert.That(notification.Message, Does.Contain("Restart LunaticDeck"));
 			Assert.That(notification.Action?.Kind, Is.EqualTo(UserNotificationActionKind.RestartApplication));
 		});
 	}

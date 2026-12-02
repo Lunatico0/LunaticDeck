@@ -20,7 +20,7 @@ public static class ClaudeDesktopExtension
 	public const string IconEntry = "icon.png";
 	public const string ManifestVersion = "0.3";
 	public const string Name = "macro-deck";
-	public const string DisplayName = "Macro Deck";
+	public const string DisplayName = "LunaticDeck";
 	public const string BridgeArgument = "mcp";
 	public const string TokenIdEnvironmentVariable = "MACRODECK_MCP_TOKEN_ID";
 	private const string Homepage = "https://github.com/Lunatico0/LunaticDeck";

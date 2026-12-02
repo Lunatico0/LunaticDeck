@@ -56,8 +56,8 @@ public static class PortabilityHttp
 		{
 			PortabilityError.NotFound => "Not found",
 			PortabilityError.IsVirtual => "Integration-owned items cannot be exported",
-			PortabilityError.InvalidArchive => "The file is not a valid Macro Deck archive",
-			PortabilityError.UnsupportedVersion => "This archive was created by a newer version of Macro Deck",
+			PortabilityError.InvalidArchive => "The file is not a valid LunaticDeck archive",
+			PortabilityError.UnsupportedVersion => "This archive was created by a newer version of LunaticDeck",
 			PortabilityError.PasswordRequired => "This archive is password protected",
 			PortabilityError.InvalidPassword => "The password is incorrect",
 			PortabilityError.WeakPassword =>

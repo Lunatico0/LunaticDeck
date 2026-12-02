@@ -34,7 +34,7 @@ public partial class ReportInstallationIntegrityRequestMessageHandlerTests
 		{
 			Assert.That(response.Accepted, Is.True);
 			Assert.That(notification.Severity, Is.EqualTo(UserNotificationSeverity.Error));
-			Assert.That(notification.Title, Is.EqualTo("Macro Deck was not updated completely"));
+			Assert.That(notification.Title, Is.EqualTo("LunaticDeck was not updated completely"));
 			Assert.That(notification.Message, Does.Contain("antivirus software"));
 			Assert.That(notification.Message, Does.Contain("Download the latest version"));
 			Assert.That(notification.Actions.Select(action => action.Kind),

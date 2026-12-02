@@ -207,7 +207,7 @@ public sealed class DelegateConfigFlow : IConfigFlow
 				= ConfigFlowValue.Plain(JsonSerializer.Serialize(scripts, DelegateJson.Options))
 		};
 
-		return ConfigFlowResult.Complete($"Macro Deck ({info.InstanceName})", values);
+		return ConfigFlowResult.Complete($"LunaticDeck ({info.InstanceName})", values);
 	}
 
 	private async Task<(string InstanceId, string InstanceKey)> ResolveInstanceIdentityAsync(

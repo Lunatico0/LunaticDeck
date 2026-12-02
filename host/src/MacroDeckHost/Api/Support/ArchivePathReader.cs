@@ -90,7 +90,7 @@ public static class ArchivePathReader
 		var extension = Path.GetExtension(path);
 		if (!allowedExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase))
 		{
-			return Result.Fail(PortabilityError.ValidationError, "The file is not a Macro Deck archive");
+			return Result.Fail(PortabilityError.ValidationError, "The file is not a LunaticDeck archive");
 		}
 
 		try

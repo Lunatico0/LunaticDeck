@@ -102,7 +102,7 @@ public class EventRegistryTests
 		Assert.Multiple(() =>
 		{
 			Assert.That(definitions.Select(d => d.Id.ToString()), Does.Contain("macro-deck::variable-changed"));
-			Assert.That(definitions.All(d => TestLocalization.Resolve(d.ProviderName) == "Macro Deck"), Is.True);
+			Assert.That(definitions.All(d => TestLocalization.Resolve(d.ProviderName) == "LunaticDeck"), Is.True);
 			Assert.That(definitions.All(d => !d.IsIntegrationProvider), Is.True);
 		});
 	}

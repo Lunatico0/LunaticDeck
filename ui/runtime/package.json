@@ -2,7 +2,7 @@
   "name": "@macro-deck/runtime",
   "version": "0.0.0",
   "private": true,
-  "description": "Framework-free Macro Deck client runtime: domain models, grid arithmetic, the Macro Deck UI model and the host wire protocol.",
+  "description": "Framework-free LunaticDeck client runtime: domain models, grid arithmetic, the LunaticDeck UI model and the host wire protocol.",
   "type": "module",
   "sideEffects": false,
   "exports": {

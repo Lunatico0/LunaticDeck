@@ -667,7 +667,7 @@ mod tests {
     fn an_available_update_shows_its_changelog_and_offers_download_or_later() {
         let view = view(&state(UpdateInstallStrategy::InApp).snapshot(), None);
 
-        assert_eq!(view.heading.as_deref(), Some("Macro Deck 3.1.0"));
+        assert_eq!(view.heading.as_deref(), Some("LunaticDeck 3.1.0"));
         assert!(view.current_version.contains("3.0.0"));
         assert_eq!(view.notes.as_deref(), Some("## Fixes\n* One"));
         assert_eq!(action_ids(&view), [ActionId::Later, ActionId::Install]);

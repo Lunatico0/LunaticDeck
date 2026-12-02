@@ -235,7 +235,7 @@ fn handle_navigation(app: &AppHandle, url: &Url) -> bool {
 }
 
 fn restart(app: &AppHandle) {
-    logging::info("[host-error] restarting Macro Deck on request");
+    logging::info("[host-error] restarting LunaticDeck on request");
     let handle = app.clone();
     let dispatched = app.run_on_main_thread(move || {
         crate::mark_quitting(&handle);
@@ -422,17 +422,17 @@ mod tests {
         HostErrorTexts {
             lang: "en".into(),
             dir: "ltr".into(),
-            title: "Macro Deck stopped".into(),
-            heading: "Macro Deck could not keep its host running".into(),
-            attempts: Some("Macro Deck tried 3 restarts".into()),
+            title: "LunaticDeck stopped".into(),
+            heading: "LunaticDeck could not keep its host running".into(),
+            attempts: Some("LunaticDeck tried 3 restarts".into()),
             help: "Copy the details".into(),
             details_label: "Details".into(),
             details: details_text(Some("Exit code: 3"), None, "boom"),
             copy: "Copy details".into(),
             copied: "Copied".into(),
             report_issue: "Report the problem on GitHub".into(),
-            discord: "Macro Deck on Discord".into(),
-            restart: "Restart Macro Deck".into(),
+            discord: "LunaticDeck on Discord".into(),
+            restart: "Restart LunaticDeck".into(),
             quit: "Quit".into(),
             ..Default::default()
         }
@@ -582,7 +582,7 @@ mod tests {
     fn the_page_offers_details_links_and_actions() {
         let html = render(&sample_texts());
 
-        assert!(html.contains("Macro Deck tried 3 restarts"));
+        assert!(html.contains("LunaticDeck tried 3 restarts"));
         assert!(html.contains("Exit code: 3\n\nboom"));
         assert!(html.contains("href=\"https://github.com/Lunatico0/LunaticDeck/issues\""));
         assert!(html.contains("href=\"https://github.com/Lunatico0/LunaticDeck/issues\""));

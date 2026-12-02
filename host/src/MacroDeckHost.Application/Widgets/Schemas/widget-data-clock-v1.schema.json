@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Lunatico0/LunaticDeck/schemas/widget-data-clock-v1.schema.json",
-  "title": "Macro Deck Clock widget data (v1)",
+  "title": "LunaticDeck Clock widget data (v1)",
   "description": "Describes the JSON stored in WidgetEntity.Data for a Clock widget (WidgetType.Clock).",
   "$comment": "No top-level 'required': a freshly created widget's data is a near-empty JSON object, and every property here has to stay optional so it keeps validating. additionalProperties is deliberately left unset (defaults to true) on this schema and on every nested object - an older or newer client, or a plugin-driven flow, may write extension keys this schema does not know about, and rejecting them would make the widget unsavable.",
   "type": "object",
@@ -48,11 +48,11 @@
     },
     "hourCycle": {
       "enum": ["auto", "12h", "24h", null],
-      "description": "Which face the time is drawn on. Absent, null or 'auto' follows the time format in Macro Deck's settings, which is what a clock did before the choice existed."
+      "description": "Which face the time is drawn on. Absent, null or 'auto' follows the time format in LunaticDeck's settings, which is what a clock did before the choice existed."
     },
     "leadingZero": {
       "type": "boolean",
-      "description": "Whether the hour is padded to two digits (09:05 rather than 9:05). Defaults to true; meaningless while hourCycle is 'auto', where the time format in Macro Deck's settings decides."
+      "description": "Whether the hour is padded to two digits (09:05 rather than 9:05). Defaults to true; meaningless while hourCycle is 'auto', where the time format in LunaticDeck's settings decides."
     },
     "dateFormat": {
       "enum": ["default", "day-first", "month-first", "iso", "long", null],

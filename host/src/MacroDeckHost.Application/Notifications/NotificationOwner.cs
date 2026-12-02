@@ -4,5 +4,5 @@ public sealed record NotificationOwner(NotificationSourceCategory Category, stri
 {
 	public const string HostId = "host";
 
-	public static NotificationOwner System { get; } = new(NotificationSourceCategory.System, HostId, "Macro Deck");
+	public static NotificationOwner System { get; } = new(NotificationSourceCategory.System, HostId, "LunaticDeck");
 }

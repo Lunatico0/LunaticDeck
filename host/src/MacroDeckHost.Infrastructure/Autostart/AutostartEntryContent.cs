@@ -49,7 +49,7 @@ public static class AutostartEntryContent
 		var builder = new StringBuilder();
 		builder.AppendLine("[Desktop Entry]");
 		builder.AppendLine("Type=Application");
-		builder.AppendLine("Name=Macro Deck");
+		builder.AppendLine("Name=LunaticDeck");
 		builder.AppendLine(CultureInfo.InvariantCulture, $"Exec={BuildDesktopExec(registration)}");
 		builder.AppendLine("X-GNOME-Autostart-enabled=true");
 		builder.AppendLine("Terminal=false");

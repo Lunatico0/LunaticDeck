@@ -8,7 +8,7 @@
       {
         "ext": ["macroDeckProfile"],
         "name": "MacroDeck.Profile",
-        "description": "Macro Deck Profile",
+        "description": "LunaticDeck Profile",
         "role": "Editor",
         "rank": "Owner",
         "mimeType": "application/vnd.macro-deck.profile",
@@ -20,7 +20,7 @@
       {
         "ext": ["macroDeckFolder"],
         "name": "MacroDeck.Folder",
-        "description": "Macro Deck Folder",
+        "description": "LunaticDeck Folder",
         "role": "Editor",
         "rank": "Owner",
         "mimeType": "application/vnd.macro-deck.folder",
@@ -32,7 +32,7 @@
       {
         "ext": ["macroDeckWidget"],
         "name": "MacroDeck.Widget",
-        "description": "Macro Deck Widget",
+        "description": "LunaticDeck Widget",
         "role": "Editor",
         "rank": "Owner",
         "mimeType": "application/vnd.macro-deck.widget",
@@ -44,7 +44,7 @@
       {
         "ext": ["macroDeckIconPack"],
         "name": "MacroDeck.IconPack",
-        "description": "Macro Deck Icon Pack",
+        "description": "LunaticDeck Icon Pack",
         "role": "Editor",
         "rank": "Owner",
         "mimeType": "application/vnd.macro-deck.icon-pack",
@@ -56,7 +56,7 @@
       {
         "ext": ["macroDeckPlugin"],
         "name": "MacroDeck.Plugin",
-        "description": "Macro Deck Plugin",
+        "description": "LunaticDeck Plugin",
         "role": "Editor",
         "rank": "Owner",
         "mimeType": "application/vnd.macro-deck.plugin",

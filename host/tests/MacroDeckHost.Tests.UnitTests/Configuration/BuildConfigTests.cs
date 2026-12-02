@@ -16,7 +16,7 @@ public class BuildConfigTests
 				Assert.That(BuildConfig.DefaultPublicHttpsPort, Is.EqualTo(7194));
 				Assert.That(BuildConfig.DataRootDirectoryName, Is.EqualTo(".data"));
 				Assert.That(BuildConfig.LoopbackPortFileName, Is.EqualTo("macro-deck-host-development.port"));
-				Assert.That(BuildConfig.ApplicationDisplayName, Is.EqualTo("Macro Deck Development"));
+				Assert.That(BuildConfig.ApplicationDisplayName, Is.EqualTo("LunaticDeck Development"));
 			});
 			return;
 		}
@@ -28,7 +28,7 @@ public class BuildConfigTests
 			Assert.That(BuildConfig.DefaultPublicHttpsPort, Is.EqualTo(8194));
 			Assert.That(BuildConfig.DataRootDirectoryName, Is.EqualTo("LunaticDeck"));
 			Assert.That(BuildConfig.LoopbackPortFileName, Is.EqualTo("macro-deck-host.port"));
-			Assert.That(BuildConfig.ApplicationDisplayName, Is.EqualTo("Macro Deck"));
+			Assert.That(BuildConfig.ApplicationDisplayName, Is.EqualTo("LunaticDeck"));
 		});
 	}
 

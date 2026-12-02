@@ -51,7 +51,7 @@ internal static class Win32Input
 		var application = path is null ? processId.ToString(CultureInfo.InvariantCulture) : Path.GetFileName(path);
 		Log.ForContext(typeof(Win32Input))
 			.Warning("Windows may block input to {Application}: it may be running with higher privileges than "
-				+ "Macro Deck, for example elevated as administrator",
+				+ "LunaticDeck, for example elevated as administrator",
 				application);
 	}
 

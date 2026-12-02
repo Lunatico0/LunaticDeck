@@ -126,7 +126,7 @@ public sealed class InProcessAndroidDeviceManager : IAndroidDeviceManager, IDisp
 	{
 		if (_callPolicy.IsRefusedWhileLocked(operation))
 		{
-			throw new AndroidDeviceException(AndroidDeviceErrorCode.HostLocked, "Macro Deck is locked.");
+			throw new AndroidDeviceException(AndroidDeviceErrorCode.HostLocked, "LunaticDeck is locked.");
 		}
 	}
 

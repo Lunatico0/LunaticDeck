@@ -16,13 +16,13 @@
         <BuildDefaultPublicHttpsPort Condition="'$(BuildChannel)' == 'Development'">7194</BuildDefaultPublicHttpsPort>
         <BuildDataRootDirectoryName Condition="'$(BuildChannel)' == 'Development'">.data</BuildDataRootDirectoryName>
         <BuildLoopbackPortFileName Condition="'$(BuildChannel)' == 'Development'">macro-deck-host-development.port</BuildLoopbackPortFileName>
-        <BuildApplicationDisplayName Condition="'$(BuildChannel)' == 'Development'">Macro Deck Development</BuildApplicationDisplayName>
+        <BuildApplicationDisplayName Condition="'$(BuildChannel)' == 'Development'">LunaticDeck Development</BuildApplicationDisplayName>
 
         <BuildDefaultPublicPort Condition="'$(BuildChannel)' == 'Production'">8193</BuildDefaultPublicPort>
         <BuildDefaultPublicHttpsPort Condition="'$(BuildChannel)' == 'Production'">8194</BuildDefaultPublicHttpsPort>
         <BuildDataRootDirectoryName Condition="'$(BuildChannel)' == 'Production'">LunaticDeck</BuildDataRootDirectoryName>
         <BuildLoopbackPortFileName Condition="'$(BuildChannel)' == 'Production'">macro-deck-host.port</BuildLoopbackPortFileName>
-        <BuildApplicationDisplayName Condition="'$(BuildChannel)' == 'Production'">Macro Deck</BuildApplicationDisplayName>
+        <BuildApplicationDisplayName Condition="'$(BuildChannel)' == 'Production'">LunaticDeck</BuildApplicationDisplayName>
     </PropertyGroup>
 
     <Target Name="ValidateBuildChannel" BeforeTargets="PrepareForBuild">

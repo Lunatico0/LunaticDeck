@@ -222,7 +222,7 @@ export async function runVersionCheck(
       const servedCommit = await deps.fetchServedCommit(uiCommit + '-' + deps.now());
       const variant = diagnoseOutdatedUi(staleFor, servedCommit);
       console.error(
-        'Macro Deck UI is stale: built from ' + uiCommit + ', host runs ' + staleFor
+        'LunaticDeck UI is stale: built from ' + uiCommit + ', host runs ' + staleFor
         + ', host serves ' + servedCommit + '. A reload did not fix it.',
       );
       const outdated = deps.outdated;

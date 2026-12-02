@@ -19,6 +19,6 @@ public static class KekStoreFactory
 			return new LinuxSecretServiceKekStore();
 		}
 
-		return new NullKekStore("This platform offers no secret storage Macro Deck can use");
+		return new NullKekStore("This platform offers no secret storage LunaticDeck can use");
 	}
 }

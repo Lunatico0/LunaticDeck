@@ -2,7 +2,7 @@
   "name": "macro-deck-ui",
   "version": "1.0.0",
   "private": true,
-  "description": "Macro Deck UI - framework-free runtime, Angular clients and the Tauri bootstrapper",
+  "description": "LunaticDeck UI - framework-free runtime, Angular clients and the Tauri bootstrapper",
   "workspaces": [
     "runtime",
     "web-client",

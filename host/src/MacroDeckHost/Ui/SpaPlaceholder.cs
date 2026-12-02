@@ -22,7 +22,7 @@ internal static class SpaPlaceholder
 								<head>
 									<meta charset="utf-8">
 									<meta name="viewport" content="width=device-width, initial-scale=1">
-									<title>Macro Deck host</title>
+									<title>LunaticDeck host</title>
 									<style>
 										body { margin: 0; min-height: 100vh; display: grid; place-items: center;
 											font-family: system-ui, sans-serif; background: #14161a; color: #e6e8eb; }
@@ -36,7 +36,7 @@ internal static class SpaPlaceholder
 								<body>
 									<main>
 										<h1><span class="ok">Connected.</span> This host is reachable.</h1>
-										<p>You have reached the Macro Deck host, so the connection itself works. If you got here
+										<p>You have reached the LunaticDeck host, so the connection itself works. If you got here
 											from a phone over USB, the tunnel is up.</p>
 										<p>There is no interface to show because this is a development build: the host serves only
 											its API, and the web client has not been built into it. A packaged build serves the

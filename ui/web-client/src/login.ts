@@ -44,7 +44,7 @@ export function createLoginForm(client: Client): { element: HTMLElement } {
   const title = document.createElement('h1');
   title.className = 'wc-login-title';
   // The product's name, which is not translated.
-  title.textContent = 'Macro Deck';
+  title.textContent = 'LunaticDeck';
   header.appendChild(title);
 
   const subtitle = document.createElement('p');

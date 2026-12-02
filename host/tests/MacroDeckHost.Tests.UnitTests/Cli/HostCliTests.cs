@@ -39,7 +39,7 @@ internal sealed class HostCliTests
 		Assert.Multiple(() =>
 		{
 			Assert.That(exitCode, Is.EqualTo(HostCli.Success));
-			Assert.That(output, Does.StartWith("Macro Deck " + HostVersion.Current));
+			Assert.That(output, Does.StartWith("LunaticDeck " + HostVersion.Current));
 		});
 	}
 

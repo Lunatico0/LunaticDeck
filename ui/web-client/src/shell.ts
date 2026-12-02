@@ -432,13 +432,13 @@ export class Shell {
 
     switch (screen) {
       case 'keyRingLocked':
-        return panel('Macro Deck', t(ClientAppStrings.KeyRing.Unlock.WebClient));
+        return panel('LunaticDeck', t(ClientAppStrings.KeyRing.Unlock.WebClient));
       case 'setupRequired':
-        return panel('Macro Deck', t(ClientAppStrings.WebClient.Setup.Body));
+        return panel('LunaticDeck', t(ClientAppStrings.WebClient.Setup.Body));
       case 'signedOut':
         return createLoginForm(this.client).element;
       default:
-        return panel('Macro Deck', t(ClientAppStrings.WebClient.Connecting));
+        return panel('LunaticDeck', t(ClientAppStrings.WebClient.Connecting));
     }
   }
 
