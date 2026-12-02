@@ -44,7 +44,9 @@ public class HostDiscoveryTests
 			temporaryDirectory,
 			name => name == "XDG_CONFIG_HOME" ? configHome : home);
 
-		Assert.That(directory, Is.EqualTo(expected));
+		// The cases fake Linux, but Path.Combine joins with the separator of the machine running the test,
+		// so on Windows the result comes back with backslashes.
+		Assert.That(directory?.Replace('\\', '/'), Is.EqualTo(expected));
 	}
 
 	[Test]
