@@ -24,9 +24,7 @@ public static class HostApiFeatures
 	/// id.</summary>
 	public const string MultipleIntegrations = "integrations.multiple";
 
-	/// <summary>Every feature the host grants. <see cref="MultipleIntegrations" /> joins once the host
-	/// registrar negotiates it; granting it earlier would tell a plugin the host routes integrations it
-	/// does not.</summary>
+	/// <summary>Every feature the host grants.</summary>
 	public static readonly IReadOnlyList<string> All =
-		[ScriptInputColor, EventBindingResolvedValue];
+		[ScriptInputColor, EventBindingResolvedValue, MultipleIntegrations];
 }

@@ -79,7 +79,7 @@ public class PluginSessionService : IPluginSessionService
 	private readonly IReadOnlyList<string> _grantedHostApiFeatures;
 
 	/// <param name="grantedHostApiFeatures">The host API features this host grants; defaults to
-	/// <see cref="HostApiFeatures.All" />. Exists so a test can grant a feature the host does not grant yet.</param>
+	/// <see cref="HostApiFeatures.All" />. Exists so a test can grant a narrower set.</param>
 	public PluginSessionService(
 		IPluginSessionRegistry registry,
 		IPluginSessionTokenIssuer tokenIssuer,

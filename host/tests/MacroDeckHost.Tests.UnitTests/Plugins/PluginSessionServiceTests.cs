@@ -66,7 +66,14 @@ public class PluginSessionServiceTests
 	[Test]
 	public async Task Without_the_granted_feature_the_response_and_session_carry_no_integrations()
 	{
-		var result = await _service.Create(Identity(), MultipleIntegrationsRequest());
+		var service = new PluginSessionService(_registry,
+			_tokenIssuer,
+			_time,
+			_compatibility,
+			Negotiator(),
+			[HostApiFeatures.ScriptInputColor, HostApiFeatures.EventBindingResolvedValue]);
+
+		var result = await service.Create(Identity(), MultipleIntegrationsRequest());
 
 		Assert.Multiple(() =>
 		{
@@ -88,7 +95,7 @@ public class PluginSessionServiceTests
 			_time,
 			_compatibility,
 			Negotiator(),
-			[.. HostApiFeatures.All, HostApiFeatures.MultipleIntegrations]);
+			HostApiFeatures.All);
 
 		var result = await service.Create(Identity(), MultipleIntegrationsRequest());
 

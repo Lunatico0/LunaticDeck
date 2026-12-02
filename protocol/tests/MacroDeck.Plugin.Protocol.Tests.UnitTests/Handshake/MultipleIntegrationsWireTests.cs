@@ -298,8 +298,8 @@ public class MultipleIntegrationsWireTests
 		Assert.Multiple(() =>
 		{
 			Assert.That(HostApiFeatures.MultipleIntegrations, Is.EqualTo("integrations.multiple"));
-			// Not granted until the host registrar negotiates it.
-			Assert.That(HostApiFeatures.All, Does.Not.Contain(HostApiFeatures.MultipleIntegrations));
+			// Granted now that the host negotiates, registers and routes integrations.
+			Assert.That(HostApiFeatures.All, Does.Contain(HostApiFeatures.MultipleIntegrations));
 		});
 	}
 
