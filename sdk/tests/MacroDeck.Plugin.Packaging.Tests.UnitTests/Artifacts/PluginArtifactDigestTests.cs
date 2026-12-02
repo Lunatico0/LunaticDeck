@@ -250,4 +250,54 @@ internal sealed class PluginArtifactDigestTests
 			Assert.That(PluginArtifactDigest.Compute(withSecondIcon), Is.EqualTo(baseline));
 		});
 	}
+
+	/// <summary>The integration ids decide which namespaces a plugin claims, so editing them under a
+	/// signature must break it.</summary>
+	[Test]
+	public void Adding_an_integration_changes_the_digest()
+	{
+		var manifest = Deserialize(OrderedJson);
+		var claimed = manifest with
+		{
+			Integrations = [new PluginManifestIntegration { Id = "app.macro-deck.obs" }]
+		};
+
+		Assert.That(PluginArtifactDigest.Compute(claimed),
+			Is.Not.EqualTo(PluginArtifactDigest.Compute(manifest)));
+	}
+
+	/// <summary>Signatures issued before integrations existed must keep verifying.</summary>
+	[Test]
+	public void An_empty_integration_list_keeps_the_digest_unchanged()
+	{
+		var manifest = Deserialize(OrderedJson);
+
+		Assert.That(PluginArtifactDigest.Compute(manifest with { Integrations = [] }),
+			Is.EqualTo(PluginArtifactDigest.Compute(manifest)));
+	}
+
+	/// <summary>Order and display names are presentation; only the ids are what the plugin claims.</summary>
+	[Test]
+	public void Reordering_or_renaming_integrations_does_not_change_the_digest()
+	{
+		var manifest = Deserialize(OrderedJson);
+		var first = manifest with
+		{
+			Integrations =
+			[
+				new PluginManifestIntegration { Id = "com.suchbyte.test-plugin.a", DisplayName = "A" },
+				new PluginManifestIntegration { Id = "com.suchbyte.test-plugin.b" }
+			]
+		};
+		var second = manifest with
+		{
+			Integrations =
+			[
+				new PluginManifestIntegration { Id = "com.suchbyte.test-plugin.b", DisplayName = "B" },
+				new PluginManifestIntegration { Id = "com.suchbyte.test-plugin.a" }
+			]
+		};
+
+		Assert.That(PluginArtifactDigest.Compute(first), Is.EqualTo(PluginArtifactDigest.Compute(second)));
+	}
 }

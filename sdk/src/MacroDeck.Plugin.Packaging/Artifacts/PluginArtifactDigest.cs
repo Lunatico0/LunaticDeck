@@ -27,6 +27,7 @@ public static class PluginArtifactDigest
 	/// &lt;version&gt;\n
 	/// e\t&lt;rid&gt;\t&lt;kind&gt;\t&lt;dotnetVersion&gt;\t&lt;executable&gt;\t&lt;arg&gt;\t...\n   (sorted by rid)
 	/// p\t&lt;permission&gt;\n                                              (sorted)
+	/// i\t&lt;integrationId&gt;\n                                           (sorted; absent when none)
 	/// f\t&lt;path&gt;\t&lt;sha256&gt;\t&lt;size&gt;\n                                  (sorted by path)
 	/// </code>
 	/// <para>
@@ -68,6 +69,15 @@ public static class PluginArtifactDigest
 		foreach (var permission in (manifest.Permissions ?? []).OrderBy(value => value, StringComparer.Ordinal))
 		{
 			builder.Append("p\t").Append(permission).Append('\n');
+		}
+
+		// Integration ids are the namespaces the plugin claims, so they are signed like permissions. A
+		// manifest without integrations adds no line, which keeps every earlier signature valid.
+		foreach (var integration in (manifest.Integrations ?? [])
+			.Select(entry => entry.Id)
+			.OrderBy(value => value, StringComparer.Ordinal))
+		{
+			builder.Append("i\t").Append(integration).Append('\n');
 		}
 
 		foreach (var file in (manifest.Files ?? []).OrderBy(entry => entry.Path, StringComparer.Ordinal))
