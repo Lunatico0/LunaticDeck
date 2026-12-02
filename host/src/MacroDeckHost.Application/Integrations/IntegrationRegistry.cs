@@ -11,12 +11,12 @@ namespace MacroDeckHost.Application.Integrations;
 
 public class IntegrationRegistry : IIntegrationRegistry
 {
-	private readonly ConcurrentDictionary<string, IIntegration> _integrations = new();
+	// One immutable entry per id, so a reader never sees the integration of one registration next to the
+	// origin, metadata or owner of another. Writers take _registrationGate so a check-then-replace is atomic.
+	private readonly ConcurrentDictionary<string, Registration> _registrations = new();
+	private readonly Lock _registrationGate = new();
 	private readonly ConcurrentDictionary<string, bool> _enabledState;
 	private readonly ConcurrentDictionary<string, long> _disabledVersions = new();
-	private readonly ConcurrentDictionary<string, IntegrationOrigin> _origins = new();
-	private readonly ConcurrentDictionary<string, IntegrationMetadata> _metadata = new();
-	private readonly ConcurrentDictionary<string, long> _registrationOrder = new();
 	private long _nextRegistration;
 	private readonly IServiceScopeFactory _serviceScopeFactory;
 	private readonly IIntegrationStateStore _stateStore;
@@ -36,19 +36,20 @@ public class IntegrationRegistry : IIntegrationRegistry
 	public event EventHandler<IntegrationAvailabilityChangedEventArgs>? AvailabilityChanged;
 
 	public IReadOnlyList<IIntegration> Integrations =>
-		_integrations.Values
-			.OrderBy(integration => _registrationOrder.GetValueOrDefault(integration.Id, long.MaxValue))
+		_registrations.Values
+			.OrderBy(registration => registration.Order)
+			.Select(registration => registration.Integration)
 			.ToList()
 			.AsReadOnly();
 
 	public IActionDefinition? FindAction(string integrationId, string actionId)
 	{
-		if (!_integrations.TryGetValue(integrationId, out var integration))
+		if (!_registrations.TryGetValue(integrationId, out var registration))
 		{
 			return null;
 		}
 
-		return integration.Actions.FirstOrDefault(a => a.Id == actionId && a.RunsHere());
+		return registration.Integration.Actions.FirstOrDefault(a => a.Id == actionId && a.RunsHere());
 	}
 
 	public IActionDefinition? FindAction(QualifiedId id)
@@ -60,7 +61,7 @@ public class IntegrationRegistry : IIntegrationRegistry
 	{
 		var descriptors = new List<ActionDescriptor>();
 
-		foreach (var integration in _integrations.Values)
+		foreach (var integration in _registrations.Values.Select(registration => registration.Integration))
 		{
 			if (enabledOnly && !IsEnabled(integration.Id))
 			{
@@ -90,7 +91,8 @@ public class IntegrationRegistry : IIntegrationRegistry
 
 	public bool IsEnabled(string integrationId)
 	{
-		if (_integrations.TryGetValue(integrationId, out var integration) && integration is ISystemIntegration system)
+		_registrations.TryGetValue(integrationId, out var registration);
+		if (registration?.Integration is ISystemIntegration system)
 		{
 			return system.IsActive;
 		}
@@ -100,30 +102,37 @@ public class IntegrationRegistry : IIntegrationRegistry
 			return enabled;
 		}
 
-		if (integration is null)
+		if (registration is null)
 		{
 			return true;
 		}
 
-		var metadata = _metadata.TryGetValue(integrationId, out var registered)
-			? registered
-			: IntegrationMetadata.Default;
-		return metadata.EnabledByDefault && !integration.RequiresConfiguration();
+		return registration.Metadata.EnabledByDefault && !registration.Integration.RequiresConfiguration();
 	}
 
 	public IntegrationOrigin GetOrigin(string integrationId)
 	{
-		return _origins.TryGetValue(integrationId, out var origin) ? origin : IntegrationOrigin.BuiltIn;
+		return _registrations.TryGetValue(integrationId, out var registration)
+			? registration.Origin
+			: IntegrationOrigin.BuiltIn;
 	}
 
 	public bool TryGetOrigin(string integrationId, out IntegrationOrigin origin)
 	{
-		return _origins.TryGetValue(integrationId, out origin);
+		if (_registrations.TryGetValue(integrationId, out var registration))
+		{
+			origin = registration.Origin;
+			return true;
+		}
+
+		origin = default;
+		return false;
 	}
 
 	public void SetEnabled(string integrationId, bool enabled)
 	{
-		if (_integrations.TryGetValue(integrationId, out var integration) && integration is ISystemIntegration)
+		if (_registrations.TryGetValue(integrationId, out var registration)
+			&& registration.Integration is ISystemIntegration)
 		{
 			return;
 		}
@@ -201,48 +210,61 @@ public class IntegrationRegistry : IIntegrationRegistry
 			return Task.FromResult(result);
 		}
 
-		if (!_integrations.TryAdd(integration.Id, integration))
+		var resolvedMetadata = metadata ?? MetadataFromAttribute(integration);
+		// A remote plugin adapter that names no owner is owned by the plugin whose id it carries.
+		var owner = origin == IntegrationOrigin.Plugin ? resolvedMetadata.OwnerPluginId ?? integration.Id : null;
+
+		Registration? existing;
+		var replaced = false;
+		lock (_registrationGate)
 		{
-			// A remote plugin reconnecting (inside the resume window, or an installed-but-stopped plugin
-			// that then connects) re-registers under the same id its own prior adapter still holds - that
-			// is a replacement, not a genuine collision, and must not be rejected: RegistrationRejected is
-			// terminal (see ProtocolCloseCodes), so refusing it here would make reconnection impossible.
-			// A different owner claiming this id - a built-in integration, or another plugin - is still a
-			// real collision and stays rejected below. Enabled state deliberately survives: it lives in
-			// _enabledState, which this branch never touches, same as UnregisterAsync's own guarantee.
-			if (origin == IntegrationOrigin.Plugin
-				&& _origins.TryGetValue(integration.Id, out var existingOrigin)
-				&& existingOrigin == IntegrationOrigin.Plugin)
+			if (_registrations.TryGetValue(integration.Id, out existing))
 			{
-				_integrations[integration.Id] = integration;
-				_origins[integration.Id] = origin;
-				_metadata[integration.Id] = metadata ?? MetadataFromAttribute(integration);
-
-				_logger.Information("Replacing integration '{IntegrationId}' ({IntegrationName} v{IntegrationVersion})",
-					integration.Id,
-					// A LocalizedText would be destructured into its parts by Serilog; a log line wants the
-					// diagnostic rendering instead.
-					integration.Name.ToString(),
-					integration.Version);
-
-				return Task.FromResult(IntegrationRegistrationResult.Success);
+				// A remote plugin reconnecting (inside the resume window, or an installed-but-stopped plugin
+				// that then connects) re-registers under the same id its own prior adapter still holds - that
+				// is a replacement, not a genuine collision, and must not be rejected: RegistrationRejected is
+				// terminal (see ProtocolCloseCodes), so refusing it here would make reconnection impossible.
+				// Only the same owner may replace: a built-in integration, or an integration another plugin
+				// owns, is a real collision and stays rejected below. Enabled state deliberately survives: it
+				// lives in _enabledState, which this branch never touches, same as UnregisterAsync's own
+				// guarantee. The registration order survives too, so the replacement keeps its place.
+				if (origin == IntegrationOrigin.Plugin
+					&& existing.Origin == IntegrationOrigin.Plugin
+					&& string.Equals(existing.Owner, owner, StringComparison.Ordinal))
+				{
+					_registrations[integration.Id] = existing with
+					{
+						Integration = integration, Metadata = resolvedMetadata
+					};
+					replaced = true;
+				}
 			}
+			else
+			{
+				_registrations[integration.Id] = new Registration(integration,
+					origin,
+					resolvedMetadata,
+					owner,
+					++_nextRegistration);
+			}
+		}
 
+		if (existing is not null && !replaced)
+		{
 			_logger.Error(
 				"Rejecting integration '{IntegrationId}' ({IntegrationType}): that id is already registered by "
 				+ "'{RegisteredType}'. Integration ids must be globally unique.",
 				integration.Id,
 				integration.GetType().FullName,
-				_integrations[integration.Id].GetType().FullName);
+				existing.Integration.GetType().FullName);
 			return Task.FromResult(IntegrationRegistrationResult.DuplicateOwner);
 		}
 
-		_registrationOrder[integration.Id] = Interlocked.Increment(ref _nextRegistration);
-		_origins[integration.Id] = origin;
-		_metadata[integration.Id] = metadata ?? MetadataFromAttribute(integration);
-
-		_logger.Information("Registering integration '{IntegrationId}' ({IntegrationName} v{IntegrationVersion})",
+		_logger.Information("{Action} integration '{IntegrationId}' ({IntegrationName} v{IntegrationVersion})",
+			replaced ? "Replacing" : "Registering",
 			integration.Id,
+			// A LocalizedText would be destructured into its parts by Serilog; a log line wants the
+			// diagnostic rendering instead.
 			integration.Name.ToString(),
 			integration.Version);
 
@@ -251,10 +273,11 @@ public class IntegrationRegistry : IIntegrationRegistry
 
 	public Task<bool> UnregisterAsync(string integrationId)
 	{
-		var removed = _integrations.TryRemove(integrationId, out _);
-		_origins.TryRemove(integrationId, out _);
-		_metadata.TryRemove(integrationId, out _);
-		_registrationOrder.TryRemove(integrationId, out _);
+		bool removed;
+		lock (_registrationGate)
+		{
+			removed = _registrations.TryRemove(integrationId, out _);
+		}
 
 		if (removed)
 		{
@@ -285,4 +308,11 @@ public class IntegrationRegistry : IIntegrationRegistry
 			EnabledByDefault = attribute.EnabledByDefault
 		};
 	}
+
+	private sealed record Registration(
+		IIntegration Integration,
+		IntegrationOrigin Origin,
+		IntegrationMetadata Metadata,
+		string? Owner,
+		long Order);
 }

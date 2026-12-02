@@ -443,7 +443,7 @@ public sealed class RemotePluginIntegrationRegistrar : IRemotePluginIntegrationR
 
 		var registration = await _integrationRegistry.RegisterAsync(adapter,
 				IntegrationOrigin.Plugin,
-				IntegrationMetadata.Default)
+				OwnedBy(pluginId))
 			.ConfigureAwait(false);
 
 		if (!registration.Registered)
@@ -1008,7 +1008,7 @@ public sealed class RemotePluginIntegrationRegistrar : IRemotePluginIntegrationR
 
 		var registration = await _integrationRegistry.RegisterAsync(adapter,
 				IntegrationOrigin.Plugin,
-				IntegrationMetadata.Default)
+				OwnedBy(pluginId))
 			.ConfigureAwait(false);
 
 		if (registration.Registered)
@@ -1131,7 +1131,7 @@ public sealed class RemotePluginIntegrationRegistrar : IRemotePluginIntegrationR
 
 		var registration = await _integrationRegistry.RegisterAsync(adapter,
 				IntegrationOrigin.Plugin,
-				IntegrationMetadata.Default)
+				OwnedBy(pluginId))
 			.ConfigureAwait(false);
 
 		if (registration.Registered)
@@ -1253,7 +1253,7 @@ public sealed class RemotePluginIntegrationRegistrar : IRemotePluginIntegrationR
 
 		var registration = await _integrationRegistry.RegisterAsync(adapter,
 				IntegrationOrigin.Plugin,
-				IntegrationMetadata.Default)
+				OwnedBy(installed.PluginId))
 			.ConfigureAwait(false);
 
 		if (!registration.Registered)
@@ -1266,6 +1266,12 @@ public sealed class RemotePluginIntegrationRegistrar : IRemotePluginIntegrationR
 
 		await PublishCatalogChangedAsync(installed.PluginId, CancellationToken.None).ConfigureAwait(false);
 		return true;
+	}
+
+	// Named explicitly so the registry checks the owning plugin, not the adapter id, before a replacement.
+	private static IntegrationMetadata OwnedBy(string pluginId)
+	{
+		return IntegrationMetadata.Default with { OwnerPluginId = pluginId };
 	}
 
 	public void Dispose()

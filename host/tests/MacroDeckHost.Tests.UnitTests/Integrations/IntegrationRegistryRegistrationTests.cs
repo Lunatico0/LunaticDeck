@@ -242,6 +242,166 @@ internal sealed class IntegrationRegistryRegistrationTests
 		});
 	}
 
+	[Test]
+	public async Task A_plugin_cannot_replace_an_integration_another_plugin_owns()
+	{
+		var fromA = new FakeIntegration { Id = "com.example.shared", Name = "A" };
+		var fromB = new FakeIntegration { Id = "com.example.shared", Name = "B" };
+
+		await _registry.RegisterAsync(fromA, IntegrationOrigin.Plugin, OwnedBy("com.example.a"));
+		var result = await _registry.RegisterAsync(fromB, IntegrationOrigin.Plugin, OwnedBy("com.example.b"));
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(result.Registered, Is.False);
+			Assert.That(result.Failure, Is.EqualTo(IntegrationRegistrationFailure.DuplicateIntegrationId));
+			Assert.That(_registry.Integrations, Does.Contain(fromA));
+			Assert.That(_registry.Integrations, Does.Not.Contain(fromB));
+		});
+	}
+
+	[Test]
+	public async Task A_plugin_without_a_stated_owner_cannot_replace_an_integration_another_plugin_owns()
+	{
+		var fromA = new FakeIntegration { Id = "com.example.a" };
+		var fromB = new FakeIntegration { Id = "com.example.a" };
+
+		await _registry.RegisterAsync(fromA, IntegrationOrigin.Plugin);
+		var result = await _registry.RegisterAsync(fromB, IntegrationOrigin.Plugin, OwnedBy("com.example.b"));
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(result.Registered, Is.False);
+			Assert.That(_registry.Integrations, Does.Contain(fromA));
+		});
+	}
+
+	[Test]
+	public async Task A_plugin_replaces_its_own_integration_and_keeps_its_enabled_state()
+	{
+		var first = new FakeIntegration { Id = "com.example.plugin.lights", Name = "First" };
+		await _registry.RegisterAsync(first, IntegrationOrigin.Plugin, OwnedBy("com.example.plugin"));
+		_registry.SetEnabled(first.Id, false);
+
+		var second = new FakeIntegration { Id = "com.example.plugin.lights", Name = "Second" };
+		var result = await _registry.RegisterAsync(second, IntegrationOrigin.Plugin, OwnedBy("com.example.plugin"));
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(result.Registered, Is.True);
+			Assert.That(_registry.Integrations, Does.Contain(second));
+			Assert.That(_registry.Integrations, Does.Not.Contain(first));
+			Assert.That(_registry.IsEnabled(second.Id), Is.False);
+		});
+	}
+
+	[Test]
+	public async Task A_stated_owner_equal_to_the_id_matches_a_registration_that_stated_none()
+	{
+		var first = new FakeIntegration { Id = "com.example.plugin" };
+		var second = new FakeIntegration { Id = "com.example.plugin" };
+
+		await _registry.RegisterAsync(first, IntegrationOrigin.Plugin);
+		var result = await _registry.RegisterAsync(second, IntegrationOrigin.Plugin, OwnedBy("com.example.plugin"));
+
+		Assert.That(result.Registered, Is.True);
+	}
+
+	[Test]
+	public async Task Two_owners_racing_for_one_id_leave_exactly_one_coherent_winner()
+	{
+		const string id = "com.example.shared";
+		for (var round = 0; round < 300; round++)
+		{
+			var registry = NewRegistry();
+			var fromA = new FakeIntegration { Id = id, Name = "A" };
+			var fromB = new FakeIntegration { Id = id, Name = "B" };
+			using var start = new ManualResetEventSlim();
+
+			var registerA = Task.Run(() =>
+			{
+				start.Wait();
+				return registry.RegisterAsync(fromA, IntegrationOrigin.Plugin, OwnedBy("com.example.a"));
+			});
+			var registerB = Task.Run(() =>
+			{
+				start.Wait();
+				return registry.RegisterAsync(fromB, IntegrationOrigin.Plugin, OwnedBy("com.example.b"));
+			});
+			start.Set();
+			var results = await Task.WhenAll(registerA, registerB);
+
+			Assert.That(results.Count(result => result.Registered),
+				Is.EqualTo(1),
+				$"round {round}: exactly one owner may win");
+
+			var aWon = results[0].Registered;
+			var winnerOwner = aWon ? "com.example.a" : "com.example.b";
+			var loserOwner = aWon ? "com.example.b" : "com.example.a";
+			var winner = aWon ? fromA : fromB;
+
+			Assert.Multiple(() =>
+			{
+				Assert.That(registry.Integrations, Is.EqualTo(new[] { winner }), $"round {round}");
+				Assert.That(registry.TryGetOrigin(id, out var origin) && origin == IntegrationOrigin.Plugin,
+					Is.True,
+					$"round {round}");
+			});
+
+			var loserRetry = await registry.RegisterAsync(new FakeIntegration { Id = id },
+				IntegrationOrigin.Plugin,
+				OwnedBy(loserOwner));
+			var winnerRetry = await registry.RegisterAsync(new FakeIntegration { Id = id },
+				IntegrationOrigin.Plugin,
+				OwnedBy(winnerOwner));
+
+			Assert.Multiple(() =>
+			{
+				Assert.That(loserRetry.Registered, Is.False, $"round {round}: the stored owner is the winner's");
+				Assert.That(winnerRetry.Registered, Is.True, $"round {round}: the stored owner is the winner's");
+			});
+		}
+	}
+
+	[Test]
+	public async Task Unregistering_while_registering_never_leaves_an_integration_without_its_origin()
+	{
+		const string id = "com.example.plugin";
+		for (var round = 0; round < 300; round++)
+		{
+			var registry = NewRegistry();
+			await registry.RegisterAsync(new FakeIntegration { Id = id }, IntegrationOrigin.Plugin);
+			using var start = new ManualResetEventSlim();
+
+			var unregister = Task.Run(() =>
+			{
+				start.Wait();
+				return registry.UnregisterAsync(id);
+			});
+			var register = Task.Run(() =>
+			{
+				start.Wait();
+				return registry.RegisterAsync(new FakeIntegration { Id = id }, IntegrationOrigin.Plugin);
+			});
+			start.Set();
+			await Task.WhenAll(unregister, register);
+
+			var present = registry.Integrations.Any(integration => integration.Id == id);
+			Assert.That(registry.TryGetOrigin(id, out _), Is.EqualTo(present), $"round {round}");
+		}
+	}
+
+	private static IntegrationRegistry NewRegistry()
+	{
+		var scopeFactory = new ServiceCollection().BuildServiceProvider().GetRequiredService<IServiceScopeFactory>();
+		return new IntegrationRegistry(scopeFactory, new FakeIntegrationStateStore(), _logger);
+	}
+
+	private static IntegrationMetadata OwnedBy(string pluginId)
+	{
+		return new IntegrationMetadata { OwnerPluginId = pluginId };
+	}
+
 	private sealed class FakeIntegrationStateStore : IIntegrationStateStore
 	{
 		private Dictionary<string, bool> _states = new();
