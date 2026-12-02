@@ -138,6 +138,18 @@ one that can still report what happened.
   documented contract the Portal is expected to call it with.
 - A hung or crashing plugin cannot restart indefinitely without reaching a terminal failed state, and
   self-registering development plugins remain independent of process supervision.
+- Amended by [ADR 0116](0116-multiple-integrations-per-plugin.md): the `macro-deck-plugin/1` digest gains
+  an optional line, `i\t<integrationId>`, one per integration the manifest declares, sorted ordinally and
+  absent when it declares none, so earlier signatures still verify. The full layout is:
+  ```text
+  macro-deck-plugin/1
+  <id>
+  <version>
+  e\t<rid>\t<kind>\t<dotnetVersion>\t<executable>\t<arg>\t...   (sorted by rid)
+  p\t<permission>                                              (sorted)
+  i\t<integrationId>                                           (sorted; absent when none)
+  f\t<path>\t<sha256>\t<size>                                  (sorted by path)
+  ```
 - Amended by [ADR 0089](0089-a-development-build-can-temporarily-take-over-an-installed-plugin.md):
   while a development build takes over an installed id, the supervisor keeps the managed instance
   stopped in memory, as a deliberate stop, without writing its persisted desired state.

@@ -461,8 +461,9 @@ integration whose id is the plugin's own `id`, exactly as before.
 - A repeated `id`, an `id` the plugin does not own, or an invalid `id` is rejected by the reader
   (`invalid-integration`). An `id` in the inherited `app.macro-deck.` namespace is not rejected by the
   reader; whether the plugin may claim it is the host's decision.
-- Declarative only: the reader validates the list and nothing routes by it yet. The session handshake carries
-  the live declaration.
+- The ids are covered by the artifact signature. The session handshake carries the live declaration and the
+  host decides, per id, whether to accept it; see
+  [ADR 0116](https://github.com/Lunatico0/LunaticDeck/blob/lunatic/main/engineering/decisions/0116-multiple-integrations-per-plugin.md).
 - **Compatibility:** a host that predates this field ignores it and treats the plugin as a single
   integration.
 
