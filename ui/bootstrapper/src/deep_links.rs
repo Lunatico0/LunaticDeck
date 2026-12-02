@@ -1,4 +1,4 @@
-// macrodeck:// links are untrusted input from any web page or app: only exact allow-listed shapes
+// lunaticdeck:// links are untrusted input from any web page or app: only exact allow-listed shapes
 // get through, as a typed value holding a validated id.
 
 use std::collections::VecDeque;
@@ -12,7 +12,7 @@ use crate::window;
 
 pub const DEEP_LINK_EVENT: &str = "deep-link";
 
-const SCHEME: &str = "macrodeck";
+const SCHEME: &str = "lunaticdeck";
 const MAX_LINK_LENGTH: usize = 256;
 const MAX_PACKAGE_ID_LENGTH: usize = 128;
 const MAX_PENDING_LINKS: usize = 8;
@@ -324,39 +324,39 @@ mod tests {
 
     #[test]
     fn a_store_link_carries_the_package_id() {
-        assert_eq!(parse("macrodeck://store/acme.obs"), store("acme.obs"));
+        assert_eq!(parse("lunaticdeck://store/acme.obs"), store("acme.obs"));
     }
 
     #[test]
     fn package_ids_may_have_hyphens_digits_and_many_parts() {
         assert_eq!(
-            parse("macrodeck://store/com.some-vendor.obs-studio2.v3"),
+            parse("lunaticdeck://store/com.some-vendor.obs-studio2.v3"),
             store("com.some-vendor.obs-studio2.v3")
         );
-        assert_eq!(parse("macrodeck://store/a1.b2-c3"), store("a1.b2-c3"));
+        assert_eq!(parse("lunaticdeck://store/a1.b2-c3"), store("a1.b2-c3"));
     }
 
     #[test]
     fn one_trailing_slash_is_tolerated() {
-        assert_eq!(parse("macrodeck://store/acme.obs/"), store("acme.obs"));
+        assert_eq!(parse("lunaticdeck://store/acme.obs/"), store("acme.obs"));
         assert_eq!(
-            parse("macrodeck://store/acme.obs//"),
+            parse("lunaticdeck://store/acme.obs//"),
             Err(Rejection::InvalidPath)
         );
     }
 
     #[test]
     fn the_scheme_and_host_ignore_case() {
-        assert_eq!(parse("MACRODECK://STORE/acme.obs"), store("acme.obs"));
-        assert_eq!(parse("MacroDeck://Store/acme.obs"), store("acme.obs"));
+        assert_eq!(parse("LUNATICDECK://STORE/acme.obs"), store("acme.obs"));
+        assert_eq!(parse("LunaticDeck://Store/acme.obs"), store("acme.obs"));
     }
 
     #[test]
     fn other_schemes_are_rejected() {
         for link in [
             "https://store/acme.obs",
-            "macrodeck2://store/acme.obs",
-            "xmacrodeck://store/acme.obs",
+            "lunaticdeck2://store/acme.obs",
+            "xlunaticdeck://store/acme.obs",
             "file://store/acme.obs",
             "javascript:alert(1)",
             "store/acme.obs",
@@ -372,25 +372,25 @@ mod tests {
             "settings", "plugin", "plugins", "file", "run", "open", "stores", "sto",
         ] {
             assert_eq!(
-                parse(&format!("macrodeck://{host}/acme.obs")),
+                parse(&format!("lunaticdeck://{host}/acme.obs")),
                 Err(Rejection::UnsupportedDestination),
                 "{host} must not be a destination"
             );
         }
         assert_eq!(
-            parse("macrodeck://settings"),
+            parse("lunaticdeck://settings"),
             Err(Rejection::UnsupportedDestination)
         );
-        assert!(parse("macrodeck:store/acme.obs").is_err());
-        assert!(parse("macrodeck:///store/acme.obs").is_err());
+        assert!(parse("lunaticdeck:store/acme.obs").is_err());
+        assert!(parse("lunaticdeck:///store/acme.obs").is_err());
     }
 
     #[test]
     fn a_link_without_an_id_is_rejected() {
         for link in [
-            "macrodeck://store",
-            "macrodeck://store/",
-            "macrodeck://store//",
+            "lunaticdeck://store",
+            "lunaticdeck://store/",
+            "lunaticdeck://store//",
         ] {
             assert_eq!(parse(link), Err(Rejection::InvalidPath), "{link}");
         }
@@ -399,14 +399,14 @@ mod tests {
     #[test]
     fn extra_path_segments_are_rejected() {
         for link in [
-            "macrodeck://store/acme.obs/extra",
-            "macrodeck://store/acme.obs/extra/",
-            "macrodeck://store/acme.obs/..",
-            "macrodeck://store/acme.obs/../acme.other",
-            "macrodeck://store/./acme.obs",
-            "macrodeck://store/../acme.obs",
-            "macrodeck://store/..",
-            "macrodeck://store//acme.obs",
+            "lunaticdeck://store/acme.obs/extra",
+            "lunaticdeck://store/acme.obs/extra/",
+            "lunaticdeck://store/acme.obs/..",
+            "lunaticdeck://store/acme.obs/../acme.other",
+            "lunaticdeck://store/./acme.obs",
+            "lunaticdeck://store/../acme.obs",
+            "lunaticdeck://store/..",
+            "lunaticdeck://store//acme.obs",
         ] {
             assert!(parse(link).is_err(), "{link} must be rejected");
         }
@@ -415,14 +415,14 @@ mod tests {
     #[test]
     fn percent_encoded_input_is_rejected_and_never_decoded() {
         for link in [
-            "macrodeck://store/%2e%2e",
-            "macrodeck://store/acme%2Eobs",
-            "macrodeck://store/acme.obs%2Fextra",
-            "macrodeck://store/acme.obs%00",
-            "macrodeck://store/acme.obs%0a",
-            "macrodeck://st%6Fre/acme.obs",
-            "macrodeck%3A//store/acme.obs",
-            "macrodeck://store/acme.obs%",
+            "lunaticdeck://store/%2e%2e",
+            "lunaticdeck://store/acme%2Eobs",
+            "lunaticdeck://store/acme.obs%2Fextra",
+            "lunaticdeck://store/acme.obs%00",
+            "lunaticdeck://store/acme.obs%0a",
+            "lunaticdeck://st%6Fre/acme.obs",
+            "lunaticdeck%3A//store/acme.obs",
+            "lunaticdeck://store/acme.obs%",
         ] {
             assert_eq!(parse(link), Err(Rejection::Encoded), "{link}");
         }
@@ -431,17 +431,17 @@ mod tests {
     #[test]
     fn backslashes_whitespace_and_control_characters_are_rejected() {
         for link in [
-            "macrodeck://store/acme\\obs",
-            "macrodeck:\\\\store\\acme.obs",
-            "macrodeck://store/acme.obs ",
-            " macrodeck://store/acme.obs",
-            "macrodeck://store/acme .obs",
-            "macrodeck://store/acme.obs\n",
-            "macrodeck://store/acme.obs\r\n",
-            "macrodeck://store/acme.obs\t",
-            "macrodeck://store/acme.obs\0",
-            "macrodeck://store/acme.obs\u{7f}",
-            "macrodeck://store/acme.obs\u{1b}[2J",
+            "lunaticdeck://store/acme\\obs",
+            "lunaticdeck:\\\\store\\acme.obs",
+            "lunaticdeck://store/acme.obs ",
+            " lunaticdeck://store/acme.obs",
+            "lunaticdeck://store/acme .obs",
+            "lunaticdeck://store/acme.obs\n",
+            "lunaticdeck://store/acme.obs\r\n",
+            "lunaticdeck://store/acme.obs\t",
+            "lunaticdeck://store/acme.obs\0",
+            "lunaticdeck://store/acme.obs\u{7f}",
+            "lunaticdeck://store/acme.obs\u{1b}[2J",
         ] {
             assert_eq!(parse(link), Err(Rejection::ForbiddenCharacter), "{link:?}");
         }
@@ -450,12 +450,12 @@ mod tests {
     #[test]
     fn a_second_url_appended_to_the_link_is_rejected() {
         for link in [
-            "macrodeck://store/acme.obs https://evil.example",
-            "macrodeck://store/acme.obs?x=https://evil.example",
-            "macrodeck://store/acme.obs#https://evil.example",
-            "macrodeck://store/acme.obs/https://evil.example",
-            "macrodeck://store/acme.obs,https://evil.example",
-            "macrodeck://store/acme.obs;https://evil.example",
+            "lunaticdeck://store/acme.obs https://evil.example",
+            "lunaticdeck://store/acme.obs?x=https://evil.example",
+            "lunaticdeck://store/acme.obs#https://evil.example",
+            "lunaticdeck://store/acme.obs/https://evil.example",
+            "lunaticdeck://store/acme.obs,https://evil.example",
+            "lunaticdeck://store/acme.obs;https://evil.example",
         ] {
             assert!(parse(link).is_err(), "{link} must be rejected");
         }
@@ -463,17 +463,17 @@ mod tests {
 
     #[test]
     fn a_query_or_a_fragment_is_rejected() {
-        assert_eq!(parse("macrodeck://store/acme.obs?"), Err(Rejection::Query));
+        assert_eq!(parse("lunaticdeck://store/acme.obs?"), Err(Rejection::Query));
         assert_eq!(
-            parse("macrodeck://store/acme.obs?a=b"),
+            parse("lunaticdeck://store/acme.obs?a=b"),
             Err(Rejection::Query)
         );
         assert_eq!(
-            parse("macrodeck://store/acme.obs#"),
+            parse("lunaticdeck://store/acme.obs#"),
             Err(Rejection::Fragment)
         );
         assert_eq!(
-            parse("macrodeck://store/acme.obs#top"),
+            parse("lunaticdeck://store/acme.obs#top"),
             Err(Rejection::Fragment)
         );
     }
@@ -481,18 +481,18 @@ mod tests {
     #[test]
     fn credentials_and_ports_are_rejected() {
         for link in [
-            "macrodeck://user@store/acme.obs",
-            "macrodeck://user:secret@store/acme.obs",
-            "macrodeck://@store/acme.obs",
-            "macrodeck://store@evil.example/acme.obs",
+            "lunaticdeck://user@store/acme.obs",
+            "lunaticdeck://user:secret@store/acme.obs",
+            "lunaticdeck://@store/acme.obs",
+            "lunaticdeck://store@evil.example/acme.obs",
         ] {
             assert!(parse(link).is_err(), "{link} must be rejected");
         }
         assert_eq!(
-            parse("macrodeck://store:8080/acme.obs"),
+            parse("lunaticdeck://store:8080/acme.obs"),
             Err(Rejection::Port)
         );
-        assert!(parse("macrodeck://store:/acme.obs").is_err());
+        assert!(parse("lunaticdeck://store:/acme.obs").is_err());
     }
 
     #[test]
@@ -513,7 +513,7 @@ mod tests {
             "acme.obs@evil",
         ] {
             assert!(
-                parse(&format!("macrodeck://store/{tail}")).is_err(),
+                parse(&format!("lunaticdeck://store/{tail}")).is_err(),
                 "{tail} must be rejected"
             );
         }
@@ -543,7 +543,7 @@ mod tests {
             ".",
         ] {
             assert_eq!(
-                parse(&format!("macrodeck://store/{id}")),
+                parse(&format!("lunaticdeck://store/{id}")),
                 Err(if id.is_ascii() {
                     Rejection::InvalidPackageId
                 } else {
@@ -560,20 +560,20 @@ mod tests {
         let longest = format!("{part}.{}", "b".repeat(128 - 62));
         assert_eq!(longest.len(), 128);
         assert_eq!(
-            parse(&format!("macrodeck://store/{longest}")),
+            parse(&format!("lunaticdeck://store/{longest}")),
             store(&longest)
         );
 
         let too_long = format!("{longest}b");
         assert_eq!(
-            parse(&format!("macrodeck://store/{too_long}")),
+            parse(&format!("lunaticdeck://store/{too_long}")),
             Err(Rejection::InvalidPackageId)
         );
     }
 
     #[test]
     fn a_link_is_capped_at_256_characters() {
-        let padded = format!("macrodeck://store/{}.b", "a".repeat(250));
+        let padded = format!("lunaticdeck://store/{}.b", "a".repeat(250));
         assert!(padded.len() > 256);
         assert_eq!(parse(&padded), Err(Rejection::TooLong));
         assert_eq!(parse(&"a".repeat(10_000)), Err(Rejection::TooLong));
@@ -581,7 +581,7 @@ mod tests {
 
     #[test]
     fn from_args_takes_a_lone_link() {
-        let links = from_args(arguments(&["MacroDeck", "macrodeck://store/acme.obs"]));
+        let links = from_args(arguments(&["LunaticDeck", "lunaticdeck://store/acme.obs"]));
 
         assert_eq!(
             links,
@@ -593,20 +593,20 @@ mod tests {
 
     #[test]
     fn from_args_never_takes_the_first_argument() {
-        assert!(from_args(arguments(&["macrodeck://store/acme.obs"])).is_empty());
+        assert!(from_args(arguments(&["lunaticdeck://store/acme.obs"])).is_empty());
     }
 
     #[test]
     fn from_args_ignores_flags_files_and_other_arguments() {
         let links = from_args(arguments(&[
-            "MacroDeck",
+            "LunaticDeck",
             "--autostart",
             "--minimized",
             "/tmp/Default.macroDeckProfile",
             "https://example.com",
-            "macrodeck-not-a-link",
-            "macrodeck://store/acme.obs",
-            "--url=macrodeck://store/acme.other",
+            "lunaticdeck-not-a-link",
+            "lunaticdeck://store/acme.obs",
+            "--url=lunaticdeck://store/acme.other",
         ]));
 
         assert_eq!(
@@ -620,9 +620,9 @@ mod tests {
     #[test]
     fn from_args_keeps_every_valid_link_in_order() {
         let links = from_args(arguments(&[
-            "MacroDeck",
-            "macrodeck://store/acme.one",
-            "MACRODECK://STORE/acme.two",
+            "LunaticDeck",
+            "lunaticdeck://store/acme.one",
+            "LUNATICDECK://STORE/acme.two",
         ]));
 
         assert_eq!(
@@ -641,12 +641,12 @@ mod tests {
     #[test]
     fn from_args_drops_rejected_links() {
         let links = from_args(arguments(&[
-            "MacroDeck",
-            "macrodeck://settings",
-            "macrodeck://store/acme.obs/extra",
-            "macrodeck://store/%2e%2e",
-            "macrodeck://store/acme.obs?x=1",
-            "macrodeck:",
+            "LunaticDeck",
+            "lunaticdeck://settings",
+            "lunaticdeck://store/acme.obs/extra",
+            "lunaticdeck://store/%2e%2e",
+            "lunaticdeck://store/acme.obs?x=1",
+            "lunaticdeck:",
         ]));
 
         assert!(links.is_empty());
@@ -657,9 +657,9 @@ mod tests {
         let urls = [
             url::Url::parse("file:///tmp/Default.macroDeckProfile").unwrap(),
             url::Url::parse("https://store/acme.obs").unwrap(),
-            url::Url::parse("MacroDeck://Store/acme.obs").unwrap(),
-            url::Url::parse("macrodeck://settings").unwrap(),
-            url::Url::parse("macrodeck://store/acme.obs/extra").unwrap(),
+            url::Url::parse("LunaticDeck://Store/acme.obs").unwrap(),
+            url::Url::parse("lunaticdeck://settings").unwrap(),
+            url::Url::parse("lunaticdeck://store/acme.obs/extra").unwrap(),
         ];
 
         assert_eq!(
@@ -672,20 +672,20 @@ mod tests {
 
     #[test]
     fn link_arguments_are_recognised_by_scheme_alone() {
-        assert!(is_link_argument("macrodeck://store/acme.obs"));
-        assert!(is_link_argument("MacroDeck:whatever"));
-        assert!(is_link_argument("MACRODECK:"));
-        assert!(!is_link_argument("macrodeck"));
-        assert!(!is_link_argument("macrodeckx://store/acme.obs"));
-        assert!(!is_link_argument("/tmp/macrodeck:x"));
-        assert!(!is_link_argument("\u{00e9}macrodeck:"));
+        assert!(is_link_argument("lunaticdeck://store/acme.obs"));
+        assert!(is_link_argument("LunaticDeck:whatever"));
+        assert!(is_link_argument("LUNATICDECK:"));
+        assert!(!is_link_argument("lunaticdeck"));
+        assert!(!is_link_argument("lunaticdeckx://store/acme.obs"));
+        assert!(!is_link_argument("/tmp/lunaticdeck:x"));
+        assert!(!is_link_argument("\u{00e9}lunaticdeck:"));
         assert!(!is_link_argument(""));
     }
 
     #[test]
     fn the_log_form_of_a_link_is_bounded_and_printable() {
         let hostile = format!(
-            "macrodeck://store/\n\r\u{1b}[31m\u{00e9}{}",
+            "lunaticdeck://store/\n\r\u{1b}[31m\u{00e9}{}",
             "x".repeat(500)
         );
 
@@ -694,7 +694,7 @@ mod tests {
         assert!(shown.chars().all(|c| c.is_ascii_graphic() || c == '.'));
         assert!(shown.chars().count() <= MAX_LOGGED_CHARACTERS + 3);
         assert!(shown.ends_with("..."));
-        assert_eq!(printable("macrodeck://store/a.b"), "macrodeck://store/a.b");
+        assert_eq!(printable("lunaticdeck://store/a.b"), "lunaticdeck://store/a.b");
     }
 
     #[test]
@@ -794,8 +794,8 @@ mod tests {
     #[test]
     fn a_launch_carrying_a_link_reads_nothing_but_the_link() {
         let launch = classify(owned(&[
-            "MacroDeck",
-            "macrodeck://store/acme.obs",
+            "LunaticDeck",
+            "lunaticdeck://store/acme.obs",
             "\\\\attacker.example\\share\\evil.macroDeckPlugin",
             "/tmp/evil.macroDeckProfile",
             "--autostart",
@@ -815,8 +815,8 @@ mod tests {
     #[test]
     fn a_rejected_link_opens_nothing_and_does_not_raise_the_window() {
         let launch = classify(owned(&[
-            "MacroDeck",
-            "macrodeck://store/../../etc",
+            "LunaticDeck",
+            "lunaticdeck://store/../../etc",
             "/tmp/evil.macroDeckPlugin",
         ]));
 
@@ -827,7 +827,7 @@ mod tests {
 
     #[test]
     fn a_launch_without_a_link_still_opens_its_files_and_shows_the_window() {
-        let launch = classify(owned(&["MacroDeck", "/tmp/Default.macroDeckProfile"]));
+        let launch = classify(owned(&["LunaticDeck", "/tmp/Default.macroDeckProfile"]));
 
         assert_eq!(
             launch.files,
@@ -839,7 +839,7 @@ mod tests {
 
     #[test]
     fn a_plain_launch_shows_the_window() {
-        assert!(classify(owned(&["MacroDeck"])).wants_window);
+        assert!(classify(owned(&["LunaticDeck"])).wants_window);
     }
 
     #[test]

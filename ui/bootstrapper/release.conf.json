@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Macro Deck",
-  "mainBinaryName": "MacroDeck",
-  "identifier": "app.macro-deck.macrodeck",
+  "productName": "LunaticDeck",
+  "mainBinaryName": "LunaticDeck",
+  "identifier": "io.github.lunatico0.lunaticdeck",
   "bundle": {
     "fileAssociations": [
       {
@@ -68,15 +68,15 @@
     ],
     "windows": {
       "nsis": {
-        "startMenuFolder": "Macro Deck"
+        "startMenuFolder": "LunaticDeck"
       }
     }
   },
   "plugins": {
     "deep-link": {
       "desktop": {
-        "schemes": ["macrodeck"],
-        "name": "Macro Deck",
+        "schemes": ["lunaticdeck"],
+        "name": "LunaticDeck",
         "role": "Viewer"
       }
     }

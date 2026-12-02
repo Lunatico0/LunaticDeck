@@ -36,7 +36,16 @@
             AfterTargets="Publish"
             Condition="'$(BuildChannel)' == 'Development' and '$(RuntimeIdentifier)' == 'win-x64'">
         <Move SourceFiles="$(PublishDir)$(AssemblyName).exe"
-              DestinationFiles="$(PublishDir)MacroDeckHostDevelopment.exe"
+              DestinationFiles="$(PublishDir)LunaticDeckHostDevelopment.exe"
+              Condition="Exists('$(PublishDir)$(AssemblyName).exe')"
+              OverwriteReadOnlyFiles="true" />
+    </Target>
+
+    <Target Name="RenameProductionWindowsHostApphost"
+            AfterTargets="Publish"
+            Condition="'$(BuildChannel)' == 'Production' and '$(RuntimeIdentifier)' == 'win-x64'">
+        <Move SourceFiles="$(PublishDir)$(AssemblyName).exe"
+              DestinationFiles="$(PublishDir)LunaticDeckHost.exe"
               Condition="Exists('$(PublishDir)$(AssemblyName).exe')"
               OverwriteReadOnlyFiles="true" />
     </Target>
@@ -48,10 +57,10 @@
          cross-platform; ApplicationIcon (the shared brand icon, single source of truth in the
          bootstrapper) only affects the Windows apphost and is ignored on the linux/macOS apphosts. -->
     <PropertyGroup>
-        <AssemblyTitle>Macro Deck Host</AssemblyTitle>
-        <Product>Macro Deck Host</Product>
+        <AssemblyTitle>LunaticDeck Host</AssemblyTitle>
+        <Product>LunaticDeck Host</Product>
         <Company>Manuel Mayer</Company>
-        <Description>Macro Deck Host background process</Description>
+        <Description>LunaticDeck Host background process</Description>
         <ApplicationIcon>..\..\..\ui\bootstrapper\icons\icon.ico</ApplicationIcon>
     </PropertyGroup>
 
@@ -64,9 +73,9 @@
     </ItemGroup>
     <!-- On Linux/macOS there is no Win32 version resource: the process name shown in `ps`/`top`/
          Activity Monitor is the launcher's file name, fixed at exec time. Rename the published
-         apphost to the friendly "Macro Deck Host" on non-Windows RIDs so those process lists match
-         Windows (issue #79); Production/Beta keep MacroDeckHost.exe while Development renames its
-         apphost to MacroDeckHostDevelopment.exe. The single-file bundle is still published as
+         apphost to the friendly "LunaticDeck Host" on non-Windows RIDs so those process lists match
+         Windows (issue #79); Production/Beta use LunaticDeckHost.exe while Development renames its
+         apphost to LunaticDeckHostDevelopment.exe. The single-file bundle is still published as
          $(PublishDir)$(AssemblyName), and renaming it is safe because the apphost locates its
          appended bundle by an embedded offset, not by its own file name. CI and
          stage-host.sh publish with `-o <dir>`, so
@@ -77,7 +86,7 @@
             Condition="'$(RuntimeIdentifier)' != '' and !$(RuntimeIdentifier.StartsWith('win'))">
         <PropertyGroup>
             <_HostApphostSource>$(PublishDir)$(AssemblyName)</_HostApphostSource>
-            <_HostApphostTarget>$(PublishDir)Macro Deck Host</_HostApphostTarget>
+            <_HostApphostTarget>$(PublishDir)LunaticDeck Host</_HostApphostTarget>
         </PropertyGroup>
         <Move SourceFiles="$(_HostApphostSource)"
               DestinationFiles="$(_HostApphostTarget)"

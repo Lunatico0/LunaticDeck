@@ -826,26 +826,26 @@ jobs:
             throw 'No NSIS installer found to name the portable ZIP after'
           }
           $root = Join-Path $env:RUNNER_TEMP 'macro-deck-portable'
-          $stage = Join-Path $root 'Macro Deck'
+          $stage = Join-Path $root 'LunaticDeck'
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
-          # tauri bundle restores the unsigned MacroDeck.exe in target/release after building the
+          # tauri bundle restores the unsigned LunaticDeck.exe in target/release after building the
           # installer, so the signed executable only exists inside the installer.
           $extracted = Join-Path $env:RUNNER_TEMP 'macro-deck-installer'
           7z x -y "-o$extracted" $installer.FullName | Out-Null
           if ($LASTEXITCODE -ne 0) {
             throw "Could not extract $($installer.Name)"
           }
-          $executable = @(Get-ChildItem $extracted -Recurse -File -Filter 'MacroDeck.exe')
+          $executable = @(Get-ChildItem $extracted -Recurse -File -Filter 'LunaticDeck.exe')
           if ($executable.Count -ne 1) {
-            throw "Expected exactly one MacroDeck.exe in $($installer.Name); found $($executable.Count)"
+            throw "Expected exactly one LunaticDeck.exe in $($installer.Name); found $($executable.Count)"
           }
           Copy-Item $executable[0].FullName $stage
           Copy-Item ui/bootstrapper/host-publish (Join-Path $stage 'host') -Recurse
           New-Item -ItemType File -Path (Join-Path $stage 'portable') | Out-Null
           if ($env:SIGN_WINDOWS -eq 'true') {
-            $signature = Get-AuthenticodeSignature (Join-Path $stage 'MacroDeck.exe')
+            $signature = Get-AuthenticodeSignature (Join-Path $stage 'LunaticDeck.exe')
             if ($signature.Status -ne 'Valid') {
-              throw "MacroDeck.exe in the portable ZIP is not validly signed: $($signature.Status)"
+              throw "LunaticDeck.exe in the portable ZIP is not validly signed: $($signature.Status)"
             }
           }
           if ($env:HAS_UPDATER_KEY -eq 'true') {
@@ -1052,8 +1052,8 @@ jobs:
           app=$(find ui/bootstrapper/target/release/bundle/macos -maxdepth 1 -name '*.app' | head -n 1)
           codesign --verify --deep --strict --verbose=2 "$app"
           for executable in \
-            "$app/Contents/MacOS/MacroDeck" \
-            "$app/Contents/Resources/host/Macro Deck Host"; do
+            "/Contents/MacOS/LunaticDeck" \
+            "$app/Contents/Resources/host/LunaticDeck Host"; do
             if ! codesign -d --entitlements - "$executable" 2>&1 \
               | grep -q 'com.apple.security.automation.apple-events'; then
               echo "Apple Events Automation entitlement missing from $executable" >&2
@@ -1080,8 +1080,8 @@ jobs:
         if: ${{ env.HAS_UPDATER_KEY == 'true' }}
         working-directory: ui/bootstrapper/target/release/bundle/macos
         run: |
-          mv "Macro Deck.app.tar.gz" "Macro Deck_${{ needs.prepare.outputs.version }}_aarch64.app.tar.gz"
-          mv "Macro Deck.app.tar.gz.sig" "Macro Deck_${{ needs.prepare.outputs.version }}_aarch64.app.tar.gz.sig"
+          mv "LunaticDeck.app.tar.gz" "LunaticDeck_${{ needs.prepare.outputs.version }}_aarch64.app.tar.gz"
+          mv "LunaticDeck.app.tar.gz.sig" "LunaticDeck_${{ needs.prepare.outputs.version }}_aarch64.app.tar.gz.sig"
 
       # Stable releases publish both latest and beta so beta clients can move
       # to GA; beta releases publish only beta and never reach stable clients.

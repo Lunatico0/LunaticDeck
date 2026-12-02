@@ -6,11 +6,11 @@ namespace MacroDeckHost.Infrastructure.Autostart;
 
 public static class AutostartEntryContent
 {
-	public const string LaunchAgentLabel = "app.macro-deck.macrodeck";
+	public const string LaunchAgentLabel = "io.github.lunatico0.lunaticdeck";
 
-	public const string DesktopEntryName = "macro-deck";
+	public const string DesktopEntryName = "lunaticdeck";
 
-	public const string WindowsRunValueName = "MacroDeck";
+	public const string WindowsRunValueName = "LunaticDeck";
 
 	public const string AutostartArgument = "--autostart";
 

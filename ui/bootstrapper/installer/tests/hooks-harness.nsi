@@ -27,7 +27,7 @@ ShowInstDetails nevershow
 !include "..\hooks.nsh"
 
 ; Everything the template provides only after the include.
-!define PRODUCTNAME "Macro Deck"
+!define PRODUCTNAME "LunaticDeck"
 !define MAINBINARYNAME "MacroDeck"
 !define INSTALLMODE "currentUser"
 Var PassiveMode
@@ -49,7 +49,7 @@ Var UpdateMode
 ; applied and the first nsis_tauri_utils:: call aborts the run. No script that calls a plugin
 ; can be preprocessed.
 !macro CheckIfAppIsRunning executablePath productName
-	!if "${MACRODECK_HOST_BINARY}" != "MacroDeckHost.exe"
+	!if "${MACRODECK_HOST_BINARY}" != "LunaticDeckHost.exe"
 		!error "issue #131 regression: a release build selected ${MACRODECK_HOST_BINARY}"
 	!endif
 !macroend
@@ -57,7 +57,7 @@ Var UpdateMode
 ; Guards the harness's own configuration: the assert above only means anything while PRODUCTNAME
 ; is the release product name.
 !macro AssertReleaseHostSelected
-	!if "${PRODUCTNAME}" != "Macro Deck"
+	!if "${PRODUCTNAME}" != "LunaticDeck"
 		!error "harness misconfigured: PRODUCTNAME must be the release product name"
 	!endif
 !macroend

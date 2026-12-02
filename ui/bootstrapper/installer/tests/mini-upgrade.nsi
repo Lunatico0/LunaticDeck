@@ -2,15 +2,15 @@
 ; /DVERSION=1, once with /DVERSION=2 - installs v1 silently to a scratch dir, starts a fake host
 ; process out of its host\ directory, then runs v2 silently over the same install dir. If the
 ; pre-install hook did not really stop the host, v2 fails to overwrite host\version.txt exactly
-; the way issue #131 failed to overwrite host\MacroDeckHost.exe.
+; the way issue #131 failed to overwrite host\LunaticDeckHost.exe.
 ;
 ; Reproduces the Tauri NSIS template's define ordering EXACTLY as hooks-harness.nsi does: ..\
 ; hooks.nsh is !include'd BEFORE PRODUCTNAME, MAINBINARYNAME, INSTALLMODE and PassiveMode exist,
 ; because that ordering is the entire issue #131 regression - a harness that defined those first
 ; would compile happily and prove nothing here either.
 ;
-; hooks.nsh hardcodes the host binary name to MacroDeckHost.exe for PRODUCTNAME "Macro Deck", so
-; the driver's fake host process for THIS harness must be named MacroDeckHost.exe. That is
+; hooks.nsh hardcodes the host binary name to LunaticDeckHost.exe for PRODUCTNAME "LunaticDeck", so
+; the driver's fake host process for THIS harness must be named LunaticDeckHost.exe. That is
 ; different from host-lock-harness.nsi, where the process name is a runtime parameter and
 ; MacroDeckHostTest.exe is used instead - do not mix the two up when editing the driver.
 ;
@@ -41,7 +41,7 @@ ShowInstDetails nevershow
 
 ; Everything the template provides only after the include - see hooks-harness.nsi for why the
 ; ordering above this line is load-bearing.
-!define PRODUCTNAME "Macro Deck"
+!define PRODUCTNAME "LunaticDeck"
 !define MAINBINARYNAME "MacroDeck"
 !define INSTALLMODE "currentUser"
 Var PassiveMode

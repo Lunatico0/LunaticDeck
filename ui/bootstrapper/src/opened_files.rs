@@ -81,7 +81,7 @@ pub fn paths_from_args(args: impl Iterator<Item = String>) -> Vec<String> {
 }
 
 // Only a Linux desktop entry with %U hands local files over as file:// URIs. Any other URL,
-// macrodeck:// links included, is never a path, however its last characters look.
+// lunaticdeck:// links included, is never a path, however its last characters look.
 fn path_from_argument(argument: &str) -> Option<String> {
     if argument.starts_with('-') || deep_links::is_link_argument(argument) {
         return None;
@@ -281,12 +281,12 @@ mod tests {
     #[test]
     fn a_deep_link_is_never_a_file_even_when_it_ends_in_an_openable_extension() {
         for link in [
-            "macrodeck://store/com.foo.macrodeckplugin",
-            "MACRODECK://STORE/com.foo.macrodeckplugin",
-            "MacroDeck://store/com.foo.macroDeckPlugin",
-            "macrodeck://store/x.macrodeckprofile",
-            "macrodeck:store/x.macrodeckprofile",
-            "macrodeck:x.macrodeckwidget",
+            "lunaticdeck://store/com.foo.macrodeckplugin",
+            "LUNATICDECK://STORE/com.foo.macrodeckplugin",
+            "LunaticDeck://store/com.foo.macroDeckPlugin",
+            "lunaticdeck://store/x.macrodeckprofile",
+            "lunaticdeck:store/x.macrodeckprofile",
+            "lunaticdeck:x.macrodeckwidget",
         ] {
             let args = ["MacroDeck", link].map(str::to_string);
 

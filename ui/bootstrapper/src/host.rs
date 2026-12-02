@@ -45,7 +45,7 @@ pub fn loopback_port_file_name(build_channel: &str) -> &'static str {
 pub fn data_root_directory_name(build_channel: &str) -> &'static str {
     match build_channel {
         "Development" => ".data",
-        "Production" => "MacroDeck",
+        "Production" => "LunaticDeck",
         _ => unreachable!("build channel is validated by build.rs"),
     }
 }
@@ -540,18 +540,18 @@ pub fn is_packaged() -> bool {
 
 // Windows keeps separate host names for Development and Production so their NSIS installers can
 // stop only their own host before replacing its directory. The friendly Task Manager name comes
-// from the Win32 version resource. On Linux/macOS the launcher is renamed to "Macro Deck Host" at
+// from the Win32 version resource. On Linux/macOS the launcher is renamed to "LunaticDeck Host" at
 // publish time so `ps`/`top`/Activity Monitor show a friendly name (issue #79). Keep these names
 // in sync with host/src/MacroDeckHost/MacroDeckHost.csproj and installer/hooks.nsh.
 fn host_binary_name_for(build_channel: &str, windows: bool) -> &'static str {
     if windows {
         match build_channel {
-            "Development" => "MacroDeckHostDevelopment.exe",
-            "Production" => "MacroDeckHost.exe",
+            "Development" => "LunaticDeckHostDevelopment.exe",
+            "Production" => "LunaticDeckHost.exe",
             _ => unreachable!("build channel is validated by build.rs"),
         }
     } else {
-        "Macro Deck Host"
+        "LunaticDeck Host"
     }
 }
 
@@ -3250,8 +3250,8 @@ mod tests {
             "MacroDeck",
             "--autostart",
             "/tmp/Default.macroDeckProfile",
-            "macrodeck://store/acme.obs",
-            "MACRODECK://STORE/acme.other",
+            "lunaticdeck://store/acme.obs",
+            "LUNATICDECK://STORE/acme.other",
             "--minimized",
         ]
         .map(OsString::from);
@@ -3298,7 +3298,7 @@ mod tests {
             "macro-deck-host.port"
         );
         assert_eq!(data_root_directory_name("Development"), ".data");
-        assert_eq!(data_root_directory_name("Production"), "MacroDeck");
+        assert_eq!(data_root_directory_name("Production"), "LunaticDeck");
         assert_eq!(host_public_port(), default_public_port(BUILD_CHANNEL));
         assert_eq!(
             host_data_root_directory_name(),
@@ -3458,17 +3458,17 @@ mod tests {
     fn host_binary_names_match_the_published_launchers() {
         assert_eq!(
             host_binary_name_for("Development", true),
-            "MacroDeckHostDevelopment.exe"
+            "LunaticDeckHostDevelopment.exe"
         );
         assert_eq!(
             host_binary_name_for("Production", true),
-            "MacroDeckHost.exe"
+            "LunaticDeckHost.exe"
         );
         assert_eq!(
             host_binary_name_for("Development", false),
-            "Macro Deck Host"
+            "LunaticDeck Host"
         );
-        assert_eq!(host_binary_name_for("Production", false), "Macro Deck Host");
+        assert_eq!(host_binary_name_for("Production", false), "LunaticDeck Host");
     }
 
     fn serve_host_that_listens_after(delay: Duration) -> (u16, Arc<AtomicBool>) {

@@ -28,7 +28,7 @@ mod tests {
     fn the_flag_next_to_other_arguments_is_not_a_quit() {
         assert!(!requested(&args(&[
             "macro-deck",
-            "macrodeck://store/plugin/x",
+            "lunaticdeck://store/plugin/x",
             "--quit"
         ])));
         assert!(!requested(&args(&[

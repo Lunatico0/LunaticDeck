@@ -96,6 +96,17 @@ public class LinuxAutostartEntryTests
 public class AutostartEntryContentTests
 {
 	[Test]
+	public void Autostart_names_are_the_lunaticdeck_ones()
+	{
+		Assert.Multiple(() =>
+		{
+			Assert.That(AutostartEntryContent.LaunchAgentLabel, Is.EqualTo("io.github.lunatico0.lunaticdeck"));
+			Assert.That(AutostartEntryContent.DesktopEntryName, Is.EqualTo("lunaticdeck"));
+			Assert.That(AutostartEntryContent.WindowsRunValueName, Is.EqualTo("LunaticDeck"));
+		});
+	}
+
+	[Test]
 	public void LaunchAgentPlist_round_trips_registration()
 	{
 		var registration = new AutostartRegistration("/Applications/Macro Deck.app/Contents/MacOS/MacroDeck", true);
@@ -104,7 +115,7 @@ public class AutostartEntryContentTests
 
 		Assert.Multiple(() =>
 		{
-			Assert.That(plist, Does.Contain("<string>app.macro-deck.macrodeck</string>"));
+			Assert.That(plist, Does.Contain("<string>io.github.lunatico0.lunaticdeck</string>"));
 			Assert.That(plist, Does.Contain("<key>RunAtLoad</key>"));
 			Assert.That(AutostartEntryContent.ParseLaunchAgentPlist(plist), Is.EqualTo(registration));
 		});
@@ -228,7 +239,7 @@ public class FileAutostartRegistrarTests
 		registrar.Write(registration);
 		Assert.Multiple(() =>
 		{
-			Assert.That(File.Exists(Path.Combine(_directory, "app.macro-deck.macrodeck.plist")), Is.True);
+			Assert.That(File.Exists(Path.Combine(_directory, "io.github.lunatico0.lunaticdeck.plist")), Is.True);
 			Assert.That(registrar.Read(), Is.EqualTo(registration));
 		});
 
@@ -245,7 +256,7 @@ public class FileAutostartRegistrarTests
 		registrar.Write(registration);
 		Assert.Multiple(() =>
 		{
-			Assert.That(File.Exists(Path.Combine(_directory, "macro-deck.desktop")), Is.True);
+			Assert.That(File.Exists(Path.Combine(_directory, "lunaticdeck.desktop")), Is.True);
 			Assert.That(registrar.Read(), Is.EqualTo(registration));
 		});
 

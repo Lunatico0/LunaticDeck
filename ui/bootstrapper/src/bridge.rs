@@ -502,7 +502,7 @@ mod tests {
         assert!(!is_external_url("file:///etc/passwd"));
         assert!(!is_external_url("javascript:alert(1)"));
         assert!(!is_external_url("data:text/html,hi"));
-        assert!(!is_external_url("macrodeck://open"));
+        assert!(!is_external_url("lunaticdeck://open"));
         assert!(!is_external_url("not a url"));
     }
 

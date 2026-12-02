@@ -111,7 +111,7 @@ mod tests {
     fn the_installer_relaunch_marker_is_ignored_next_to_a_link() {
         let marker = ["MacroDeck", RELAUNCH_ARG].map(str::to_string);
         let smuggled =
-            ["MacroDeck", "macrodeck://store/acme.obs", RELAUNCH_ARG].map(str::to_string);
+            ["MacroDeck", "lunaticdeck://store/acme.obs", RELAUNCH_ARG].map(str::to_string);
 
         assert!(relaunched_by_installer(&marker));
         assert!(!relaunched_by_installer(&smuggled));

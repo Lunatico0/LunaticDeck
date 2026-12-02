@@ -595,25 +595,25 @@ Invoke-Scenario 'InPlaceUpgrade' {
     $hostDir = Join-Path $installDir 'host'
     Assert (Test-Path -LiteralPath (Join-Path $hostDir 'version.txt')) 'v1 install did not write host\version.txt'
 
-    $hostProc = Start-FakeHostProcess -Directory $hostDir -ExeName 'MacroDeckHost.exe'
+    $hostProc = Start-FakeHostProcess -Directory $hostDir -ExeName 'LunaticDeckHost.exe'
     try {
         $v2 = Invoke-Installer -Installer $script:MiniUpgradeV2Exe -InstallDir $installDir
         Assert ($v2.ExitCode -eq 0) "mini-upgrade v2 install failed with exit code $($v2.ExitCode)"
 
         $version = (Get-Content -LiteralPath (Join-Path $hostDir 'version.txt') -Raw).Trim()
         Assert ($version -eq '2') "expected host\version.txt to read 2 after the upgrade but got '$version'"
-        Assert (-not (Get-Process -Name 'MacroDeckHost' -ErrorAction SilentlyContinue)) `
-            'no MacroDeckHost process should remain after the upgrade'
+        Assert (-not (Get-Process -Name 'LunaticDeckHost' -ErrorAction SilentlyContinue)) `
+            'no LunaticDeckHost process should remain after the upgrade'
     } finally {
         Stop-ProcessSafely $hostProc
-        Get-Process -Name 'MacroDeckHost' -ErrorAction SilentlyContinue | ForEach-Object { Stop-ProcessSafely $_ }
+        Get-Process -Name 'LunaticDeckHost' -ErrorAction SilentlyContinue | ForEach-Object { Stop-ProcessSafely $_ }
     }
 }
 
 Invoke-Scenario 'FirewallAddCommandShape' {
     $dir = New-ScenarioDir 'FirewallAddCommandShape'
     $log = Join-Path $script:LogsDir 'FirewallAddCommandShape.log'
-    $program = Join-Path $dir 'Program Files fake\MacroDeckHost.exe'
+    $program = Join-Path $dir 'Program Files fake\LunaticDeckHost.exe'
     $fields = Invoke-FirewallHarness -HarnessExe $script:FirewallHarnessExe -Action 'add' `
         -RuleName 'MacroDeckFirewallTest-Command' -ProgramPath $program `
         -MarkerPath (Join-Path $dir 'fw.ok') -Run '0' -LogPath $log
@@ -629,7 +629,7 @@ Invoke-Scenario 'FirewallAddCommandShape' {
 Invoke-Scenario 'FirewallDeleteRunsBeforeAdd' {
     $dir = New-ScenarioDir 'FirewallDeleteRunsBeforeAdd'
     $log = Join-Path $script:LogsDir 'FirewallDeleteRunsBeforeAdd.log'
-    $program = Join-Path $dir 'MacroDeckHost.exe'
+    $program = Join-Path $dir 'LunaticDeckHost.exe'
     $fields = Invoke-FirewallHarness -HarnessExe $script:FirewallHarnessExe -Action 'add' `
         -RuleName 'MacroDeckFirewallTest-Order' -ProgramPath $program `
         -MarkerPath (Join-Path $dir 'fw.ok') -Run '0' -LogPath $log
@@ -643,7 +643,7 @@ Invoke-Scenario 'FirewallDeleteRunsBeforeAdd' {
 Invoke-Scenario 'FirewallDeleteClauseMatchesProgramNotDisplayName' {
     $dir = New-ScenarioDir 'FirewallDeleteClauseMatchesProgramNotDisplayName'
     $log = Join-Path $script:LogsDir 'FirewallDeleteClauseMatchesProgramNotDisplayName.log'
-    $program = Join-Path $dir 'MacroDeckHost.exe'
+    $program = Join-Path $dir 'LunaticDeckHost.exe'
     $fields = Invoke-FirewallHarness -HarnessExe $script:FirewallHarnessExe -Action 'add' `
         -RuleName 'MacroDeckFirewallTest-DeleteClause' -ProgramPath $program `
         -MarkerPath (Join-Path $dir 'fw.ok') -Run '0' -LogPath $log
@@ -654,7 +654,7 @@ Invoke-Scenario 'FirewallDeleteClauseMatchesProgramNotDisplayName' {
 Invoke-Scenario 'FirewallCommandNeverPinsLocalPort' {
     $dir = New-ScenarioDir 'FirewallCommandNeverPinsLocalPort'
     $log = Join-Path $script:LogsDir 'FirewallCommandNeverPinsLocalPort.log'
-    $program = Join-Path $dir 'MacroDeckHost.exe'
+    $program = Join-Path $dir 'LunaticDeckHost.exe'
     $fields = Invoke-FirewallHarness -HarnessExe $script:FirewallHarnessExe -Action 'add' `
         -RuleName 'MacroDeckFirewallTest-NoPort' -ProgramPath $program `
         -MarkerPath (Join-Path $dir 'fw.ok') -Run '0' -LogPath $log
@@ -665,7 +665,7 @@ Invoke-Scenario 'FirewallCommandNeverPinsLocalPort' {
 Invoke-Scenario 'FirewallRemoveCommandShape' {
     $dir = New-ScenarioDir 'FirewallRemoveCommandShape'
     $log = Join-Path $script:LogsDir 'FirewallRemoveCommandShape.log'
-    $program = Join-Path $dir 'MacroDeckHost.exe'
+    $program = Join-Path $dir 'LunaticDeckHost.exe'
     $fields = Invoke-FirewallHarness -HarnessExe $script:FirewallHarnessExe -Action 'remove' `
         -RuleName 'MacroDeckFirewallTest-Remove' -ProgramPath $program `
         -MarkerPath (Join-Path $dir 'fw.ok') -Run '0' -LogPath $log

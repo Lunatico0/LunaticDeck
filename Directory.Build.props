@@ -20,7 +20,7 @@
 
         <BuildDefaultPublicPort Condition="'$(BuildChannel)' == 'Production'">8193</BuildDefaultPublicPort>
         <BuildDefaultPublicHttpsPort Condition="'$(BuildChannel)' == 'Production'">8194</BuildDefaultPublicHttpsPort>
-        <BuildDataRootDirectoryName Condition="'$(BuildChannel)' == 'Production'">MacroDeck</BuildDataRootDirectoryName>
+        <BuildDataRootDirectoryName Condition="'$(BuildChannel)' == 'Production'">LunaticDeck</BuildDataRootDirectoryName>
         <BuildLoopbackPortFileName Condition="'$(BuildChannel)' == 'Production'">macro-deck-host.port</BuildLoopbackPortFileName>
         <BuildApplicationDisplayName Condition="'$(BuildChannel)' == 'Production'">Macro Deck</BuildApplicationDisplayName>
     </PropertyGroup>

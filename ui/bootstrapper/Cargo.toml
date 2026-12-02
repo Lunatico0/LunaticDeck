@@ -1,7 +1,7 @@
 [package]
 name = "macro-deck-bootstrapper"
 version = "3.0.0"
-description = "Macro Deck Bootstrapper - native tray/WebView shell"
+description = "LunaticDeck Bootstrapper - native tray/WebView shell"
 authors = ["Manuel Mayer <info@manuel-mayer.dev>"]
 edition = "2021"
 rust-version = "1.89"

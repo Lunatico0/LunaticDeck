@@ -1,11 +1,11 @@
 ; Installer hooks (bundle.windows.nsis.installerHooks). The Tauri NSIS template only looks for the
-; main binary (MacroDeck.exe) when it checks for a running app. Macro Deck also installs the .NET
+; main binary (LunaticDeck.exe) when it checks for a running app. LunaticDeck also installs the .NET
 ; host, and a live host locks its own image file, so both passes of an update fail while it runs:
 ; the previous uninstaller cannot remove host\ and the install cannot write it (issue #131).
 ;
 ; The bootstrapper stops the host itself before an update installs; this is the safety net for a
 ; host that was orphaned (a crashed shell never got to stop it) and for an installer the user
-; starts by hand while Macro Deck is running.
+; starts by hand while LunaticDeck is running.
 ;
 ; The kill/verify loop lives in host-lock.nsh, and the elevated firewall-rule command lives in
 ; firewall.nsh, so installer/tests/ can compile and run each without the template's defines.
@@ -39,10 +39,10 @@ AllowSkipFiles off
 ; would end up hunting the Development host, which never exists (the issue #131 regression). By
 ; the time a macro body expands, the template's own !define is in scope.
 !macro MacroDeckSelectHostBinary
-	!if "${PRODUCTNAME}" == "Macro Deck"
-		!define MACRODECK_HOST_BINARY "MacroDeckHost.exe"
+	!if "${PRODUCTNAME}" == "LunaticDeck"
+		!define MACRODECK_HOST_BINARY "LunaticDeckHost.exe"
 	!else
-		!define MACRODECK_HOST_BINARY "MacroDeckHostDevelopment.exe"
+		!define MACRODECK_HOST_BINARY "LunaticDeckHostDevelopment.exe"
 	!endif
 !macroend
 
@@ -69,7 +69,7 @@ macrodeck_host_attempt_${MDHOOK}:
 	; the template's copy right after this hook then finds nothing left to do. Inside the retry
 	; loop because a Retry is worthless if the shell came back meanwhile; it is a no-op when
 	; nothing matches. A full path: the check asks Restart Manager which processes use that file,
-	; which also ends AI-client bridges (MacroDeck.exe mcp) that would keep the image locked.
+	; which also ends AI-client bridges (LunaticDeck.exe mcp) that would keep the image locked.
 	!insertmacro CheckIfAppIsRunning "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
 
 	DetailPrint "Waiting for ${MACRODECK_HOST_BINARY} to stop..."
@@ -187,7 +187,7 @@ macrodeck_firewall_done_${MDFWHOOK}:
 	${OrIf} $PassiveMode = 1
 	${OrIf} $UpdateMode = 1
 		; Not just "nowhere to prompt": GitHub's Windows runners are elevated, so without this
-		; skip a /S install in mini-upgrade.nsi would start creating a real "Macro Deck" firewall
+		; skip a /S install in mini-upgrade.nsi would start creating a real "LunaticDeck" firewall
 		; rule on the CI machine.
 		DetailPrint "Skipping the Windows Firewall rule (unattended install)."
 	${Else}
@@ -203,7 +203,7 @@ macrodeck_firewall_done_${MDFWHOOK}:
 	; got them, and always appends _?=, so the $EXEDIR check below is what actually catches an
 	; in-place reinstall; $UpdateMode here only covers an updater-driven one. The exception is a
 	; migration from the old Wix installer, which runs the Wix uninstaller with none of the three
-	; - unreachable for Macro Deck, which has never shipped an MSI.
+	; - unreachable for LunaticDeck, which has never shipped an MSI.
 	${If} ${Silent}
 	${OrIf} $PassiveMode = 1
 	${OrIf} $UpdateMode = 1

@@ -32,8 +32,8 @@ const CLOSE_TIMEOUT: Duration = Duration::from_secs(2);
 const BRIDGE_ERROR_CODE: i64 = -32000;
 const PARSE_ERROR_CODE: i64 = -32700;
 const REINITIALIZE_ID: &str = "macro-deck-bridge-reinitialize";
-const PRODUCTION_IDENTIFIER: &str = "app.macro-deck.macrodeck";
-const DEVELOPMENT_IDENTIFIER: &str = "app.macro-deck.macrodeck.development";
+const PRODUCTION_IDENTIFIER: &str = "io.github.lunatico0.lunaticdeck";
+const DEVELOPMENT_IDENTIFIER: &str = "io.github.lunatico0.lunaticdeck.development";
 
 pub fn is_invocation(args: impl IntoIterator<Item = OsString>) -> bool {
     args.into_iter().nth(1).is_some_and(|arg| arg == SUBCOMMAND)
@@ -1015,7 +1015,7 @@ mod tests {
         let args = |list: &[&str]| list.iter().map(OsString::from).collect::<Vec<_>>();
         assert!(is_invocation(args(&["MacroDeck", "mcp"])));
         assert!(!is_invocation(args(&["MacroDeck"])));
-        assert!(!is_invocation(args(&["MacroDeck", "macrodeck://open"])));
+        assert!(!is_invocation(args(&["MacroDeck", "lunaticdeck://open"])));
         assert!(!is_invocation(args(&["MacroDeck", "--flag", "mcp"])));
     }
 

@@ -26,10 +26,25 @@ public class BuildConfigTests
 			Assert.That(BuildConfig.Channel, Is.EqualTo(BuildChannel.Production));
 			Assert.That(BuildConfig.DefaultPublicPort, Is.EqualTo(8193));
 			Assert.That(BuildConfig.DefaultPublicHttpsPort, Is.EqualTo(8194));
-			Assert.That(BuildConfig.DataRootDirectoryName, Is.EqualTo("MacroDeck"));
+			Assert.That(BuildConfig.DataRootDirectoryName, Is.EqualTo("LunaticDeck"));
 			Assert.That(BuildConfig.LoopbackPortFileName, Is.EqualTo("macro-deck-host.port"));
 			Assert.That(BuildConfig.ApplicationDisplayName, Is.EqualTo("Macro Deck"));
 		});
+	}
+
+	[Test]
+	public void Production_data_root_directory_is_named_after_lunaticdeck()
+	{
+		var directory = new DirectoryInfo(AppContext.BaseDirectory);
+		while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Directory.Build.props")))
+		{
+			directory = directory.Parent;
+		}
+
+		Assert.That(directory, Is.Not.Null, "Directory.Build.props must be found above the test output");
+		var props = File.ReadAllText(Path.Combine(directory!.FullName, "Directory.Build.props"));
+		Assert.That(props, Does.Contain(
+			"<BuildDataRootDirectoryName Condition=\"'$(BuildChannel)' == 'Production'\">LunaticDeck</BuildDataRootDirectoryName>"));
 	}
 
 	[Test]

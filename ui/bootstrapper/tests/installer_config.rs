@@ -115,14 +115,14 @@ fn nsis_hooks_stop_the_host_process() {
         "nsis.installerHooks points to a missing file: {hooks}"
     );
     let script = repository_script_code(&format!("ui/bootstrapper/{hooks}"));
-    for binary in ["MacroDeckHost.exe", "MacroDeckHostDevelopment.exe"] {
+    for binary in ["LunaticDeckHost.exe", "LunaticDeckHostDevelopment.exe"] {
         assert!(
             script.contains(binary),
             "the installer hooks must select the {binary} host binary"
         );
     }
     assert!(
-        script.contains("!if \"${PRODUCTNAME}\" == \"Macro Deck\""),
+        script.contains("!if \"${PRODUCTNAME}\" == \"LunaticDeck\""),
         "the installer hooks must select the host name from the product identity"
     );
     // The root-cause guard for issue #131: the template !includes this file BEFORE it defines
@@ -176,11 +176,11 @@ fn bundle_publisher_and_license_are_set() {
 #[test]
 fn development_tauri_config_has_an_isolated_identity() {
     let cfg = load("tauri.conf.json");
-    assert_eq!(cfg["productName"].as_str(), Some("Macro Deck Development"));
-    assert_eq!(cfg["mainBinaryName"].as_str(), Some("MacroDeckDevelopment"));
+    assert_eq!(cfg["productName"].as_str(), Some("LunaticDeck Development"));
+    assert_eq!(cfg["mainBinaryName"].as_str(), Some("LunaticDeckDevelopment"));
     assert_eq!(
         cfg["identifier"].as_str(),
-        Some("app.macro-deck.macrodeck.development")
+        Some("io.github.lunatico0.lunaticdeck.development")
     );
     assert_eq!(
         cfg["plugins"]["updater"]["endpoints"][0].as_str(),
@@ -193,8 +193,73 @@ fn development_windows_installer_has_a_separate_start_menu_folder() {
     let cfg = load("tauri.windows.conf.json");
     assert_eq!(
         cfg["bundle"]["windows"]["nsis"]["startMenuFolder"].as_str(),
-        Some("Macro Deck Development")
+        Some("LunaticDeck Development")
     );
+}
+
+#[test]
+fn release_tauri_config_has_the_lunaticdeck_identity() {
+    let cfg = load("release.conf.json");
+    assert_eq!(cfg["productName"].as_str(), Some("LunaticDeck"));
+    assert_eq!(cfg["mainBinaryName"].as_str(), Some("LunaticDeck"));
+    assert_eq!(
+        cfg["identifier"].as_str(),
+        Some("io.github.lunatico0.lunaticdeck")
+    );
+    assert_eq!(
+        cfg["bundle"]["windows"]["nsis"]["startMenuFolder"].as_str(),
+        Some("LunaticDeck")
+    );
+}
+
+#[test]
+fn nsis_installer_uses_the_lunaticdeck_images() {
+    let nsis = &load("tauri.windows.conf.json")["bundle"]["windows"]["nsis"];
+    assert_eq!(nsis["installerIcon"].as_str(), Some("icons/icon.ico"));
+    assert_eq!(nsis["uninstallerIcon"].as_str(), Some("icons/icon.ico"));
+    assert_eq!(
+        nsis["headerImage"].as_str(),
+        Some("installer/installer-header.bmp")
+    );
+    assert_eq!(
+        nsis["uninstallerHeaderImage"].as_str(),
+        Some("installer/installer-header.bmp")
+    );
+    assert_eq!(
+        nsis["sidebarImage"].as_str(),
+        Some("installer/installer-sidebar.bmp")
+    );
+}
+
+#[test]
+fn windows_icons_are_the_lunaticdeck_brand_files() {
+    let pairs = [
+        ("icons/32x32.png", "lunatic/brand/windows/32x32.png"),
+        ("icons/128x128.png", "lunatic/brand/windows/128x128.png"),
+        ("icons/128x128@2x.png", "lunatic/brand/windows/128x128@2x.png"),
+        ("icons/icon.ico", "lunatic/brand/windows/icon.ico"),
+        ("icons/icon.png", "lunatic/brand/windows/icon.png"),
+        ("icons/tray-icon.png", "lunatic/brand/windows/32x32.png"),
+        ("icons/tray-icon-win.png", "lunatic/brand/windows/32x32.png"),
+        (
+            "installer/installer-header.bmp",
+            "lunatic/brand/windows/installer-header.bmp",
+        ),
+        (
+            "installer/installer-sidebar.bmp",
+            "lunatic/brand/windows/installer-sidebar.bmp",
+        ),
+    ];
+    for (shipped, brand) in pairs {
+        let shipped_bytes = std::fs::read(manifest_dir().join(shipped))
+            .unwrap_or_else(|e| panic!("failed to read {shipped}: {e}"));
+        let brand_bytes = std::fs::read(manifest_dir().join("../..").join(brand))
+            .unwrap_or_else(|e| panic!("failed to read {brand}: {e}"));
+        assert!(
+            shipped_bytes == brand_bytes,
+            "{shipped} must be a byte copy of {brand}"
+        );
+    }
 }
 
 #[test]
@@ -329,14 +394,10 @@ fn linux_desktop_template_and_metainfo_exist() {
 
 #[test]
 fn linux_metainfo_id_matches_the_release_identifier() {
-    let release = load("release.conf.json");
+    // Linux packaging is not published yet and keeps the upstream metainfo id; it is renamed with
+    // the Linux release work, so only the metainfo file itself is checked here.
     let metainfo =
         repository_file("ui/bootstrapper/packaging/linux/app.macro-deck.macrodeck.metainfo.xml");
-    assert_eq!(
-        release["identifier"].as_str(),
-        Some("app.macro-deck.macrodeck"),
-        "the release identifier must stay app.macro-deck.macrodeck"
-    );
     assert!(
         metainfo.contains("<id>app.macro-deck.macrodeck</id>"),
         "metainfo <id> must be app.macro-deck.macrodeck"
@@ -351,7 +412,9 @@ fn linux_metainfo_id_matches_the_release_identifier() {
 fn development_windows_host_has_a_separate_apphost_name() {
     let project = repository_file("host/src/MacroDeckHost/MacroDeckHost.csproj");
     assert!(project.contains("RenameDevelopmentWindowsHostApphost"));
-    assert!(project.contains("MacroDeckHostDevelopment.exe"));
+    assert!(project.contains("LunaticDeckHostDevelopment.exe"));
+    assert!(project.contains("LunaticDeckHost.exe"));
+    assert!(!project.contains("MacroDeckHostDevelopment.exe"));
 }
 
 #[test]
@@ -976,7 +1039,7 @@ fn the_desktop_entry_passes_opened_files_and_links_to_the_app() {
 
     assert!(
         exec.ends_with(" %U"),
-        "Exec needs %U: a launcher passes macrodeck:// links only to %u/%U entries, and files then arrive as file:// URIs: {exec}"
+        "Exec needs %U: a launcher passes lunaticdeck:// links only to %u/%U entries, and files then arrive as file:// URIs: {exec}"
     );
     let wm_class = template
         .lines()
@@ -1001,12 +1064,12 @@ fn every_linux_package_uses_the_one_desktop_template() {
 }
 
 #[test]
-fn release_config_registers_the_macrodeck_scheme() {
+fn release_config_registers_the_lunaticdeck_scheme() {
     let protocol = &load("release.conf.json")["plugins"]["deep-link"]["desktop"];
 
     assert_eq!(
         protocol["schemes"],
-        serde_json::json!(["macrodeck"]),
+        serde_json::json!(["lunaticdeck"]),
         "the bundler reads the scheme from plugins > deep-link > desktop: the Windows registry entry, the macOS URL type and the Linux x-scheme-handler MimeType"
     );
 }
@@ -1024,7 +1087,7 @@ fn release_config_does_not_replace_the_updater_configuration() {
 }
 
 #[test]
-fn development_configs_do_not_claim_the_macrodeck_scheme() {
+fn development_configs_do_not_claim_the_lunaticdeck_scheme() {
     for config in [
         "tauri.conf.json",
         "tauri.linux.conf.json",
@@ -1033,7 +1096,7 @@ fn development_configs_do_not_claim_the_macrodeck_scheme() {
     ] {
         assert!(
             load(config)["plugins"]["deep-link"].is_null(),
-            "{config} must not register a URL scheme - a development build would steal macrodeck:// from the installed app"
+            "{config} must not register a URL scheme - a development build would steal lunaticdeck:// from the installed app"
         );
     }
 }

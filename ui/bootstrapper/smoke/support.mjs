@@ -24,7 +24,7 @@ export function bootstrapperBinary() {
 
 // The bootstrapper looks for the host next to itself first; cargo copies host-publish there.
 export function hostBinary() {
-  return join(dirname(bootstrapperBinary()), 'host', isWindows ? 'MacroDeckHost.exe' : 'Macro Deck Host');
+  return join(dirname(bootstrapperBinary()), 'host', isWindows ? 'LunaticDeckHost.exe' : 'LunaticDeck Host');
 }
 
 export function sleep(ms) {
