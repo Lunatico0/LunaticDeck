@@ -27,8 +27,6 @@ const MACRO_DECK_2_KEYS = new Map(
     'Migration.Warning.IntegrationAlreadyConfigured',
     'Migration.Warning.Obs.DefaultConnectionNotMigrated',
     'Migration.Warning.Obs.NamedConnectionNotMigrated',
-    'Migration.Warning.SinusBot.ButtonStateSyncAutomatic',
-    'Migration.Warning.SinusBot.PlaybackVolumeNotMigrated',
     'Migration.Warning.Spotify.PlaylistStartPositionIgnored',
     'Migration.Warning.Streamerbot.ArgumentsNotParsed',
     'Migration.Warning.Streamerbot.ProfileIgnored',

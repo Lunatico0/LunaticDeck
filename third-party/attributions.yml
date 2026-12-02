@@ -155,9 +155,7 @@ assets:
       - host/src/MacroDeckHost.Infrastructure/IconPacks/Included/wifi.svg
       - host/src/MacroDeckHost.Infrastructure/IconPacks/Included/zap.svg
       - host/src/MacroDeckHost.Integrations/Clipboard/Icons/clipboard-icon.svg
-      - host/src/MacroDeckHost.Integrations/Feeds/Icons/widget/rss.svg
       - host/src/MacroDeckHost.Integrations/Http/Icons/http-icon.svg
-      - host/src/MacroDeckHost.Integrations/Imap/Icons/imap-icon.svg
       - host/src/MacroDeckHost.Integrations/Keyboard/Icons/keyboard-icon.svg
       - host/src/MacroDeckHost.Integrations/Mouse/Icons/mouse-icon.svg
       - host/src/MacroDeckHost.Integrations/Ping/Icons/ping-icon.svg
@@ -186,17 +184,16 @@ assets:
     license: Apache-2.0
     copyright: Dashboard Icons contributors
     note: >-
-      Logos of the AdGuard Home, Discord, Discord Webhooks, Home Assistant, Jellyfin, Outlook Calendar, Spotify, Steam, Twitch, YouTube and
+      Logos of the AdGuard Home, Discord, Discord Webhooks, Home Assistant, Outlook Calendar, Spotify, Steam, Twitch, YouTube and
       YouTube Music integrations, and the Windows logo marking the platforms a Store package supports. The logos are
       trademarks of their respective owners and are used to identify the integration or platform only. The AdGuard
-      Home, Jellyfin and Steam logos' inline styles were rewritten as presentation attributes, and the Outlook Calendar logo is
+      Home and Steam logos' inline styles were rewritten as presentation attributes, and the Outlook Calendar logo is
       microsoft-outlook.svg with its CSS converted to presentation attributes.
     paths:
       - host/src/MacroDeckHost.Integrations/AdGuardHome/Icons/widget/logo.svg
       - host/src/MacroDeckHost.Integrations/Discord/Icons/discord-icon.svg
       - host/src/MacroDeckHost.Integrations/DiscordWebhooks/Icons/discord-webhooks-icon.svg
       - host/src/MacroDeckHost.Integrations/HomeAssistant/Icons/home-assistant-icon.svg
-      - host/src/MacroDeckHost.Integrations/Jellyfin/Icons/widget/logo.svg
       - host/src/MacroDeckHost.Integrations/MicrosoftCalendar/Icons/outlook-calendar-icon.svg
       - host/src/MacroDeckHost.Integrations/Spotify/Icons/spotify-icon.svg
       - host/src/MacroDeckHost.Integrations/Steam/Icons/widget/logo.svg
@@ -240,11 +237,9 @@ assets:
     license: LicenseRef-Trademark-Identification
     licenseFile: third-party/licenses/Trademark-Identification.txt
     reviewed: >-
-      Logos of the applications Macro Deck integrates with, shown only to identify the integration. The SinusBot
-      file carries a no-redistribution notice from WebAilesi; the maintainer is asking the SinusBot developer for
-      permission.
+      Logos of the applications Macro Deck integrates with, shown only to identify the integration.
     note: >-
-      OBS Studio, Streamer.bot, Meld, Streamlabs Desktop, SinusBot, Google Calendar, SoundPad and AutoHotkey logos. Trademarks of
+      OBS Studio, Streamer.bot, Meld, Streamlabs Desktop, Google Calendar, SoundPad and AutoHotkey logos. Trademarks of
       their respective owners. The Google Calendar logo is Google's 2026 icon from Wikimedia Commons
       (File:Google_Calendar_icon_(2026).svg), with editor metadata and inline styles removed and a viewBox added.
       The SoundPad logo is Leppsoft's own, from leppsoft.com/soundpad/images/logos/main-128.png. The AutoHotkey
@@ -255,7 +250,6 @@ assets:
       - host/src/MacroDeckHost.Integrations/Streamerbot/Icons/streamerbot-icon.svg
       - host/src/MacroDeckHost.Integrations/Meld/Icons/meld-icon.svg
       - host/src/MacroDeckHost.Integrations/StreamlabsDesktop/Icons/streamlabs-icon.png
-      - host/src/MacroDeckHost.Integrations/SinusBot/Icons/sinusbot-icon.svg
       - host/src/MacroDeckHost.Integrations/GoogleCalendar/Icons/google-calendar-icon.svg
       - host/src/MacroDeckHost.Integrations/SoundPad/Icons/soundpad-icon.png
       - host/src/MacroDeckHost.Integrations/AutoHotkey/Icons/autohotkey-icon.svg

@@ -7,11 +7,11 @@ using MacroDeck.Sdk.Scripts;
 using MacroDeck.Sdk.Variables;
 using MacroDeck.Sdk.Widgets;
 
-namespace MacroDeckHost.Tests.UnitTests.SinusBot;
+namespace MacroDeckHost.Tests.UnitTests.SoundPad;
 
-internal sealed class FakeSinusBotIntegrationContext : IIntegrationContext
+internal sealed class FakeIntegrationContext : IIntegrationContext
 {
-	public FakeSinusBotIntegrationConfig ConfigStore { get; } = new();
+	public FakeIntegrationConfig ConfigStore { get; } = new();
 
 	public IIntegrationConfig Config => ConfigStore;
 
@@ -24,7 +24,7 @@ internal sealed class FakeSinusBotIntegrationContext : IIntegrationContext
 	public IUserNotifier Notifications => throw new NotSupportedException();
 }
 
-internal sealed class FakeSinusBotIntegrationConfig : IIntegrationConfig
+internal sealed class FakeIntegrationConfig : IIntegrationConfig
 {
 	private readonly List<ConfigEntrySnapshot> _entries = [];
 	private readonly Dictionary<(Guid EntryId, string Key), string?> _strings = [];

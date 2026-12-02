@@ -2,7 +2,6 @@ using MacroDeck.Sdk.Actions;
 using MacroDeck.Sdk.ConfigFlow;
 using MacroDeckHost.Integrations.SoundPad;
 using MacroDeckHost.Integrations.SoundPad.Actions;
-using MacroDeckHost.Tests.UnitTests.SinusBot;
 
 namespace MacroDeckHost.Tests.UnitTests.SoundPad;
 
@@ -28,7 +27,7 @@ public class SoundPadIntegrationTests
 
 	private async Task InitializeConfiguredAsync()
 	{
-		var context = new FakeSinusBotIntegrationContext();
+		var context = new FakeIntegrationContext();
 		context.ConfigStore.AddEntry("SoundPad", new Dictionary<string, string?>());
 		await _integration.InitializeAsync(context);
 	}
@@ -43,7 +42,7 @@ public class SoundPadIntegrationTests
 	[Test]
 	public async Task WithoutSetup_OffersNoMusicPlayer()
 	{
-		await _integration.InitializeAsync(new FakeSinusBotIntegrationContext());
+		await _integration.InitializeAsync(new FakeIntegrationContext());
 
 		Assert.Multiple(() =>
 		{
