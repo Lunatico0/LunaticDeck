@@ -13,13 +13,15 @@ public class PluginWebSocketConnectionTests
 	[Test]
 	public async Task Send_Aborts_The_Socket_Instead_Of_Parking_When_The_Peer_Never_Drains()
 	{
-		using var pair = await PluginWebSocketConnectionPair.CreateAsync();
+		// Unbuffered host sends: with a default SO_SNDBUF, Windows takes the whole first send into the
+		// kernel and completes it no matter how large, so only a later send would block there.
+		using var pair = await PluginWebSocketConnectionPair.CreateAsync(unbufferedHostSends: true);
 		var clock = new ManualTimeProvider();
 		var connection = new PluginWebSocketConnection(pair.Host, "conn-1", clock);
 
-		// Well past any OS socket buffer, so the underlying SendAsync genuinely blocks - pair.Plugin is
-		// deliberately never read from, standing in for a plugin that has stopped draining its own
-		// receive buffer.
+		// Well past the plugin side's receive window, so the underlying SendAsync genuinely blocks -
+		// pair.Plugin is deliberately never read from, standing in for a plugin that has stopped
+		// draining its own receive buffer.
 		var envelope = new ProtocolEnvelope
 		{
 			Type = MessageTypes.SessionPing,
