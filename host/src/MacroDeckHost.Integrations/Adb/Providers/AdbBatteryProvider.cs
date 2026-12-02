@@ -53,27 +53,24 @@ internal sealed class AdbBatteryProvider : IDisposable
 		}
 		finally
 		{
-			_gate.Release();
+			try
+			{
+				await UpdatePollingCoreAsync();
+			}
+			finally
+			{
+				_gate.Release();
+			}
 		}
-
-		_pollCancellation = new CancellationTokenSource();
-		_pollTask = PollAsync(_pollCancellation.Token);
 	}
 
 	public async Task ShutdownAsync(CancellationToken cancellationToken)
 	{
-		if (_pollCancellation is { } pollCancellation)
-		{
-			await pollCancellation.CancelAsync();
-			await (_pollTask ?? Task.CompletedTask);
-			pollCancellation.Dispose();
-			_pollCancellation = null;
-			_pollTask = null;
-		}
-
 		await _gate.WaitAsync(cancellationToken);
 		try
 		{
+			await StopPollingCoreAsync();
+
 			if (_devices is { } devices)
 			{
 				Unsubscribe(devices);
@@ -140,7 +137,14 @@ internal sealed class AdbBatteryProvider : IDisposable
 			}
 			finally
 			{
-				_gate.Release();
+				try
+				{
+					await UpdatePollingCoreAsync();
+				}
+				finally
+				{
+					_gate.Release();
+				}
 			}
 		}
 		catch (Exception ex)
@@ -149,11 +153,55 @@ internal sealed class AdbBatteryProvider : IDisposable
 		}
 	}
 
-	private async Task PollAsync(CancellationToken cancellationToken)
+	// The 15 second timer runs only while a device is attached: the first one starts it and the last one to
+	// leave stops it. Always called holding _gate, so a start and a stop never interleave and at most one
+	// loop is ever running.
+	private async Task UpdatePollingCoreAsync()
 	{
-		using var timer = new PeriodicTimer(PollInterval, _timeProvider);
+		if (HasAttachedDevices())
+		{
+			if (_pollCancellation is null && _context is not null)
+			{
+				var pollCancellation = new CancellationTokenSource();
+				_pollCancellation = pollCancellation;
+				_pollTask = PollAsync(pollCancellation);
+			}
+
+			return;
+		}
+
+		await StopPollingCoreAsync();
+	}
+
+	// Called holding _gate. The loop never holds the gate while this runs, and a cancelled wait for the gate
+	// throws, so awaiting the loop here cannot deadlock.
+	private async Task StopPollingCoreAsync()
+	{
+		if (_pollCancellation is not { } pollCancellation)
+		{
+			return;
+		}
+
+		var pollTask = _pollTask;
+		_pollCancellation = null;
+		_pollTask = null;
+		await pollCancellation.CancelAsync();
+		await (pollTask ?? Task.CompletedTask);
+		pollCancellation.Dispose();
+	}
+
+	private bool HasAttachedDevices()
+	{
+		return _devices is { Access: AndroidDeviceAccess.Available } devices && devices.Devices.Count > 0;
+	}
+
+	private async Task PollAsync(CancellationTokenSource pollCancellation)
+	{
+		var cancellationToken = pollCancellation.Token;
+		var stoppedItself = false;
 		try
 		{
+			using var timer = new PeriodicTimer(PollInterval, _timeProvider);
 			while (await timer.WaitForNextTickAsync(cancellationToken))
 			{
 				await _gate.WaitAsync(cancellationToken);
@@ -167,12 +215,35 @@ internal sealed class AdbBatteryProvider : IDisposable
 				}
 				finally
 				{
+					// A phone that vanished without an event is only noticed here, so the loop has to be able
+					// to stop itself. It clears the fields only while they still point at this loop.
+					if (!HasAttachedDevices() && ReferenceEquals(_pollCancellation, pollCancellation))
+					{
+						_pollCancellation = null;
+						_pollTask = null;
+						stoppedItself = true;
+					}
+
 					_gate.Release();
+				}
+
+				if (stoppedItself)
+				{
+					break;
 				}
 			}
 		}
 		catch (OperationCanceledException)
 		{
+		}
+		finally
+		{
+			// Whoever stops the loop from outside disposes its token source; a loop that stopped itself is the
+			// only one left holding it.
+			if (stoppedItself)
+			{
+				pollCancellation.Dispose();
+			}
 		}
 	}
 

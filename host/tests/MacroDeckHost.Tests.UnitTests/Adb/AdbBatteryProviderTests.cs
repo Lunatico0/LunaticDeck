@@ -258,6 +258,69 @@ public class AdbBatteryProviderTests
 	}
 
 	[Test]
+	public async Task No_timer_runs_while_no_phone_is_attached()
+	{
+		await _provider.InitializeAsync(_context, CancellationToken.None);
+
+		Assert.That(_time.ActiveTimerCount, Is.Zero);
+	}
+
+	[Test]
+	public async Task The_first_phone_to_connect_starts_the_timer()
+	{
+		await _provider.InitializeAsync(_context, CancellationToken.None);
+		Assert.That(_time.ActiveTimerCount, Is.Zero);
+
+		_devices.Attach(UsbSerial, StableId);
+
+		await WaitUntil(() => _time.ActiveTimerCount == 1);
+	}
+
+	[Test]
+	public async Task The_timer_stops_when_the_last_phone_leaves()
+	{
+		_devices.Attach(UsbSerial, StableId, false);
+		_devices.Attach("TABLET01", "0000aaaa1111bbbb", false);
+		await _provider.InitializeAsync(_context, CancellationToken.None);
+		Assert.That(_time.ActiveTimerCount, Is.EqualTo(1));
+
+		_devices.Detach("TABLET01");
+		await SettledPublishCount();
+		Assert.That(_time.ActiveTimerCount, Is.EqualTo(1), "one phone still attached keeps the timer");
+
+		_devices.Detach(UsbSerial);
+
+		await WaitUntil(() => _time.ActiveTimerCount == 0);
+	}
+
+	[Test]
+	public async Task A_poll_that_finds_no_phone_left_stops_the_timer()
+	{
+		_devices.Attach(UsbSerial, StableId, false);
+		await _provider.InitializeAsync(_context, CancellationToken.None);
+
+		_devices.Detach(UsbSerial, false);
+		_time.Advance(AdbBatteryProvider.PollInterval);
+
+		await WaitUntil(() => _context.Latest(StableId)?.IsConnected == false && _time.ActiveTimerCount == 0);
+	}
+
+	[Test]
+	public async Task Phones_coming_and_going_in_parallel_leave_at_most_one_timer()
+	{
+		await _provider.InitializeAsync(_context, CancellationToken.None);
+		var serials = Enumerable.Range(0, 16).Select(index => $"SERIAL{index:D2}").ToList();
+
+		await Task.WhenAll(serials.Select(serial => Task.Run(() => _devices.Attach(serial, serial + "-id"))));
+		await SettledPublishCount();
+		Assert.That(_time.ActiveTimerCount, Is.EqualTo(1), "no double start");
+
+		await Task.WhenAll(serials.Select(serial => Task.Run(() => _devices.Detach(serial))));
+
+		await WaitUntil(() => _time.ActiveTimerCount == 0);
+	}
+
+	[Test]
 	public void The_provider_reaches_the_host_only_through_sdk_types()
 	{
 		var hostTypes = TypesReachedBy(typeof(AdbBatteryProvider))
