@@ -72,6 +72,8 @@ public sealed class WeatherIntegration
 	public string Version => "1.0.0";
 	public bool IsInitialized { get; private set; }
 
+	internal bool IsRefreshing => Volatile.Read(ref _refreshTask) is not null;
+
 	public IReadOnlyList<IActionDefinition> Actions { get; }
 
 	public string ProviderName => "Open-Meteo";
@@ -154,7 +156,15 @@ public sealed class WeatherIntegration
 		IntegrationHttp.Use(context.Http);
 		_context = context;
 		await LoadStations(context);
-		StartRefreshLoop();
+
+		// The host runs all day, so no location means no refresh loop. A config change reinitializes this
+		// integration, which is what starts the loop with the first location and leaves it off without one.
+		var stations = _stations;
+		if (stations.Count > 0)
+		{
+			StartRefreshLoop();
+		}
+
 		IsInitialized = true;
 	}
 

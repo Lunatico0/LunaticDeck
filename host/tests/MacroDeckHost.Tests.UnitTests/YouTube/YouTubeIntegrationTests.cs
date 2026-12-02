@@ -168,6 +168,45 @@ internal sealed class YouTubeIntegrationTests
 		});
 	}
 
+	[Test]
+	public async Task Initializing_without_a_channel_starts_no_chat_timer()
+	{
+		var config = new RecordingIntegrationConfig();
+		using var integration = new YouTubeIntegration(YouTubeTestSupport.Manager(_ => new FakeYouTubeApiClient()));
+
+		await integration.InitializeAsync(new Context(config));
+		var running = integration.IsChatPumpRunning;
+		await integration.ShutdownAsync();
+
+		Assert.That(running, Is.False, "an unconfigured YouTube must not tick every 250 ms on a 24/7 host");
+	}
+
+	[Test]
+	public async Task The_chat_timer_starts_with_the_first_channel_and_stops_when_the_last_one_is_removed()
+	{
+		var config = new RecordingIntegrationConfig();
+		YouTubeTestSupport.AddChannel(config, "UCmine", "My Channel", "@mychannel");
+		using var integration = new YouTubeIntegration(YouTubeTestSupport.Manager(_ => new FakeYouTubeApiClient()));
+
+		await integration.InitializeAsync(new Context(config));
+		var runningWithChannel = integration.IsChatPumpRunning;
+
+		// Removing an entry reinitializes an integration that cannot reload it on its own.
+		await integration.ShutdownAsync();
+		var runningAfterShutdown = integration.IsChatPumpRunning;
+		config.Entries.Clear();
+		await integration.InitializeAsync(new Context(config));
+		var runningWithoutChannel = integration.IsChatPumpRunning;
+		await integration.ShutdownAsync();
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(runningWithChannel, Is.True);
+			Assert.That(runningAfterShutdown, Is.False);
+			Assert.That(runningWithoutChannel, Is.False);
+		});
+	}
+
 	private static async Task<YouTubeIntegration> ConnectedAsync()
 	{
 		var config = new RecordingIntegrationConfig();

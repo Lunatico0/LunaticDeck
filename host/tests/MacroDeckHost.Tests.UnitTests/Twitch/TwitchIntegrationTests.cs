@@ -6,10 +6,13 @@ using MacroDeckHost.Integrations.Twitch.Auth;
 using MacroDeckHost.Integrations.Twitch.Configuration;
 using MacroDeckHost.Integrations.Twitch.Connections;
 using MacroDeckHost.Integrations.Twitch.Variables;
+using MacroDeckHost.Tests.UnitTests.Streaming;
 using MacroDeckHost.Tests.UnitTests.TestSupport;
+using MacroDeckHost.Tests.UnitTests.Twitch.Chat;
 using MacroDeck.Sdk;
 using MacroDeck.Sdk.Variables;
 using Serilog;
+using Serilog.Core;
 
 namespace MacroDeckHost.Tests.UnitTests.Twitch;
 
@@ -133,5 +136,60 @@ internal sealed class TwitchIntegrationTests
 			Assert.That(integration.DeclaredVariables.Select(v => v.Name),
 				Has.None.Contains(VariableNameTemplate.PlaceholderStart));
 		});
+	}
+
+	[Test]
+	public async Task Initializing_without_an_account_starts_no_chat_timer()
+	{
+		var config = new RecordingIntegrationConfig();
+		using var integration = new TwitchIntegration(NewManager());
+
+		await integration.InitializeAsync(StreamingContext(config));
+		var running = integration.IsChatPumpRunning;
+		await integration.ShutdownAsync();
+
+		Assert.That(running, Is.False, "an unconfigured Twitch must not tick every 250 ms on a 24/7 host");
+	}
+
+	[Test]
+	public async Task The_chat_timer_starts_with_the_first_account_and_stops_when_the_last_one_is_removed()
+	{
+		var config = new RecordingIntegrationConfig();
+		TwitchChatTestSupport.AddAccount(config, "111", "streamer");
+		using var integration = new TwitchIntegration(NewManager());
+
+		await integration.InitializeAsync(StreamingContext(config));
+		var runningWithAccount = integration.IsChatPumpRunning;
+
+		// Removing an entry reinitializes an integration that cannot reload it on its own.
+		await integration.ShutdownAsync();
+		var runningAfterShutdown = integration.IsChatPumpRunning;
+		config.Entries.Clear();
+		await integration.InitializeAsync(StreamingContext(config));
+		var runningWithoutAccount = integration.IsChatPumpRunning;
+		await integration.ShutdownAsync();
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(runningWithAccount, Is.True);
+			Assert.That(runningAfterShutdown, Is.False);
+			Assert.That(runningWithoutAccount, Is.False);
+		});
+	}
+
+	private static TwitchAccountManager NewManager()
+	{
+		return new TwitchAccountManager(() => new FakeTwitchOAuthClient(),
+			Logger.None,
+			(_, _) => new FakeTwitchHelixClient());
+	}
+
+	private static FakeStreamingContext StreamingContext(RecordingIntegrationConfig config)
+	{
+		return new FakeStreamingContext(TwitchIntegration.IntegrationId, typeof(TwitchIntegration))
+		{
+			Config = config,
+			Events = new RecordingTwitchEventPublisher()
+		};
 	}
 }

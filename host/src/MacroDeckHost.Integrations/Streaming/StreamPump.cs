@@ -12,6 +12,17 @@ internal sealed class StreamPump : IDisposable
 		_hub = hub;
 	}
 
+	internal bool IsRunning
+	{
+		get
+		{
+			lock (_sync)
+			{
+				return _running is not null;
+			}
+		}
+	}
+
 	public void Start()
 	{
 		lock (_sync)

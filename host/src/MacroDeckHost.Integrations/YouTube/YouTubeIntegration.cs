@@ -132,6 +132,8 @@ public sealed class YouTubeIntegration
 
 	internal IStreamStatsSource Stats => _stats;
 
+	internal bool IsChatPumpRunning => _pump.IsRunning;
+
 	public IReadOnlyList<UiSurfaceDeclaration> Surfaces => _ui.Surfaces;
 
 	public byte[] GetIcon()
@@ -153,10 +155,17 @@ public sealed class YouTubeIntegration
 	{
 		IntegrationHttp.Use(context.Http);
 		_context = context;
-		_pump.Start();
 		await _accounts.ReloadAsync(context.Config, new YouTubeEventEmitter(context.Events));
 		Chat.SetAccounts(_accounts.ChatAccounts());
 		_stats.SetAccounts(_accounts.StatsAccounts());
+
+		// The host runs all day, so no channel means no chat timer. A config change reinitializes this
+		// integration, which is what starts the timer with the first channel and leaves it off without one.
+		if (_accounts.Connections.Count > 0)
+		{
+			_pump.Start();
+		}
+
 		_accounts.StartAll();
 		IsInitialized = true;
 	}

@@ -98,6 +98,45 @@ internal sealed class WeatherIntegrationTests
 		Assert.That(snapshot.Temperature, Is.Not.EqualTo(21.0));
 	}
 
+	[Test]
+	public async Task Initializing_without_a_location_starts_no_refresh_loop()
+	{
+		var context = new FakeContext();
+
+		using var integration = new WeatherIntegration(new FakeOpenMeteoClient());
+		await integration.InitializeAsync(context);
+		var refreshing = integration.IsRefreshing;
+		await integration.ShutdownAsync();
+
+		Assert.That(refreshing, Is.False, "an unconfigured weather must not keep a 15 minute loop on a 24/7 host");
+	}
+
+	[Test]
+	public async Task The_refresh_loop_starts_with_the_first_location_and_stops_when_the_last_one_is_removed()
+	{
+		var context = new FakeContext();
+		var entryId = context.ConfigStore.AddEntry("Berlin", "52.52", "13.41");
+
+		using var integration = new WeatherIntegration(new FakeOpenMeteoClient());
+		await integration.InitializeAsync(context);
+		var refreshingWithLocation = integration.IsRefreshing;
+
+		// Removing an entry reinitializes the integration: shut down, then initialized again.
+		await integration.ShutdownAsync();
+		var refreshingAfterShutdown = integration.IsRefreshing;
+		context.ConfigStore.Remove(entryId);
+		await integration.InitializeAsync(context);
+		var refreshingWithoutLocation = integration.IsRefreshing;
+		await integration.ShutdownAsync();
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(refreshingWithLocation, Is.True);
+			Assert.That(refreshingAfterShutdown, Is.False);
+			Assert.That(refreshingWithoutLocation, Is.False);
+		});
+	}
+
 	internal static OpenMeteoForecastResponse ForecastWith(double temperature)
 	{
 		return new OpenMeteoForecastResponse
@@ -131,6 +170,11 @@ internal sealed class WeatherIntegrationTests
 		public void SetDisplayName(Guid entryId, string displayName)
 		{
 			_values[(entryId, WeatherConfigKeys.DisplayName)] = displayName;
+		}
+
+		public void Remove(Guid entryId)
+		{
+			_entries.RemoveAll(entry => entry.Id == entryId);
 		}
 
 		public void Rename(Guid entryId, string title)
