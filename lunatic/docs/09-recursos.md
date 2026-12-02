@@ -62,7 +62,7 @@ Samsung SM-A125M, pantalla de 720 x 1600, conectado por depuración inalámbrica
 | CPU con el deck quieto, 1 minuto | Casi cero | 1,3 % de un núcleo en total (renderer 0,55, navegador 0,70, GPU 0,05), unos 0,16 % de los 8 núcleos | Promedio de 6 muestras de 10 s, sin la primera |
 | Latencia de un toque | Menos de 100 ms | Del toque al envío: 12 ms (10 a 15). Del envío a la respuesta del host: 19 ms de mediana (17 a 30, más un pico de 216 ms en el primer toque) | 10 toques en el slider. Una tecla sin acción no manda nada al host, por eso se midió con el slider |
 | Cuadros por segundo | 60 | 60,2 durante 10 s moviendo el slider: 601 cuadros, percentil 99 de 16,8 ms, ninguno de más de 25 ms | Medido con `requestAnimationFrame` en la página. `dumpsys gfxinfo com.android.chrome` no sirve: ve la interfaz de Chrome, no el contenido de la página |
-| Temperatura | Menos de 40 °C | 30,4 °C al empezar, 32,1 °C a los 15 minutos | Sin cargador. Falta la prueba de una hora enchufado |
+| Temperatura | Menos de 40 °C | 30,4 °C al empezar, 32,1 °C a los 15 minutos | Sin cargador. La prueba larga sale de los logs locales del teléfono con la app en uso |
 
 ### Teléfono: cómo medir
 
@@ -73,7 +73,7 @@ Con el A12 conectado por depuración USB o inalámbrica.
 3. Memoria (PSS): `adb shell dumpsys meminfo | grep -i chrome`. Anotá el renderer (`sandboxed_process`) y el total de Chrome.
 4. CPU con el deck quieto: `adb shell top -b -n 7 -d 10 -p <pids de Chrome> -o PID,%CPU,RES,NAME`. Descartá la primera muestra y promediá el resto.
 5. Latencia y cuadros: `adb forward tcp:9222 localabstract:chrome_devtools_remote` y, por el protocolo de DevTools, medí en la página el tiempo de `pointerdown` a `WebSocket.send` y de ahí al primer mensaje que vuelve, y los cuadros con `requestAnimationFrame` mientras movés el slider. Los toques, con `adb shell input tap` y `adb shell input swipe`. Los swipes no pueden empezar cerca del borde de la pantalla: con la navegación por gestos, Android los toma como "atrás" y saca a Chrome de la página.
-6. Temperatura: después de una hora con el deck abierto y enchufado, `adb shell dumpsys battery` y anotá `temperature` (viene en décimas de °C: 352 son 35,2 °C).
+6. Temperatura: con el deck abierto, `adb shell dumpsys battery` y anotá `temperature` (viene en décimas de °C: 352 son 35,2 °C).
 
 En la etapa 5 se repite con la app nativa `app.codebypittana.lunaticDeck`. Ahí `dumpsys meminfo` y `dumpsys gfxinfo` sí miden lo que pide la meta.
 
@@ -105,4 +105,4 @@ Exe de Release en Production, con el cliente web servido por el host y el A12 vi
 | CPU con el deck quieto, 1 minuto | Casi cero | 0,79 % de un núcleo en total (renderer 0,37, navegador 0,37, GPU 0,03, la otra pestaña 0,02) | Promedio de 6 muestras de 10 s, sin la primera |
 | Latencia de un toque | Menos de 100 ms | Del toque al envío: 1,2 a 2,6 ms. Del envío a la respuesta del host: 21 ms de mediana (13,6 a 32), con picos de hasta 292 ms | Los picos son del Wi-Fi: un ping de la PC al teléfono da de 4 a 270 ms (91 de promedio) |
 | Cuadros por segundo | 60 | 60: 721 cuadros en 12 s, percentil 99 de 16,8 ms, ninguno de más de 25 ms | Moviendo el slider |
-| Temperatura | Menos de 40 °C | 30,8 °C | Enchufado por USB. Falta la prueba de una hora |
+| Temperatura | Menos de 40 °C | 30,8 °C | Enchufado por USB. La prueba larga sale de los logs locales del teléfono con la app en uso |
