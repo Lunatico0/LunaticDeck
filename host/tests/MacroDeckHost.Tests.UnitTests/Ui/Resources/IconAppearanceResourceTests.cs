@@ -73,6 +73,10 @@ internal sealed class IconAppearanceResourceTests
 			CancellationToken.None,
 			new IconAppearanceContext("dark", "static"));
 
+		// The served streams hold the files open, which blocks the temp directory delete on Windows.
+		using var plainContent = plainImage.Data!.Content;
+		using var contextContent = contextImage.Data!.Content;
+
 		Assert.Multiple(() =>
 		{
 			Assert.That(resource!.ResourceId, Is.EqualTo(before!.ResourceId).And.EndsWith(icon.Id.ToString()));
@@ -326,7 +330,8 @@ internal sealed class IconAppearanceResourceTests
 	private static Rgba32 ColorOf(FileStreamResult? served)
 	{
 		Assert.That(served, Is.Not.Null);
-		using var image = Image.Load<Rgba32>(served!.FileStream);
+		using var stream = served!.FileStream;
+		using var image = Image.Load<Rgba32>(stream);
 		return image[image.Width / 2, image.Height / 2];
 	}
 

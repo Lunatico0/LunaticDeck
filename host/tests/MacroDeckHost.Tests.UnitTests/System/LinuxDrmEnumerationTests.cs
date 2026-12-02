@@ -52,6 +52,8 @@ public class LinuxDrmEnumerationTests
 	}
 
 	[Test]
+	// The driver publishes PCI addresses such as 0000:01:00.0, which are not valid directory names on Windows.
+	[Platform(Exclude = "Win")]
 	public void Every_nvidia_card_the_driver_publishes_is_counted()
 	{
 		var nvidia = Path.Combine(_root, "gpus");

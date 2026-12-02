@@ -102,13 +102,15 @@ public class IconServiceTests
 		var result = await _service.DeleteMany([icons[0].Id, icons[1].Id, Guid.NewGuid()]);
 
 		Assert.That(result.Success, Is.True);
+		// The open variant stream would block the temp directory delete on Windows.
+		using var keptVariant = _harness.Storage.OpenVariant(pack.Id, icons[2].Id, IconVariants.Master);
 		Assert.Multiple(() =>
 		{
 			Assert.That(result.Data, Is.EqualTo(2));
 			Assert.That(_harness.Cache.GetIconsByPackId(pack.Id).Select(i => i.Name),
 				Is.EqualTo(_expectedRemainingIconNames));
 			Assert.That(_harness.Storage.OpenVariant(pack.Id, icons[0].Id, IconVariants.Master), Is.Null);
-			Assert.That(_harness.Storage.OpenVariant(pack.Id, icons[2].Id, IconVariants.Master), Is.Not.Null);
+			Assert.That(keptVariant, Is.Not.Null);
 			Assert.That(_harness.Mediator.Published.OfType<IconDeletedNotification>().Count(), Is.EqualTo(2));
 		});
 	}

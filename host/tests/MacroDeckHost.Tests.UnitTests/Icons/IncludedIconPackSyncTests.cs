@@ -106,7 +106,8 @@ internal sealed class IncludedIconPackSyncTests
 
 		Assert.That(image, Is.Not.Null);
 		using var bytes = new MemoryStream();
-		await image!.Content.CopyToAsync(bytes);
+		await using var content = image!.Content;
+		await content.CopyToAsync(bytes);
 		Assert.Multiple(() =>
 		{
 			Assert.That(bytes.Length, Is.GreaterThan(0));

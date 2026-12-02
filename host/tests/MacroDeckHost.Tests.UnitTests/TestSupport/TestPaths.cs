@@ -49,7 +49,7 @@ internal sealed class TestPaths : IMacroDeckPaths
 	{
 		if (Directory.Exists(BaseDirectory))
 		{
-			Directory.Delete(BaseDirectory, true);
+			TestDirectory.Delete(BaseDirectory);
 		}
 	}
 }

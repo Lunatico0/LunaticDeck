@@ -35,7 +35,8 @@ public class IconFallbackStoreTests
 			CancellationToken.None);
 
 		Assert.That(image, Is.Not.Null);
-		using var decoded = await Image.LoadAsync(image!.Content);
+		await using var content = image!.Content;
+		using var decoded = await Image.LoadAsync(content);
 		Assert.Multiple(() =>
 		{
 			Assert.That(image.ContentType, Is.EqualTo("image/gif"));
@@ -54,7 +55,8 @@ public class IconFallbackStoreTests
 			CancellationToken.None);
 
 		Assert.That(image, Is.Not.Null);
-		using var decoded = await Image.LoadAsync<Rgba32>(image!.Content);
+		await using var content = image!.Content;
+		using var decoded = await Image.LoadAsync<Rgba32>(content);
 		Assert.Multiple(() =>
 		{
 			Assert.That(image.ContentType, Is.EqualTo("image/png"));
@@ -82,7 +84,8 @@ public class IconFallbackStoreTests
 			CancellationToken.None);
 
 		Assert.That(image, Is.Not.Null);
-		using var decoded = await Image.LoadAsync<Rgba32>(image!.Content);
+		await using var content = image!.Content;
+		using var decoded = await Image.LoadAsync<Rgba32>(content);
 		Assert.That(decoded.Frames.Count, Is.EqualTo(2));
 		for (var index = 0; index < decoded.Frames.Count; index++)
 		{

@@ -115,6 +115,7 @@ public class BuildConfigTests
 			temporaryDirectory,
 			name => name == "XDG_CONFIG_HOME" ? configHome : home);
 
-		Assert.That(directory, Is.EqualTo(expected));
+		// Path.Combine joins with the host separator, so compare the Linux form on every platform.
+		Assert.That(directory?.Replace('\\', '/'), Is.EqualTo(expected));
 	}
 }
