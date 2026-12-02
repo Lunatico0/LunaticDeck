@@ -234,7 +234,7 @@ internal sealed class RelayTestHost : IAsyncDisposable
 		{
 			try
 			{
-				Directory.Delete(_dataDir, true);
+				TestSupport.TestDirectory.Delete(_dataDir);
 			}
 			catch (IOException)
 			{

@@ -94,7 +94,7 @@ public class CompanionScriptsEndpointTests
 
 		if (Directory.Exists(_dataDir))
 		{
-			Directory.Delete(_dataDir, true);
+			TestSupport.TestDirectory.Delete(_dataDir);
 		}
 	}
 

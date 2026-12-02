@@ -148,7 +148,7 @@ internal sealed class GitHubStarPromptInstallAnchorTests
 		SqliteConnection.ClearAllPools();
 		if (Directory.Exists(_dataDir))
 		{
-			Directory.Delete(_dataDir, true);
+			TestSupport.TestDirectory.Delete(_dataDir);
 		}
 	}
 

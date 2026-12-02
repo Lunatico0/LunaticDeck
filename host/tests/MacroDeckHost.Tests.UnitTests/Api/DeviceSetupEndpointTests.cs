@@ -45,7 +45,7 @@ public class DeviceSetupEndpointTests
 		Environment.SetEnvironmentVariable("MACRODECK_DATA_DIR", _previousDataDir);
 		if (Directory.Exists(_dataDir))
 		{
-			Directory.Delete(_dataDir, true);
+			TestSupport.TestDirectory.Delete(_dataDir);
 		}
 	}
 
