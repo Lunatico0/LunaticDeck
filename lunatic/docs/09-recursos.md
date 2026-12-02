@@ -88,3 +88,21 @@ Mismo equipo y mismo método que la línea de base de la PC (sin editor ni clien
 | Memoria privada del host en reposo | 120 MB o menos | 222 MB promedio (211 a 261) | 113 MB promedio (101 a 164) | 252 MB de working set (antes 380). 40 hilos (antes 62), 1122 handles |
 | CPU promedio del host en reposo, 10 minutos | Menos de 0,5 % | 0,17 % del equipo | 0,18 % del equipo (2,1 % de un núcleo) | Sin cambio: el log en nivel Debug sigue escribiendo en reposo |
 | Desde iniciar el host hasta listo | Menos de 5 s | 7,1 s | 7,3 s (7,1 a 7,4 en 3 corridas) | La primera corrida en frío dio 15 s. ReadyToRun solo aplica al publicar con RID, así que este build no lo tiene |
+
+### Con 1 teléfono conectado, medida el 02/12/2026
+
+Exe de Release en Production, con el cliente web servido por el host y el A12 vinculado y con el deck abierto (2 teclas y 1 slider). Mismo método: 1 minuto de calentamiento y 60 muestras cada 10 s. El directorio de trabajo fue `host/src/MacroDeckHost`, para conservar la cuenta, el deck y el teléfono vinculado de la prueba. El log del host no tuvo ninguna línea de aviso ni de error.
+
+| Métrica | Meta | Medido | Nota |
+|---|---|---|---|
+| Memoria privada del host | 120 MB o menos | 78 MB promedio (73,1 a 92) | 232 MB de working set. 44 hilos, 1132 handles |
+| CPU promedio del host, 10 minutos | Menos de 0,5 % | 0,22 % del equipo (2,65 % de un núcleo) | Con el teléfono conectado y el deck quieto |
+| Desde iniciar el host hasta listo | Menos de 5 s | 6,2 s | Sigue sin cumplir la meta |
+
+| Métrica del teléfono | Meta | Medido | Nota |
+|---|---|---|---|
+| Memoria (PSS) | 150 MB o menos | Pestaña (renderer): 107 MB. Navegador 289 MB, GPU 98 MB | Chrome tenía otra pestaña abierta (84 MB de renderer), que suma al proceso del navegador |
+| CPU con el deck quieto, 1 minuto | Casi cero | 0,79 % de un núcleo en total (renderer 0,37, navegador 0,37, GPU 0,03, la otra pestaña 0,02) | Promedio de 6 muestras de 10 s, sin la primera |
+| Latencia de un toque | Menos de 100 ms | Del toque al envío: 1,2 a 2,6 ms. Del envío a la respuesta del host: 21 ms de mediana (13,6 a 32), con picos de hasta 292 ms | Los picos son del Wi-Fi: un ping de la PC al teléfono da de 4 a 270 ms (91 de promedio) |
+| Cuadros por segundo | 60 | 60: 721 cuadros en 12 s, percentil 99 de 16,8 ms, ninguno de más de 25 ms | Moviendo el slider |
+| Temperatura | Menos de 40 °C | 30,8 °C | Enchufado por USB. Falta la prueba de una hora |
