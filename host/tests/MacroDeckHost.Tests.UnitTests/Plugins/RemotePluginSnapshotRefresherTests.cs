@@ -382,6 +382,111 @@ public class RemotePluginSnapshotRefresherTests
 		});
 	}
 
+	[Test]
+	public async Task RefreshAsync_of_a_distinct_integration_names_it_on_every_request_and_saves_it_apart()
+	{
+		const string integrationId = "com.example.plugin.audio";
+		var invoker = new RecordingInvoker();
+		var store = new InMemorySnapshotStore();
+		await store.SaveAsync(RemotePluginCapabilitySnapshot.Empty(PluginId) with { EventProviderName = "Implicit" });
+		var refresher = new RemotePluginSnapshotRefresher(invoker, store);
+
+		var result = await refresher.RefreshAsync(PluginId,
+			[CapabilityKinds.Actions],
+			CancellationToken.None,
+			integrationId: integrationId);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(invoker.LastRequest!.IntegrationId, Is.EqualTo(integrationId));
+			Assert.That(result.Snapshot.PluginId, Is.EqualTo(PluginId));
+			Assert.That(result.Snapshot.IntegrationId, Is.EqualTo(integrationId));
+			Assert.That(store.GetSnapshot(PluginId, integrationId).AcceptedKinds,
+				Is.EqualTo(new[] { CapabilityKinds.Actions }));
+
+			// The implicit integration's snapshot is untouched, and did not seed the new one.
+			Assert.That(store.GetSnapshot(PluginId).EventProviderName, Is.EqualTo("Implicit"));
+			Assert.That(store.GetSnapshot(PluginId).AcceptedKinds, Is.Empty);
+			Assert.That(result.Snapshot.EventProviderName, Is.Empty);
+		});
+	}
+
+	[TestCase(null)]
+	[TestCase(PluginId)]
+	public async Task RefreshAsync_of_the_implicit_integration_sends_no_integration_id(string? integrationId)
+	{
+		var invoker = new RecordingInvoker();
+		var refresher = new RemotePluginSnapshotRefresher(invoker, new InMemorySnapshotStore());
+
+		var result = await refresher.RefreshAsync(PluginId,
+			[CapabilityKinds.Actions],
+			CancellationToken.None,
+			integrationId: integrationId);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(invoker.LastRequest!.IntegrationId, Is.Null);
+			Assert.That(result.Snapshot.IntegrationId, Is.Null);
+		});
+	}
+
+	[Test]
+	public async Task RefreshAsync_of_a_distinct_integration_names_it_on_its_probes_too()
+	{
+		const string integrationId = "com.example.plugin.audio";
+		var invoker = new RecordingInvoker();
+		var refresher = new RemotePluginSnapshotRefresher(invoker, new InMemorySnapshotStore());
+
+		await refresher.RefreshAsync(PluginId,
+			[],
+			CancellationToken.None,
+			[CapabilityKinds.Weather],
+			integrationId: integrationId);
+
+		Assert.That(invoker.LastRequest!.IntegrationId, Is.EqualTo(integrationId));
+	}
+
+	[Test]
+	public async Task RefreshKindAsync_of_a_distinct_integration_names_it_and_keeps_its_own_snapshot()
+	{
+		const string integrationId = "com.example.plugin.audio";
+		var invoker = new RecordingInvoker
+		{
+			Result = new CalendarAccountsResult { Accounts = [new CalendarAccountDto { Id = "a", DisplayName = "A" }] }
+		};
+		var store = new InMemorySnapshotStore();
+		await store.SaveAsync(RemotePluginCapabilitySnapshot.Empty(PluginId) with
+		{
+			IntegrationId = integrationId, CalendarProviderName = "Audio calendar"
+		});
+		var refresher = new RemotePluginSnapshotRefresher(invoker, store);
+
+		var result = await refresher.RefreshKindAsync(PluginId,
+			CapabilityKinds.Calendar,
+			CancellationToken.None,
+			integrationId);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(invoker.LastRequest!.IntegrationId, Is.EqualTo(integrationId));
+			Assert.That(result.Snapshot.IntegrationId, Is.EqualTo(integrationId));
+			Assert.That(result.Snapshot.CalendarProviderName, Is.EqualTo("Audio calendar"));
+			Assert.That(result.Snapshot.CalendarAccounts.Single().Id, Is.EqualTo("a"));
+			Assert.That(store.GetSnapshot(PluginId).CalendarAccounts, Is.Empty);
+		});
+	}
+
+	[Test]
+	public async Task RefreshKindAsync_of_the_implicit_integration_sends_no_integration_id()
+	{
+		var invoker = new RecordingInvoker { Result = new CalendarAccountsResult { Accounts = [] } };
+		var refresher = new RemotePluginSnapshotRefresher(invoker, new InMemorySnapshotStore());
+
+		await refresher.RefreshKindAsync(PluginId, CapabilityKinds.Calendar, CancellationToken.None);
+
+		Assert.That(invoker.LastRequest!.IntegrationId, Is.Null);
+	}
+
 	private static async Task<RemotePluginCapabilitySnapshot> DescribeUiAsync(
 		string surfaceKind,
 		IReadOnlyList<UiPageDescriptorDto>? pages)
@@ -432,29 +537,47 @@ public class RemotePluginSnapshotRefresherTests
 
 	private sealed class InMemorySnapshotStore : IRemotePluginSnapshotStore
 	{
-		private readonly Dictionary<string, RemotePluginCapabilitySnapshot> _byPluginId = new(StringComparer.Ordinal);
+		private readonly Dictionary<(string PluginId, string IntegrationId), RemotePluginCapabilitySnapshot> _byKey =
+			new();
 
 		public RemotePluginCapabilitySnapshot GetSnapshot(string pluginId)
 		{
-			return _byPluginId.TryGetValue(pluginId, out var snapshot)
+			return GetSnapshot(pluginId, pluginId);
+		}
+
+		public RemotePluginCapabilitySnapshot GetSnapshot(string pluginId, string integrationId)
+		{
+			return _byKey.TryGetValue((pluginId, integrationId), out var snapshot)
 				? snapshot
-				: RemotePluginCapabilitySnapshot.Empty(pluginId);
+				: RemotePluginCapabilitySnapshot.Empty(pluginId) with
+				{
+					IntegrationId = integrationId == pluginId ? null : integrationId
+				};
 		}
 
 		public bool Has(string pluginId)
 		{
-			return _byPluginId.ContainsKey(pluginId);
+			return _byKey.ContainsKey((pluginId, pluginId));
+		}
+
+		public bool Has(string pluginId, string integrationId)
+		{
+			return _byKey.ContainsKey((pluginId, integrationId));
 		}
 
 		public Task SaveAsync(RemotePluginCapabilitySnapshot snapshot, CancellationToken cancellationToken = default)
 		{
-			_byPluginId[snapshot.PluginId] = snapshot;
+			_byKey[(snapshot.PluginId, snapshot.ResolvedIntegrationId)] = snapshot;
 			return Task.CompletedTask;
 		}
 
 		public Task RemoveAsync(string pluginId, CancellationToken cancellationToken = default)
 		{
-			_byPluginId.Remove(pluginId);
+			foreach (var key in _byKey.Keys.Where(key => key.PluginId == pluginId).ToList())
+			{
+				_byKey.Remove(key);
+			}
+
 			return Task.CompletedTask;
 		}
 	}

@@ -449,6 +449,79 @@ internal sealed class RemotePluginSnapshotStoreTests
 		});
 	}
 
+	[Test]
+	public async Task Two_integrations_of_one_plugin_are_saved_and_read_apart()
+	{
+		const string pluginId = "com.example.plugin";
+		const string integrationId = "com.example.plugin.audio";
+		var store = new RemotePluginSnapshotStore(_paths, Log.Logger);
+		await store.SaveAsync(RemotePluginCapabilitySnapshot.Empty(pluginId) with { EventProviderName = "Implicit" });
+		await store.SaveAsync(RemotePluginCapabilitySnapshot.Empty(pluginId) with
+		{
+			IntegrationId = integrationId, EventProviderName = "Audio"
+		});
+
+		var reloaded = new RemotePluginSnapshotStore(_paths, Log.Logger);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(reloaded.Has(pluginId), Is.True);
+			Assert.That(reloaded.Has(pluginId, integrationId), Is.True);
+			Assert.That(reloaded.GetSnapshot(pluginId).EventProviderName, Is.EqualTo("Implicit"));
+			Assert.That(reloaded.GetSnapshot(pluginId).IntegrationId, Is.Null);
+			Assert.That(reloaded.GetSnapshot(pluginId, integrationId).EventProviderName, Is.EqualTo("Audio"));
+			Assert.That(reloaded.GetSnapshot(pluginId, integrationId).IntegrationId, Is.EqualTo(integrationId));
+			Assert.That(reloaded.GetSnapshot(pluginId, integrationId).PluginId, Is.EqualTo(pluginId));
+		});
+	}
+
+	[Test]
+	public async Task The_old_format_is_read_as_the_implicit_integration_and_keeps_its_shape()
+	{
+		const string pluginId = "com.example.plugin";
+		WritePreAdr0081Document();
+
+		var store = new RemotePluginSnapshotStore(_paths, Log.Logger);
+		var snapshot = store.GetSnapshot(pluginId);
+		await store.SaveAsync(RemotePluginCapabilitySnapshot.Empty(pluginId) with
+		{
+			IntegrationId = "com.example.plugin.audio"
+		});
+
+		using var document = JsonDocument.Parse(
+			File.ReadAllText(Path.Combine(_paths.ConfigDirectory, "plugin-capability-snapshots.json")));
+		var implicitEntry = document.RootElement.GetProperty(pluginId);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(snapshot.IntegrationId, Is.Null);
+			Assert.That(store.Has(pluginId), Is.True);
+
+			// The implicit entry stays under the plugin id with no new members, so an older build reads it.
+			Assert.That(implicitEntry.TryGetProperty("integrationId", out _), Is.False);
+			Assert.That(implicitEntry.TryGetProperty("pluginId", out _), Is.False);
+			Assert.That(document.RootElement.EnumerateObject().Count(), Is.EqualTo(2));
+		});
+	}
+
+	[Test]
+	public async Task Removing_a_plugin_removes_all_of_its_integrations()
+	{
+		const string pluginId = "com.example.plugin";
+		var store = new RemotePluginSnapshotStore(_paths, Log.Logger);
+		await store.SaveAsync(RemotePluginCapabilitySnapshot.Empty(pluginId));
+		await store.SaveAsync(RemotePluginCapabilitySnapshot.Empty(pluginId) with { IntegrationId = "com.example.plugin.audio" });
+
+		await store.RemoveAsync(pluginId);
+
+		var reloaded = new RemotePluginSnapshotStore(_paths, Log.Logger);
+		Assert.Multiple(() =>
+		{
+			Assert.That(reloaded.Has(pluginId), Is.False);
+			Assert.That(reloaded.Has(pluginId, "com.example.plugin.audio"), Is.False);
+		});
+	}
+
 	private void WritePreAdr0081Document(string? document = null)
 	{
 		Directory.CreateDirectory(_paths.ConfigDirectory);

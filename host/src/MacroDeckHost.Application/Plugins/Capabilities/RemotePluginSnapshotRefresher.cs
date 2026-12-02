@@ -83,7 +83,8 @@ public sealed class RemotePluginSnapshotRefresher
 		IReadOnlyCollection<string> acceptedKinds,
 		CancellationToken cancellationToken,
 		IReadOnlyCollection<string>? probedKinds = null,
-		Func<RemotePluginCapabilitySnapshot, IReadOnlySet<string>, RemotePluginCapabilitySnapshot>? adjust = null)
+		Func<RemotePluginCapabilitySnapshot, IReadOnlySet<string>, RemotePluginCapabilitySnapshot>? adjust = null,
+		string? integrationId = null)
 	{
 		ArgumentException.ThrowIfNullOrEmpty(pluginId);
 		ArgumentNullException.ThrowIfNull(acceptedKinds);
@@ -91,7 +92,12 @@ public sealed class RemotePluginSnapshotRefresher
 		// Recorded regardless of which kinds this host build actually knows how to describe below - a
 		// kind this build cannot yet describe was still accepted, and RegisterInstalledButStoppedAsync
 		// needs to know that on the next restart just as much as a described one.
-		var snapshot = _store.GetSnapshot(pluginId) with { PluginId = pluginId, AcceptedKinds = [.. acceptedKinds] };
+		// The implicit integration (no id, or the plugin id) stays off the wire, so its bytes do not change.
+		var wireIntegrationId = ToWireIntegrationId(pluginId, integrationId);
+		var snapshot = GetStored(pluginId, wireIntegrationId) with
+		{
+			PluginId = pluginId, IntegrationId = wireIntegrationId, AcceptedKinds = [.. acceptedKinds]
+		};
 		var failedKinds = new List<string>();
 
 		foreach (var kind in acceptedKinds)
@@ -106,7 +112,10 @@ public sealed class RemotePluginSnapshotRefresher
 				var data = await _invoker.InvokeAsync(pluginId,
 						new CapabilityInvokeRequest
 						{
-							Kind = kind, LocalId = DescribeLocalId, Operation = CapabilityOperations.Actions.Describe
+							Kind = kind,
+							LocalId = DescribeLocalId,
+							Operation = CapabilityOperations.Actions.Describe,
+							IntegrationId = wireIntegrationId
 						},
 						cancellationToken)
 					.ConfigureAwait(false);
@@ -136,7 +145,8 @@ public sealed class RemotePluginSnapshotRefresher
 							Kind = kind,
 							LocalId = DescribeLocalId,
 							Operation = CapabilityOperations.Actions.Describe,
-							Timeout = ProbeTimeout
+							Timeout = ProbeTimeout,
+							IntegrationId = wireIntegrationId
 						},
 						cancellationToken)
 					.ConfigureAwait(false);
@@ -172,12 +182,17 @@ public sealed class RemotePluginSnapshotRefresher
 	public async Task<RemotePluginSnapshotRefreshResult> RefreshKindAsync(
 		string pluginId,
 		string kind,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken,
+		string? integrationId = null)
 	{
 		ArgumentException.ThrowIfNullOrEmpty(pluginId);
 		ArgumentException.ThrowIfNullOrEmpty(kind);
 
-		var previous = _store.GetSnapshot(pluginId) with { PluginId = pluginId };
+		var wireIntegrationId = ToWireIntegrationId(pluginId, integrationId);
+		var previous = GetStored(pluginId, wireIntegrationId) with
+		{
+			PluginId = pluginId, IntegrationId = wireIntegrationId
+		};
 		var snapshot = previous;
 
 		string localId;
@@ -200,7 +215,10 @@ public sealed class RemotePluginSnapshotRefresher
 		try
 		{
 			var data = await _invoker.InvokeAsync(pluginId,
-					new CapabilityInvokeRequest { Kind = kind, LocalId = localId, Operation = operation },
+					new CapabilityInvokeRequest
+					{
+						Kind = kind, LocalId = localId, Operation = operation, IntegrationId = wireIntegrationId
+					},
 					cancellationToken)
 				.ConfigureAwait(false);
 
@@ -214,6 +232,18 @@ public sealed class RemotePluginSnapshotRefresher
 		await _store.SaveAsync(snapshot, cancellationToken).ConfigureAwait(false);
 
 		return new RemotePluginSnapshotRefreshResult(snapshot, []) { Previous = previous };
+	}
+
+	private static string? ToWireIntegrationId(string pluginId, string? integrationId)
+	{
+		return string.IsNullOrEmpty(integrationId) || integrationId == pluginId ? null : integrationId;
+	}
+
+	private RemotePluginCapabilitySnapshot GetStored(string pluginId, string? wireIntegrationId)
+	{
+		return wireIntegrationId is null
+			? _store.GetSnapshot(pluginId)
+			: _store.GetSnapshot(pluginId, wireIntegrationId);
 	}
 
 	private const string DescribeLocalId = "*";

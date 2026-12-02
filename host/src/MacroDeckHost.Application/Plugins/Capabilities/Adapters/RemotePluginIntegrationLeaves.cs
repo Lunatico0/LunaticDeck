@@ -16,23 +16,25 @@ namespace MacroDeckHost.Application.Plugins.Capabilities.Adapters;
 
 internal sealed class RemotePluginIntegrationPlain(
 	string pluginId,
+	string integrationId,
 	LocalizedText displayName,
 	string version,
 	RemotePluginCapabilitySnapshot snapshot,
 	IPluginCapabilityInvoker invoker,
 	IRemotePluginConnectionState connectionState,
 	IPluginAssetCache assetCache)
-	: RemotePluginIntegration(pluginId, displayName, version, snapshot, invoker, connectionState, assetCache);
+	: RemotePluginIntegration(pluginId, integrationId, displayName, version, snapshot, invoker, connectionState, assetCache);
 
 internal sealed class RemotePluginIntegrationWithIcon(
 	string pluginId,
+	string integrationId,
 	LocalizedText displayName,
 	string version,
 	RemotePluginCapabilitySnapshot snapshot,
 	IPluginCapabilityInvoker invoker,
 	IRemotePluginConnectionState connectionState,
 	IPluginAssetCache assetCache)
-	: RemotePluginIntegration(pluginId, displayName, version, snapshot, invoker, connectionState, assetCache),
+	: RemotePluginIntegration(pluginId, integrationId, displayName, version, snapshot, invoker, connectionState, assetCache),
 		IIntegrationIconProvider
 {
 	public string IconMimeType => Snapshot.IconMimeType;
@@ -45,13 +47,14 @@ internal sealed class RemotePluginIntegrationWithIcon(
 
 internal sealed class RemotePluginIntegrationWithConfigFlow(
 	string pluginId,
+	string integrationId,
 	LocalizedText displayName,
 	string version,
 	RemotePluginCapabilitySnapshot snapshot,
 	IPluginCapabilityInvoker invoker,
 	IRemotePluginConnectionState connectionState,
 	IPluginAssetCache assetCache)
-	: RemotePluginIntegration(pluginId, displayName, version, snapshot, invoker, connectionState, assetCache),
+	: RemotePluginIntegration(pluginId, integrationId, displayName, version, snapshot, invoker, connectionState, assetCache),
 		IConfigFlowProvider
 {
 	public bool AllowsMultipleConfigurations => Snapshot.AllowsMultipleConfigurations;
@@ -66,13 +69,14 @@ internal sealed class RemotePluginIntegrationWithConfigFlow(
 
 internal sealed class RemotePluginIntegrationWithDynamicEventOptions(
 	string pluginId,
+	string integrationId,
 	LocalizedText displayName,
 	string version,
 	RemotePluginCapabilitySnapshot snapshot,
 	IPluginCapabilityInvoker invoker,
 	IRemotePluginConnectionState connectionState,
 	IPluginAssetCache assetCache)
-	: RemotePluginIntegration(pluginId, displayName, version, snapshot, invoker, connectionState, assetCache),
+	: RemotePluginIntegration(pluginId, integrationId, displayName, version, snapshot, invoker, connectionState, assetCache),
 		IDynamicEventOptionsProvider
 {
 	public Task<DynamicOptionsResult> GetEventOptionsAsync(
@@ -85,13 +89,14 @@ internal sealed class RemotePluginIntegrationWithDynamicEventOptions(
 
 internal sealed class RemotePluginIntegrationWithIconAndConfigFlow(
 	string pluginId,
+	string integrationId,
 	LocalizedText displayName,
 	string version,
 	RemotePluginCapabilitySnapshot snapshot,
 	IPluginCapabilityInvoker invoker,
 	IRemotePluginConnectionState connectionState,
 	IPluginAssetCache assetCache)
-	: RemotePluginIntegration(pluginId, displayName, version, snapshot, invoker, connectionState, assetCache),
+	: RemotePluginIntegration(pluginId, integrationId, displayName, version, snapshot, invoker, connectionState, assetCache),
 		IIntegrationIconProvider, IConfigFlowProvider
 {
 	public string IconMimeType => Snapshot.IconMimeType;
@@ -113,13 +118,14 @@ internal sealed class RemotePluginIntegrationWithIconAndConfigFlow(
 
 internal sealed class RemotePluginIntegrationWithIconAndDynamicEventOptions(
 	string pluginId,
+	string integrationId,
 	LocalizedText displayName,
 	string version,
 	RemotePluginCapabilitySnapshot snapshot,
 	IPluginCapabilityInvoker invoker,
 	IRemotePluginConnectionState connectionState,
 	IPluginAssetCache assetCache)
-	: RemotePluginIntegration(pluginId, displayName, version, snapshot, invoker, connectionState, assetCache),
+	: RemotePluginIntegration(pluginId, integrationId, displayName, version, snapshot, invoker, connectionState, assetCache),
 		IIntegrationIconProvider, IDynamicEventOptionsProvider
 {
 	public string IconMimeType => Snapshot.IconMimeType;
@@ -139,13 +145,14 @@ internal sealed class RemotePluginIntegrationWithIconAndDynamicEventOptions(
 
 internal sealed class RemotePluginIntegrationWithConfigFlowAndDynamicEventOptions(
 	string pluginId,
+	string integrationId,
 	LocalizedText displayName,
 	string version,
 	RemotePluginCapabilitySnapshot snapshot,
 	IPluginCapabilityInvoker invoker,
 	IRemotePluginConnectionState connectionState,
 	IPluginAssetCache assetCache)
-	: RemotePluginIntegration(pluginId, displayName, version, snapshot, invoker, connectionState, assetCache),
+	: RemotePluginIntegration(pluginId, integrationId, displayName, version, snapshot, invoker, connectionState, assetCache),
 		IConfigFlowProvider, IDynamicEventOptionsProvider
 {
 	public bool AllowsMultipleConfigurations => Snapshot.AllowsMultipleConfigurations;
@@ -167,13 +174,14 @@ internal sealed class RemotePluginIntegrationWithConfigFlowAndDynamicEventOption
 
 internal sealed class RemotePluginIntegrationWithIconConfigFlowAndDynamicEventOptions(
 	string pluginId,
+	string integrationId,
 	LocalizedText displayName,
 	string version,
 	RemotePluginCapabilitySnapshot snapshot,
 	IPluginCapabilityInvoker invoker,
 	IRemotePluginConnectionState connectionState,
 	IPluginAssetCache assetCache)
-	: RemotePluginIntegration(pluginId, displayName, version, snapshot, invoker, connectionState, assetCache),
+	: RemotePluginIntegration(pluginId, integrationId, displayName, version, snapshot, invoker, connectionState, assetCache),
 		IIntegrationIconProvider, IConfigFlowProvider, IDynamicEventOptionsProvider
 {
 	public string IconMimeType => Snapshot.IconMimeType;

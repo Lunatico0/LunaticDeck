@@ -117,7 +117,7 @@ public abstract partial class RemotePluginIntegration : IConfigEntryLifecycle
 
 		try
 		{
-			var data = await _invoker.InvokeAsync(Id,
+			var data = await _invoker.InvokeAsync(_pluginId,
 					new CapabilityInvokeRequest
 					{
 						Kind = CapabilityKinds.ConfigEntries,

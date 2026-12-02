@@ -15,7 +15,8 @@ public static class RemotePluginIntegrationFactory
 		IPluginAssetCache assetCache,
 		bool hasIcon,
 		bool hasConfigFlow,
-		bool hasDynamicEventOptions)
+		bool hasDynamicEventOptions,
+		string? integrationId = null)
 	{
 		ArgumentException.ThrowIfNullOrEmpty(pluginId);
 		ArgumentException.ThrowIfNullOrEmpty(version);
@@ -24,18 +25,27 @@ public static class RemotePluginIntegrationFactory
 		ArgumentNullException.ThrowIfNull(connectionState);
 		ArgumentNullException.ThrowIfNull(assetCache);
 
-		if (displayName.IsEmpty)
+		integrationId = string.IsNullOrEmpty(integrationId) ? pluginId : integrationId;
+
+		// A plugin's implicit integration must be named. A distinct one may leave the name out: its id stands in.
+		if (displayName.IsEmpty && integrationId == pluginId)
 		{
 			throw new ArgumentException("A display name is required.", nameof(displayName));
 		}
 
-		// The adapter invokes through a wrapper that fixes its owner. Today the integration is the plugin's
-		// implicit one, so the integration id is the plugin id and the wire bytes do not change.
-		IPluginCapabilityInvoker invoker = new IntegrationScopedInvoker(hostInvoker, pluginId, pluginId);
+		if (displayName.IsEmpty)
+		{
+			displayName = LocalizedText.FromLiteral(integrationId);
+		}
+
+		// The adapter invokes through a wrapper that fixes its owner: the plugin answers, the integration is named.
+		// For the plugin's implicit integration the integration id is the plugin id, so the wire bytes do not change.
+		IPluginCapabilityInvoker invoker = new IntegrationScopedInvoker(hostInvoker, pluginId, integrationId);
 
 		return (hasIcon, hasConfigFlow, hasDynamicEventOptions) switch
 		{
 			(false, false, false) => new RemotePluginIntegrationPlain(pluginId,
+				integrationId,
 				displayName,
 				version,
 				snapshot,
@@ -43,6 +53,7 @@ public static class RemotePluginIntegrationFactory
 				connectionState,
 				assetCache),
 			(true, false, false) => new RemotePluginIntegrationWithIcon(pluginId,
+				integrationId,
 				displayName,
 				version,
 				snapshot,
@@ -50,6 +61,7 @@ public static class RemotePluginIntegrationFactory
 				connectionState,
 				assetCache),
 			(false, true, false) => new RemotePluginIntegrationWithConfigFlow(pluginId,
+				integrationId,
 				displayName,
 				version,
 				snapshot,
@@ -57,6 +69,7 @@ public static class RemotePluginIntegrationFactory
 				connectionState,
 				assetCache),
 			(false, false, true) => new RemotePluginIntegrationWithDynamicEventOptions(pluginId,
+				integrationId,
 				displayName,
 				version,
 				snapshot,
@@ -64,6 +77,7 @@ public static class RemotePluginIntegrationFactory
 				connectionState,
 				assetCache),
 			(true, true, false) => new RemotePluginIntegrationWithIconAndConfigFlow(pluginId,
+				integrationId,
 				displayName,
 				version,
 				snapshot,
@@ -71,6 +85,7 @@ public static class RemotePluginIntegrationFactory
 				connectionState,
 				assetCache),
 			(true, false, true) => new RemotePluginIntegrationWithIconAndDynamicEventOptions(pluginId,
+				integrationId,
 				displayName,
 				version,
 				snapshot,
@@ -78,6 +93,7 @@ public static class RemotePluginIntegrationFactory
 				connectionState,
 				assetCache),
 			(false, true, true) => new RemotePluginIntegrationWithConfigFlowAndDynamicEventOptions(pluginId,
+				integrationId,
 				displayName,
 				version,
 				snapshot,
@@ -85,6 +101,7 @@ public static class RemotePluginIntegrationFactory
 				connectionState,
 				assetCache),
 			(true, true, true) => new RemotePluginIntegrationWithIconConfigFlowAndDynamicEventOptions(pluginId,
+				integrationId,
 				displayName,
 				version,
 				snapshot,

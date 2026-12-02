@@ -63,12 +63,14 @@ public abstract partial class RemotePluginIntegration :
 	IWidgetTypeProvider,
 	IIntegrationIssueProvider
 {
+	private readonly string _pluginId;
 	private readonly IPluginCapabilityInvoker _invoker;
 	private readonly IRemotePluginConnectionState _connectionState;
 	private readonly IPluginAssetCache _assetCache;
 
 	protected RemotePluginIntegration(
 		string pluginId,
+		string integrationId,
 		LocalizedText displayName,
 		string version,
 		RemotePluginCapabilitySnapshot snapshot,
@@ -79,7 +81,8 @@ public abstract partial class RemotePluginIntegration :
 		_invoker = invoker;
 		_connectionState = connectionState;
 		_assetCache = assetCache;
-		Id = pluginId;
+		_pluginId = pluginId;
+		Id = integrationId;
 		Name = displayName;
 		Version = version;
 		Snapshot = snapshot;
@@ -99,16 +102,20 @@ public abstract partial class RemotePluginIntegration :
 
 	IReadOnlyList<string> IDeclaredCapabilityKinds.DeclaredCapabilityKinds => Snapshot.AcceptedKinds;
 
+	/// <summary>The integration's own id. For the plugin's implicit integration it is the plugin id.</summary>
 	public string Id { get; }
+
+	/// <summary>The plugin that hosts this integration and answers its invokes.</summary>
+	public string OwnerPluginId => _pluginId;
 
 	public LocalizedText Name { get; }
 
 	public string Version { get; }
 
-	public bool IsInitialized => _connectionState.IsConnected(Id);
+	public bool IsInitialized => _connectionState.IsConnected(_pluginId);
 
 	public IReadOnlyList<IActionDefinition> Actions
-		=> [.. Snapshot.Actions.Select(descriptor => RemoteActionDefinitionFactory.Create(_invoker, Id, descriptor))];
+		=> [.. Snapshot.Actions.Select(descriptor => RemoteActionDefinitionFactory.Create(_invoker, _pluginId, descriptor))];
 
 	public Task InitializeAsync(IIntegrationContext context)
 	{
@@ -126,7 +133,7 @@ public abstract partial class RemotePluginIntegration :
 	/// list rather than testing for the interface.
 	/// </summary>
 	public IReadOnlyList<IIntegrationMigration> Migrations
-		=> [.. Snapshot.Migrations.Select(descriptor => new RemoteIntegrationMigration(_invoker, Id, descriptor))];
+		=> [.. Snapshot.Migrations.Select(descriptor => new RemoteIntegrationMigration(_invoker, _pluginId, descriptor))];
 
 	public IReadOnlyList<VariableDefinition> Variables => Snapshot.Variables;
 
@@ -148,7 +155,7 @@ public abstract partial class RemotePluginIntegration :
 	{
 		try
 		{
-			var data = await _invoker.InvokeAsync(Id,
+			var data = await _invoker.InvokeAsync(_pluginId,
 					new CapabilityInvokeRequest
 					{
 						Kind = CapabilityKinds.Variables, LocalId = localId,
@@ -177,7 +184,7 @@ public abstract partial class RemotePluginIntegration :
 	{
 		try
 		{
-			var data = await _invoker.InvokeAsync(Id,
+			var data = await _invoker.InvokeAsync(_pluginId,
 					new CapabilityInvokeRequest
 					{
 						Kind = CapabilityKinds.Variables,
@@ -227,7 +234,7 @@ public abstract partial class RemotePluginIntegration :
 	{
 		try
 		{
-			var data = await _invoker.InvokeAsync(Id,
+			var data = await _invoker.InvokeAsync(_pluginId,
 					new CapabilityInvokeRequest
 					{
 						Kind = CapabilityKinds.Variables,
@@ -257,7 +264,7 @@ public abstract partial class RemotePluginIntegration :
 	{
 		try
 		{
-			var data = await _invoker.InvokeAsync(Id,
+			var data = await _invoker.InvokeAsync(_pluginId,
 					new CapabilityInvokeRequest
 					{
 						Kind = CapabilityKinds.Variables,
@@ -288,7 +295,7 @@ public abstract partial class RemotePluginIntegration :
 
 		try
 		{
-			var data = await _invoker.InvokeAsync(Id,
+			var data = await _invoker.InvokeAsync(_pluginId,
 					new CapabilityInvokeRequest
 					{
 						Kind = CapabilityKinds.Variables,
@@ -318,7 +325,7 @@ public abstract partial class RemotePluginIntegration :
 	{
 		try
 		{
-			var data = await _invoker.InvokeAsync(Id,
+			var data = await _invoker.InvokeAsync(_pluginId,
 					new CapabilityInvokeRequest
 					{
 						Kind = CapabilityKinds.Events,
@@ -400,7 +407,7 @@ public abstract partial class RemotePluginIntegration :
 			return null;
 		}
 
-		return RemoteMusicPlayerFactory.Create(Id,
+		return RemoteMusicPlayerFactory.Create(_pluginId,
 			instanceId,
 			_invoker,
 			_assetCache,
@@ -411,7 +418,7 @@ public abstract partial class RemotePluginIntegration :
 
 	protected IConfigFlow CreateConfigFlowCore()
 	{
-		return new RemoteConfigFlow(Id, _invoker);
+		return new RemoteConfigFlow(_pluginId, _invoker);
 	}
 
 	string IWeatherProvider.ProviderName => Snapshot.WeatherProviderName;
@@ -427,7 +434,7 @@ public abstract partial class RemotePluginIntegration :
 	{
 		return Snapshot.WeatherInstances.Any(instance
 			=> string.Equals(instance.Id, instanceId, StringComparison.Ordinal))
-			? new RemoteWeatherStation(Id, instanceId, _invoker)
+			? new RemoteWeatherStation(_pluginId, instanceId, _invoker)
 			: null;
 	}
 
@@ -464,7 +471,7 @@ public abstract partial class RemotePluginIntegration :
 
 	private RemoteCalendarProvider CreateCalendarProvider()
 	{
-		return new RemoteCalendarProvider(Id, Snapshot.CalendarProviderName, Snapshot.CalendarAccounts, _invoker);
+		return new RemoteCalendarProvider(_pluginId, Snapshot.CalendarProviderName, Snapshot.CalendarAccounts, _invoker);
 	}
 
 	string IEmailInboxProvider.ProviderName => Snapshot.EmailInboxProviderName;
@@ -479,7 +486,7 @@ public abstract partial class RemotePluginIntegration :
 		EmailMessageQuery query,
 		CancellationToken cancellationToken)
 	{
-		return new RemoteEmailInboxProvider(Id, Snapshot.EmailInboxProviderName, Snapshot.EmailInboxes, _invoker)
+		return new RemoteEmailInboxProvider(_pluginId, Snapshot.EmailInboxProviderName, Snapshot.EmailInboxes, _invoker)
 			.GetSnapshotAsync(inboxId, query, cancellationToken);
 	}
 
@@ -573,7 +580,7 @@ public abstract partial class RemotePluginIntegration :
 	{
 		try
 		{
-			await _invoker.InvokeAsync(Id,
+			await _invoker.InvokeAsync(_pluginId,
 					new CapabilityInvokeRequest
 					{
 						Kind = CapabilityKinds.VirtualProfiles,
@@ -597,7 +604,7 @@ public abstract partial class RemotePluginIntegration :
 	{
 		try
 		{
-			var data = await _invoker.InvokeAsync(Id,
+			var data = await _invoker.InvokeAsync(_pluginId,
 					new CapabilityInvokeRequest
 					{
 						Kind = CapabilityKinds.Issues,
@@ -620,7 +627,7 @@ public abstract partial class RemotePluginIntegration :
 	{
 		try
 		{
-			var data = await _invoker.InvokeAsync(Id,
+			var data = await _invoker.InvokeAsync(_pluginId,
 					new CapabilityInvokeRequest
 					{
 						Kind = CapabilityKinds.Issues,

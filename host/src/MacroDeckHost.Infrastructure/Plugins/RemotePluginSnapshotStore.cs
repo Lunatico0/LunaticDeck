@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using MacroDeck.Localization;
 using MacroDeck.Plugin.Protocol.Capabilities.Actions;
 using MacroDeck.Plugin.Protocol.Capabilities.Events;
@@ -26,6 +27,8 @@ public sealed class RemotePluginSnapshotStore : IRemotePluginSnapshotStore, IDis
 	/// </summary>
 	private const int CurrentVersion = 1;
 
+	private const char KeySeparator = '';
+
 	// The capability kind that carried a provider's browsable catalog before ADR 0081 merged it into
 	// "variables". It is gone from CapabilityKinds, but it is still what a pre-ADR-0081 document has in
 	// its acceptedKinds, and it is exactly the gate the old host used to decide a plugin had a catalog -
@@ -39,6 +42,8 @@ public sealed class RemotePluginSnapshotStore : IRemotePluginSnapshotStore, IDis
 	private readonly ILogger _logger;
 	private readonly DurableJsonFile _files;
 
+	// Keyed by StoreKey: the plugin id for the implicit integration (the format this file has always had),
+	// the plugin id plus the integration id for any other.
 	private readonly ConcurrentDictionary<string, RemotePluginCapabilitySnapshot> _byPluginId =
 		new(StringComparer.Ordinal);
 
@@ -51,36 +56,71 @@ public sealed class RemotePluginSnapshotStore : IRemotePluginSnapshotStore, IDis
 		_logger = logger;
 		_files = new DurableJsonFile("plugin capability snapshot file", _options, logger);
 
-		foreach (var (pluginId, persisted) in LoadFromDisk())
+		foreach (var (key, persisted) in LoadFromDisk())
 		{
-			_byPluginId[pluginId] = ToSnapshot(pluginId, persisted);
+			// An entry without its own plugin id is the old shape: the key is the plugin id and the integration is
+			// the implicit one.
+			var snapshot = ToSnapshot(persisted.PluginId ?? key, persisted) with
+			{
+				IntegrationId = persisted.PluginId is null || persisted.IntegrationId == persisted.PluginId
+					? null
+					: persisted.IntegrationId
+			};
+			_byPluginId[StoreKey(snapshot.PluginId, snapshot.IntegrationId)] = snapshot;
 		}
 	}
 
 	public RemotePluginCapabilitySnapshot GetSnapshot(string pluginId)
 	{
-		return _byPluginId.TryGetValue(pluginId, out var snapshot)
+		return GetSnapshot(pluginId, pluginId);
+	}
+
+	public RemotePluginCapabilitySnapshot GetSnapshot(string pluginId, string integrationId)
+	{
+		var implicitIntegration = integrationId == pluginId;
+		return _byPluginId.TryGetValue(StoreKey(pluginId, implicitIntegration ? null : integrationId), out var snapshot)
 			? snapshot
-			: RemotePluginCapabilitySnapshot.Empty(pluginId);
+			: RemotePluginCapabilitySnapshot.Empty(pluginId) with
+			{
+				IntegrationId = implicitIntegration ? null : integrationId
+			};
 	}
 
 	public bool Has(string pluginId)
 	{
-		return _byPluginId.ContainsKey(pluginId);
+		return Has(pluginId, pluginId);
+	}
+
+	public bool Has(string pluginId, string integrationId)
+	{
+		return _byPluginId.ContainsKey(StoreKey(pluginId, integrationId == pluginId ? null : integrationId));
+	}
+
+	private static string StoreKey(string pluginId, string? integrationId)
+	{
+		return string.IsNullOrEmpty(integrationId) || integrationId == pluginId
+			? pluginId
+			: pluginId + KeySeparator + integrationId;
 	}
 
 	public Task SaveAsync(RemotePluginCapabilitySnapshot snapshot, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(snapshot);
 
-		_byPluginId[snapshot.PluginId] = snapshot;
+		_byPluginId[StoreKey(snapshot.PluginId, snapshot.IntegrationId)] = snapshot;
 		WriteToDisk();
 		return Task.CompletedTask;
 	}
 
 	public Task RemoveAsync(string pluginId, CancellationToken cancellationToken = default)
 	{
-		if (_byPluginId.TryRemove(pluginId, out _))
+		var removed = false;
+		foreach (var pair in _byPluginId.Where(pair => pair.Value.PluginId == pluginId).ToList())
+		{
+			removed |= _byPluginId.TryRemove(pair.Key, out _);
+		}
+
+		if (removed)
 		{
 			WriteToDisk();
 		}
@@ -294,6 +334,8 @@ public sealed class RemotePluginSnapshotStore : IRemotePluginSnapshotStore, IDis
 		return new PersistedSnapshot
 		{
 			Version = CurrentVersion,
+			PluginId = snapshot.IntegrationId is null ? null : snapshot.PluginId,
+			IntegrationId = snapshot.IntegrationId,
 			Actions = ActionCatalogMapper.ToDto(snapshot.Actions),
 			AllowsMultipleConfigurations = snapshot.AllowsMultipleConfigurations,
 			RequiresConfiguration = snapshot.RequiresConfiguration,
@@ -381,6 +423,14 @@ public sealed class RemotePluginSnapshotStore : IRemotePluginSnapshotStore, IDis
 	{
 		/// <summary>Absent (<c>0</c>) in every document written before ADR 0081.</summary>
 		public int Version { get; init; }
+
+		/// <summary>Only on an entry of a non-implicit integration. A build that predates integrations ignores
+		/// both members and reads the entry as a plugin it does not know.</summary>
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+		public string? PluginId { get; init; }
+
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+		public string? IntegrationId { get; init; }
 
 		public ActionCatalogPayload? Actions { get; init; }
 

@@ -21,6 +21,12 @@ public sealed record RemotePluginCapabilitySnapshot
 
 	public required string PluginId { get; init; }
 
+	/// <summary>The integration this snapshot describes. Null for the plugin's implicit integration, whose id is
+	/// the plugin id.</summary>
+	public string? IntegrationId { get; init; }
+
+	public string ResolvedIntegrationId => IntegrationId ?? PluginId;
+
 	public IReadOnlyList<string> AcceptedKinds { get; init; } = [];
 
 	public IReadOnlyList<RemoteActionDescriptor> Actions { get; init; } = [];
