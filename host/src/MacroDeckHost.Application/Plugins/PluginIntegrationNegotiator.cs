@@ -31,11 +31,6 @@ public interface IPluginIntegrationNegotiator
 
 public sealed class PluginIntegrationNegotiator : IPluginIntegrationNegotiator
 {
-	/// <summary>Every first-party plugin id starts with this prefix, dot included, so a plugin named
-	/// <c>io.github.lunatico0.lunaticdeckx</c> is not first party. A reserved legacy id (<c>app.macro-deck.*</c>)
-	/// is owned by no plugin id, so only a trusted, host-launched first-party plugin may claim one.</summary>
-	public const string FirstPartyPluginIdPrefix = "io.github.lunatico0.lunaticdeck.";
-
 	private readonly IIntegrationRegistry _integrations;
 	private readonly IPluginTrustRecordRepository _trustRecords;
 	private readonly IPluginInstallationCatalog _installationCatalog;
@@ -95,8 +90,9 @@ public sealed class PluginIntegrationNegotiator : IPluginIntegrationNegotiator
 	}
 
 	// Null admits the id; otherwise the reason it is refused. The implicit id and the plugin's own children
-	// are owned outright. A reserved legacy id is owned by no plugin id, so every condition must hold, and the
-	// first one that fails names the rejection.
+	// are owned outright. A reserved legacy id (app.macro-deck.*) is owned by no plugin id, so only a trusted,
+	// host-launched first-party plugin may claim one: every condition must hold, and the first one that fails
+	// names the rejection.
 	private static async Task<string?> Admit(PluginSessionIdentity identity, string id, InstalledFacts installed)
 	{
 		var pluginId = identity.PluginId;
@@ -116,7 +112,7 @@ public sealed class PluginIntegrationNegotiator : IPluginIntegrationNegotiator
 			return IntegrationNegotiationReasons.NotTrusted;
 		}
 
-		if (!pluginId.StartsWith(FirstPartyPluginIdPrefix, StringComparison.Ordinal))
+		if (!FirstPartyPluginIds.IsFirstParty(pluginId))
 		{
 			return IntegrationNegotiationReasons.IdNotAllowed;
 		}

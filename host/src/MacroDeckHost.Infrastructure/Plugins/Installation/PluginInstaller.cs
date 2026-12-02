@@ -965,6 +965,23 @@ public sealed class PluginInstaller : IPluginInstaller
 				};
 		}
 
+		// The first-party namespace is reserved: a first-party id is what lets a plugin claim a reserved legacy
+		// integration id, so no consent, developer mode or test build admits one that is not trusted. Every other
+		// non-trusted verdict is already refused below under its own error.
+		if (trust.Verdict == PluginTrustVerdict.Unsigned && FirstPartyPluginIds.IsFirstParty(manifest.Id))
+		{
+			return PluginInstallResult.Fail(PluginInstallError.UnsignedNotPermitted,
+					$"Plugin ids starting with '{FirstPartyPluginIds.Prefix}' are reserved for LunaticDeck's own "
+					+ $"plugins, and '{manifest.Id}' is not signed. Install a signed release of this plugin.",
+					manifest.Id,
+					manifest.Version,
+					previousVersion)
+				with
+				{
+					Publisher = manifest.Publisher, Signature = trust
+				};
+		}
+
 		// Written as an equality, never as a negation of "is trusted": widening this to admit any verdict
 		// that merely isn't a hard failure would silently reopen the unsigned-consent path to a signature
 		// that actively failed verification.

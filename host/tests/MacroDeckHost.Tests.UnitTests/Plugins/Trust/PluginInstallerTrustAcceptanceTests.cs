@@ -697,6 +697,61 @@ internal sealed class PluginInstallerTrustAcceptanceTests
 		Assert.That(result.Error, Is.EqualTo(PluginInstallError.UnsignedNotPermitted));
 	}
 
+	private const string FirstPartyPluginId = "io.github.lunatico0.lunaticdeck.sample";
+
+	[TestCase(PluginArtifactSourceKind.LocalPath)]
+	[TestCase(PluginArtifactSourceKind.Upload)]
+	[TestCase(PluginArtifactSourceKind.Url)]
+	[TestCase(PluginArtifactSourceKind.TestBuild)]
+	public async Task An_unsigned_package_under_the_first_party_prefix_is_refused_even_with_consent(
+		PluginArtifactSourceKind kind)
+	{
+		_preferences.DeveloperMode = true;
+
+		var result = await InstallFromKind(kind,
+			await UnsignedArtifact(pluginId: FirstPartyPluginId),
+			new PluginInstallRequest { AllowUnsigned = true });
+
+		await Assert.MultipleAsync(async () =>
+		{
+			Assert.That(result.Success, Is.False);
+			Assert.That(result.Error, Is.EqualTo(PluginInstallError.UnsignedNotPermitted), result.ErrorMessage);
+			Assert.That(result.ErrorMessage, Does.Contain(FirstPartyPluginIds.Prefix));
+			Assert.That(PluginTreeExists(FirstPartyPluginId), Is.False);
+			Assert.That(await _trustRecords.GetVersion(FirstPartyPluginId, "1.0.0"), Is.Null);
+		});
+	}
+
+	[Test]
+	public async Task A_trusted_package_under_the_first_party_prefix_installs()
+	{
+		var result = await _installer.Install(
+			PluginArtifactSource.FromPath(await TrustedArtifact(pluginId: FirstPartyPluginId)),
+			new PluginInstallRequest());
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(result.Success, Is.True, result.ErrorMessage);
+			Assert.That(result.Signature?.Verdict, Is.EqualTo(PluginTrustVerdict.Trusted));
+		});
+	}
+
+	[TestCase("io.github.lunatico0.lunaticdeckx")]
+	[TestCase("io.github.lunatico0.lunaticdeckx.sample")]
+	[TestCase(PluginId)]
+	public async Task An_unsigned_package_outside_the_first_party_prefix_still_installs_with_consent(string pluginId)
+	{
+		var result = await _installer.Install(PluginArtifactSource.FromPath(await UnsignedArtifact(pluginId: pluginId)),
+			new PluginInstallRequest { AllowUnsigned = true });
+
+		var record = await _trustRecords.GetVersion(pluginId, "1.0.0");
+		Assert.Multiple(() =>
+		{
+			Assert.That(result.Success, Is.True, result.ErrorMessage);
+			Assert.That(record?.AdmittedVerdict, Is.EqualTo(PluginTrustRecordVerdicts.Unsigned));
+		});
+	}
+
 	private void LoadRegistry(params string[] revokedKeyIds)
 	{
 		_revocations.Set(revokedKeyIds);
