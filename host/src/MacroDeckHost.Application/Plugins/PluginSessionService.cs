@@ -75,25 +75,33 @@ public class PluginSessionService : IPluginSessionService
 	private readonly IPluginSessionTokenIssuer _tokenIssuer;
 	private readonly TimeProvider _timeProvider;
 	private readonly IPluginCompatibilityService _compatibility;
+	private readonly IPluginIntegrationNegotiator _integrationNegotiator;
+	private readonly IReadOnlyList<string> _grantedHostApiFeatures;
 
+	/// <param name="grantedHostApiFeatures">The host API features this host grants; defaults to
+	/// <see cref="HostApiFeatures.All" />. Exists so a test can grant a feature the host does not grant yet.</param>
 	public PluginSessionService(
 		IPluginSessionRegistry registry,
 		IPluginSessionTokenIssuer tokenIssuer,
 		TimeProvider timeProvider,
-		IPluginCompatibilityService compatibility)
+		IPluginCompatibilityService compatibility,
+		IPluginIntegrationNegotiator integrationNegotiator,
+		IReadOnlyList<string>? grantedHostApiFeatures = null)
 	{
 		_registry = registry;
 		_tokenIssuer = tokenIssuer;
 		_timeProvider = timeProvider;
 		_compatibility = compatibility;
+		_integrationNegotiator = integrationNegotiator;
+		_grantedHostApiFeatures = grantedHostApiFeatures ?? HostApiFeatures.All;
 	}
 
-	// Only names this host defines are kept, so an untrusted list cannot grow the session record.
-	private static IReadOnlyList<string> KnownFeatures(IReadOnlyList<string>? requested)
+	// Only names this host grants are kept, so an untrusted list cannot grow the session record.
+	private IReadOnlyList<string> KnownFeatures(IReadOnlyList<string>? requested)
 	{
 		return requested is null
 			? []
-			: [.. HostApiFeatures.All.Where(feature => requested.Contains(feature, StringComparer.Ordinal))];
+			: [.. _grantedHostApiFeatures.Where(feature => requested.Contains(feature, StringComparer.Ordinal))];
 	}
 
 	public async Task<PluginSessionCreationResult> Create(
@@ -165,6 +173,9 @@ public class PluginSessionService : IPluginSessionService
 			.Select(group => CapabilityVersionNegotiator.Negotiate(group.Key, Intersect(group)))
 			.ToList();
 
+		var hostApiFeatures = KnownFeatures(request.HostApiFeatures);
+		var integrations = await _integrationNegotiator.Negotiate(identity, request.Integrations, hostApiFeatures);
+
 		var sessionId = Guid.CreateVersion7().ToString("D");
 		var sessionToken = _tokenIssuer.Issue(identity.PluginId, sessionId);
 		var now = _timeProvider.GetUtcNow();
@@ -179,7 +190,8 @@ public class PluginSessionService : IPluginSessionService
 			NegotiatedVersion = versionOutcome.NegotiatedVersion!.Value,
 			DeclaredName = request.DeclaredName,
 			DeclaredVersion = request.DeclaredVersion,
-			HostApiFeatures = KnownFeatures(request.HostApiFeatures),
+			HostApiFeatures = hostApiFeatures,
+			AcceptedIntegrations = integrations?.Accepted,
 			Capabilities = capabilityResults.ToDictionary(c => c.Kind, StringComparer.Ordinal),
 			DeclaredCapabilities = request.Capabilities,
 			State = PluginSessionState.Awaiting,
@@ -205,7 +217,8 @@ public class PluginSessionService : IPluginSessionService
 			Capabilities = capabilityResults,
 			Limits = ProtocolDescriptorFactory.CreateLimitsDescriptor(),
 			Timeouts = ProtocolDescriptorFactory.CreateTimeoutsDescriptor(),
-			Compatibility = compatibility
+			Compatibility = compatibility,
+			Integrations = integrations?.Results
 		};
 
 		return PluginSessionCreationResult.Success(response);

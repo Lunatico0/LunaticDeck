@@ -678,6 +678,8 @@ public class Startup
 		services.AddScoped<IMcpTokenService, McpTokenService>();
 		services.AddMacroDeckMcp();
 		services.AddScoped<IPluginRegistrationService, PluginRegistrationService>();
+		// Scoped like the session service it serves: it reads the scoped trust record repository.
+		services.AddScoped<IPluginIntegrationNegotiator, PluginIntegrationNegotiator>();
 		services.AddScoped<IPluginSessionService, PluginSessionService>();
 		services.AddScoped<IPluginIdentityReconciler, PluginIdentityReconciler>();
 		services.AddSingleton(PluginPairingOptions.Default);

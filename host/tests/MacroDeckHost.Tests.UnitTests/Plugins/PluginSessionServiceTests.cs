@@ -1,12 +1,18 @@
+using System.Text.Json;
 using MacroDeck.Plugin.Protocol.Callbacks;
 using MacroDeck.Plugin.Protocol.Compatibility;
 using MacroDeck.Plugin.Protocol.Errors;
 using MacroDeck.Plugin.Protocol.Handshake;
 using MacroDeck.Plugin.Protocol.Limits;
+using MacroDeck.Plugin.Protocol.Serialization;
 using MacroDeck.Plugin.Protocol.Versioning;
+using MacroDeckHost.Application.Integrations;
 using MacroDeckHost.Application.Plugins;
 using MacroDeckHost.Application.Plugins.Compatibility;
 using MacroDeckHost.Tests.UnitTests.Auth;
+using MacroDeckHost.Tests.UnitTests.Integrations;
+using MacroDeckHost.Tests.UnitTests.Plugins.Installation;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace MacroDeckHost.Tests.UnitTests.Plugins;
@@ -29,7 +35,76 @@ public class PluginSessionServiceTests
 		_registry = new PluginSessionRegistry(_time, Serilog.Core.Logger.None);
 		_tokenIssuer = new FakePluginSessionTokenIssuer();
 		_compatibility = new PluginCompatibilityService(NullLogger<PluginCompatibilityService>.Instance);
-		_service = new PluginSessionService(_registry, _tokenIssuer, _time, _compatibility);
+		_service = new PluginSessionService(_registry, _tokenIssuer, _time, _compatibility, Negotiator());
+	}
+
+	private static PluginIntegrationNegotiator Negotiator()
+	{
+		return new PluginIntegrationNegotiator(
+			new IntegrationRegistry(
+				new ServiceCollection().BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
+				new IntegrationLifecycleTests.FakeIntegrationStateStore(),
+				Serilog.Core.Logger.None),
+			new InMemoryPluginTrustRecordRepository(),
+			new FakePluginInstallationCatalog(),
+			new FakePluginManifestReader());
+	}
+
+	private static PluginSessionRequest MultipleIntegrationsRequest()
+	{
+		return Request() with
+		{
+			HostApiFeatures = [HostApiFeatures.MultipleIntegrations],
+			Integrations =
+			[
+				new DeclaredIntegration { Id = "com.example.plugin.audio", DisplayName = "Audio" },
+				new DeclaredIntegration { Id = "com.other.thing" }
+			]
+		};
+	}
+
+	[Test]
+	public async Task Without_the_granted_feature_the_response_and_session_carry_no_integrations()
+	{
+		var result = await _service.Create(Identity(), MultipleIntegrationsRequest());
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(result.Succeeded, Is.True);
+			Assert.That(result.Response!.Integrations, Is.Null);
+			Assert.That(JsonSerializer.Serialize(result.Response, PluginProtocolJson.Options),
+				Does.Not.Contain("\"integrations\""));
+			Assert.That(_registry.GetAcceptedIntegrations("com.example.plugin"), Is.Null);
+			Assert.That(_registry.HasHostApiFeature("com.example.plugin", HostApiFeatures.MultipleIntegrations),
+				Is.False);
+		});
+	}
+
+	[Test]
+	public async Task A_granted_session_answers_each_integration_and_keeps_the_accepted_ones()
+	{
+		var service = new PluginSessionService(_registry,
+			_tokenIssuer,
+			_time,
+			_compatibility,
+			Negotiator(),
+			[.. HostApiFeatures.All, HostApiFeatures.MultipleIntegrations]);
+
+		var result = await service.Create(Identity(), MultipleIntegrationsRequest());
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(result.Response!.Integrations,
+				Is.EqualTo(new[]
+				{
+					IntegrationNegotiationResult.Accept("com.example.plugin.audio"),
+					IntegrationNegotiationResult.Reject("com.other.thing", IntegrationNegotiationReasons.IdNotAllowed)
+				}));
+			Assert.That(_registry.GetAcceptedIntegrations("com.example.plugin"),
+				Is.EqualTo(new[] { new DeclaredIntegration { Id = "com.example.plugin.audio", DisplayName = "Audio" } }));
+			Assert.That(_registry.HasHostApiFeature("com.example.plugin", HostApiFeatures.MultipleIntegrations),
+				Is.True);
+		});
 	}
 
 	private static PluginSessionIdentity Identity(string pluginId = "com.example.plugin")

@@ -72,6 +72,11 @@ public sealed class PluginSessionRecord
 
 	public IReadOnlyList<string> HostApiFeatures { get; init; } = [];
 
+	/// <summary>The declared integrations the host accepted at session creation, with the display name the
+	/// plugin gave each. <c>null</c> when nothing was negotiated: the session hosts only its implicit
+	/// integration, whose id is the plugin id.</summary>
+	public IReadOnlyList<DeclaredIntegration>? AcceptedIntegrations { get; init; }
+
 	public required IReadOnlyDictionary<string, CapabilityNegotiationResult> Capabilities { get; set; }
 
 	public required IReadOnlyList<DeclaredCapability> DeclaredCapabilities { get; set; }
@@ -169,6 +174,13 @@ public interface IPluginSessionRegistry
 	IReadOnlyDictionary<string, CapabilityNegotiationResult>? UpdateDeclaredCapabilities(
 		string pluginId,
 		IReadOnlyList<DeclaredCapability> declaredCapabilities);
+
+	/// <summary>The integrations the host accepted for this plugin's current session, or <c>null</c> when
+	/// it has no session or negotiated none (see <see cref="PluginSessionRecord.AcceptedIntegrations" />).</summary>
+	IReadOnlyList<DeclaredIntegration>? GetAcceptedIntegrations(string pluginId)
+	{
+		return null;
+	}
 
 	event EventHandler<PluginSessionEndedEventArgs>? SessionEnded;
 
@@ -455,6 +467,17 @@ public class PluginSessionRegistry : IPluginSessionRegistry
 			return _sessionIdByPluginId.TryGetValue(pluginId, out var sessionId)
 				&& _bySessionId.TryGetValue(sessionId, out var record)
 				&& record.HostApiFeatures.Contains(feature, StringComparer.Ordinal);
+		}
+	}
+
+	public IReadOnlyList<DeclaredIntegration>? GetAcceptedIntegrations(string pluginId)
+	{
+		lock (_gate)
+		{
+			return _sessionIdByPluginId.TryGetValue(pluginId, out var sessionId)
+				&& _bySessionId.TryGetValue(sessionId, out var record)
+					? record.AcceptedIntegrations
+					: null;
 		}
 	}
 

@@ -20,7 +20,10 @@ public class MultipleIntegrationsWireTests
 	private const string SampleSessionId = "0f8fad5b-d9cb-7f5b-9165-70867728950e";
 
 	private static readonly string[] _frozenReasons =
-		["accepted", "id_not_allowed", "conflicts_with_built_in", "duplicate"];
+	[
+		"accepted", "id_not_allowed", "conflicts_with_built_in", "duplicate", "not_trusted", "development_plugin",
+		"not_in_manifest"
+	];
 
 	[Test]
 	public void Golden_capability_invoke_payload_without_new_fields_is_unchanged()
@@ -261,6 +264,24 @@ public class MultipleIntegrationsWireTests
 			Assert.That(IntegrationNegotiationReasons.IsKnown("duplicate"), Is.True);
 			Assert.That(IntegrationNegotiationReasons.IsKnown("Duplicate"), Is.False);
 			Assert.That(IntegrationNegotiationReasons.IsKnown(null), Is.False);
+		});
+	}
+
+	/// <summary>The reasons the host gives for a reserved legacy id or a manifest mismatch are additive: each
+	/// is a known, rejection-only literal, so an older plugin that reads only <c>accepted</c> still works.</summary>
+	[TestCase("not_trusted")]
+	[TestCase("development_plugin")]
+	[TestCase("not_in_manifest")]
+	public void An_additive_rejection_reason_is_known_and_rejects(string reason)
+	{
+		var result = IntegrationNegotiationResult.Reject("app.macro-deck.obs", reason);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(IntegrationNegotiationReasons.IsKnown(reason), Is.True);
+			Assert.That(result.Accepted, Is.False);
+			Assert.That(Serialize(result),
+				Is.EqualTo($$"""{"id":"app.macro-deck.obs","accepted":false,"reason":"{{reason}}"}"""));
 		});
 	}
 
