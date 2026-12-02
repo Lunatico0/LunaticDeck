@@ -1,6 +1,10 @@
 using System.Text.Json;
 using MacroDeck.Plugin.Protocol.Callbacks;
 using MacroDeck.Plugin.Protocol.Callbacks.Ui;
+using MacroDeck.Plugin.Protocol.Capabilities.Variables;
+using MacroDeck.Plugin.Protocol.Handshake;
+using MacroDeck.Plugin.Protocol.Versioning;
+using MacroDeckHost.Application.Plugins.Capabilities.Adapters.Variables;
 using MacroDeck.Plugin.Protocol.Capabilities.DeviceProvider;
 using MacroDeck.Plugin.Protocol.Envelope;
 using MacroDeck.Plugin.Protocol.Errors;
@@ -85,7 +89,9 @@ public class PluginCallbackRouterTests
 		VariableHistoryReadThrottle? variableHistoryReadThrottle = null,
 		FakeUserVariableApi? userVariableApi = null,
 		IDeviceSurfaceService? deviceSurfaces = null,
-		KeyImageFetchThrottle? keyImageFetchThrottle = null)
+		KeyImageFetchThrottle? keyImageFetchThrottle = null,
+		RemoteVariableSubscriptions? variableSubscriptions = null,
+		VariableUpdateChannel? dynamicVariableChannel = null)
 	{
 		var services = new ServiceCollection();
 		services.AddSingleton<IVariableService>(variableService);
@@ -129,7 +135,9 @@ public class PluginCallbackRouterTests
 			notificationManager: notificationManager,
 			variableHistory: variableHistory,
 			variableHistoryReadThrottle: variableHistoryReadThrottle,
-			keyImageFetchThrottle: keyImageFetchThrottle);
+			keyImageFetchThrottle: keyImageFetchThrottle,
+			variableSubscriptions: variableSubscriptions,
+			dynamicVariableChannel: dynamicVariableChannel);
 	}
 
 	[SetUp]
@@ -158,6 +166,153 @@ public class PluginCallbackRouterTests
 			deviceRegistry,
 			screenSavers,
 			widgetTypes);
+	}
+
+	// ---- integration ids on host calls ----------------------------------------------------------
+
+	private const string AppPluginId = "com.example.app";
+	private const string AudioIntegrationId = "com.example.app.audio";
+
+	private static async Task<PluginSessionRegistry> AppSession(
+		IReadOnlyList<string> features,
+		params string[] acceptedIntegrations)
+	{
+		var sessions = new PluginSessionRegistry(TimeProvider.System, Serilog.Core.Logger.None);
+		await sessions.Create(new PluginSessionRecord
+		{
+			SessionId = "session-1",
+			PluginId = AppPluginId,
+			DisplayName = "App",
+			Origin = PluginSessionOrigin.Managed,
+			NegotiatedVersion = 1,
+			HostApiFeatures = features,
+			AcceptedIntegrations = acceptedIntegrations.Select(id => new DeclaredIntegration { Id = id }).ToList(),
+			Capabilities = new Dictionary<string, CapabilityNegotiationResult>(StringComparer.Ordinal),
+			DeclaredCapabilities = [],
+			State = PluginSessionState.Awaiting,
+			CreatedAt = TimeProvider.System.GetUtcNow()
+		});
+		return sessions;
+	}
+
+	private PluginCallbackRouter PushRouter(
+		PluginSessionRegistry sessions,
+		RemoteVariableSubscriptions subscriptions,
+		VariableUpdateChannel channel)
+	{
+		return Router(_variableService,
+			_actionInteractions,
+			_invoker,
+			new HostCallbackThrottle(_time, 100, 0),
+			sessionRegistry: sessions,
+			variableSubscriptions: subscriptions,
+			dynamicVariableChannel: channel);
+	}
+
+	private static HostInvokePayload PushVolume(string? integrationId)
+	{
+		return new HostInvokePayload
+		{
+			Api = HostApis.VariableValues,
+			Operation = HostOperations.VariableValues.Value,
+			IntegrationId = integrationId,
+			Arguments = Arg(new VariableValuesValueArguments
+			{
+				Values =
+				[
+					new VariableIdValueDto
+					{
+						Id = "volume",
+						Reading = new VariableReadingDto { Value = new VariableValueDto { Kind = "number", Number = 40 } }
+					}
+				]
+			})
+		};
+	}
+
+	[TestCase("com.other.app", TestName = "An integration id of another plugin is refused")]
+	[TestCase("com.example.app.video", TestName = "An integration id the session did not accept is refused")]
+	public async Task A_host_call_naming_an_integration_the_session_does_not_hold_is_refused(string integrationId)
+	{
+		var sessions = await AppSession([HostApiFeatures.MultipleIntegrations], AudioIntegrationId);
+		var subscriptions = new RemoteVariableSubscriptions(Serilog.Core.Logger.None);
+		subscriptions.Replace(integrationId, ["volume"]);
+		subscriptions.Replace(AppPluginId, ["volume"]);
+		using var channel = new VariableUpdateChannel();
+		var router = PushRouter(sessions, subscriptions, channel);
+
+		var result = await router.RouteAsync(AppPluginId, "session-1", "c1", PushVolume(integrationId),
+			CancellationToken.None);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(result.Error?.Code, Is.EqualTo(ProtocolErrorCodes.InvalidPayload));
+			Assert.That(channel.DrainAvailable(), Is.Empty);
+		});
+	}
+
+	[Test]
+	public async Task An_accepted_integration_id_is_refused_when_the_session_lacks_the_multiple_integrations_feature()
+	{
+		var sessions = await AppSession([], AudioIntegrationId);
+		var subscriptions = new RemoteVariableSubscriptions(Serilog.Core.Logger.None);
+		subscriptions.Replace(AudioIntegrationId, ["volume"]);
+		subscriptions.Replace(AppPluginId, ["volume"]);
+		using var channel = new VariableUpdateChannel();
+		var router = PushRouter(sessions, subscriptions, channel);
+
+		var result = await router.RouteAsync(AppPluginId, "session-1", "c1", PushVolume(AudioIntegrationId),
+			CancellationToken.None);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(result.Error?.Code, Is.EqualTo(ProtocolErrorCodes.InvalidPayload));
+			Assert.That(channel.DrainAvailable(), Is.Empty);
+		});
+	}
+
+	[Test]
+	public async Task A_value_pushed_for_an_accepted_integration_reaches_that_integration()
+	{
+		var sessions = await AppSession([HostApiFeatures.MultipleIntegrations], AudioIntegrationId);
+		var subscriptions = new RemoteVariableSubscriptions(Serilog.Core.Logger.None);
+		subscriptions.Replace(AudioIntegrationId, ["volume"]);
+		using var channel = new VariableUpdateChannel();
+		var router = PushRouter(sessions, subscriptions, channel);
+
+		var result = await router.RouteAsync(AppPluginId, "session-1", "c1", PushVolume(AudioIntegrationId),
+			CancellationToken.None);
+
+		var written = channel.DrainAvailable();
+		Assert.Multiple(() =>
+		{
+			Assert.That(result.Error, Is.Null);
+			Assert.That(written.Select(update => (update.IntegrationId, update.LocalResourceId)),
+				Is.EqualTo(new[] { (AudioIntegrationId, "volume") }));
+		});
+	}
+
+	[TestCase(null)]
+	[TestCase("")]
+	[TestCase(AppPluginId)]
+	public async Task A_host_call_without_another_integration_id_runs_as_the_plugin_as_before(string? integrationId)
+	{
+		var sessions = await AppSession([]);
+		var subscriptions = new RemoteVariableSubscriptions(Serilog.Core.Logger.None);
+		subscriptions.Replace(AppPluginId, ["volume"]);
+		using var channel = new VariableUpdateChannel();
+		var router = PushRouter(sessions, subscriptions, channel);
+
+		var result = await router.RouteAsync(AppPluginId, "session-1", "c1", PushVolume(integrationId),
+			CancellationToken.None);
+
+		var written = channel.DrainAvailable();
+		Assert.Multiple(() =>
+		{
+			Assert.That(result.Error, Is.Null);
+			Assert.That(written.Select(update => (update.IntegrationId, update.LocalResourceId)),
+				Is.EqualTo(new[] { (AppPluginId, "volume") }));
+		});
 	}
 
 	// ---- ui resources ---------------------------------------------------------------------------

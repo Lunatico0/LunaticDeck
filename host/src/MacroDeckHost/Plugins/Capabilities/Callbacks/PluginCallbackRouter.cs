@@ -275,16 +275,22 @@ public sealed class PluginCallbackRouter : IPluginCallbackRouter
 			return refused;
 		}
 
+		if (!TryResolveIntegration(pluginId, payload, out var integrationId))
+		{
+			return HostCallbackResult.Fail(ProtocolErrorCodes.InvalidPayload,
+				"That integration is not one this plugin's session was accepted for.");
+		}
+
 		try
 		{
 			return payload.Api switch
 			{
-				HostApis.Variables => await RouteVariablesAsync(pluginId, payload, cancellationToken),
+				HostApis.Variables => await RouteVariablesAsync(pluginId, integrationId, payload, cancellationToken),
 				HostApis.UserVariables => await RouteUserVariablesAsync(pluginId, payload, cancellationToken),
-				HostApis.Config => await RouteConfigAsync(pluginId, payload, cancellationToken),
+				HostApis.Config => await RouteConfigAsync(integrationId, payload, cancellationToken),
 				HostApis.Deck => await RouteDeckAsync(payload, cancellationToken),
 				HostApis.Scripts => await RouteScriptsAsync(payload, cancellationToken),
-				HostApis.Widgets => await RouteWidgetsAsync(pluginId, payload, cancellationToken),
+				HostApis.Widgets => await RouteWidgetsAsync(pluginId, integrationId, payload, cancellationToken),
 				HostApis.Notifications => await RouteNotificationsAsync(pluginId, payload, cancellationToken),
 				HostApis.ActionInteractions => RouteActionInteractions(pluginId, correlationId, payload),
 				HostApis.Ui when payload.Operation == HostOperations.Ui.RegisterMusicPlayerArtwork
@@ -296,7 +302,7 @@ public sealed class PluginCallbackRouter : IPluginCallbackRouter
 					=> await RouteUiOriginAsync(pluginId, payload, cancellationToken),
 				HostApis.Ui => RouteUi(pluginId, sessionId, payload),
 				HostApis.Devices => await RouteDevicesAsync(pluginId, payload, cancellationToken),
-				HostApis.VariableValues => RouteVariableValues(pluginId, payload),
+				HostApis.VariableValues => RouteVariableValues(integrationId, payload),
 				HostApis.Layouts => await RouteLayoutsAsync(pluginId, payload, cancellationToken),
 				HostApis.FolderViews => await RouteFolderViewsAsync(pluginId, payload, cancellationToken),
 				HostApis.WidgetTypes => await RouteWidgetTypesAsync(pluginId, payload, cancellationToken),
@@ -462,13 +468,41 @@ public sealed class PluginCallbackRouter : IPluginCallbackRouter
 			true);
 	}
 
+	/// <summary>
+	/// Resolves which of the plugin's integrations a call runs as. No <c>integrationId</c>, or the plugin
+	/// id itself, is the implicit integration exactly as before the field existed. Any other id is taken
+	/// only when the plugin's current session holds <see cref="HostApiFeatures.MultipleIntegrations" />
+	/// and the host accepted that id at session creation: the payload is untrusted, so it never names an
+	/// integration the session does not own.
+	/// </summary>
+	private bool TryResolveIntegration(string pluginId, HostInvokePayload payload, out string integrationId)
+	{
+		integrationId = pluginId;
+		var named = payload.IntegrationId;
+		if (string.IsNullOrEmpty(named) || string.Equals(named, pluginId, StringComparison.Ordinal))
+		{
+			return true;
+		}
+
+		if (!_sessionRegistry.HasHostApiFeature(pluginId, HostApiFeatures.MultipleIntegrations)
+			|| _sessionRegistry.GetAcceptedIntegrations(pluginId) is not { } accepted
+			|| !accepted.Any(integration => string.Equals(integration.Id, named, StringComparison.Ordinal)))
+		{
+			return false;
+		}
+
+		integrationId = named;
+		return true;
+	}
+
 	private async Task<HostCallbackResult> RouteVariablesAsync(
 		string pluginId,
+		string integrationId,
 		HostInvokePayload payload,
 		CancellationToken cancellationToken)
 	{
 		await using var scope = _scopeFactory.CreateAsyncScope();
-		var variableApi = new IntegrationVariableApi(pluginId,
+		var variableApi = new IntegrationVariableApi(integrationId,
 			scope.ServiceProvider.GetRequiredService<IVariableService>(),
 			mcpWriteGuard: scope.ServiceProvider.GetService<IMcpVariableWriteGuard>());
 
@@ -535,11 +569,12 @@ public sealed class PluginCallbackRouter : IPluginCallbackRouter
 			}
 
 			case HostOperations.Variables.Refresh:
-				return RouteVariableRefresh(pluginId, payload);
+				return RouteVariableRefresh(integrationId, payload);
 
 			case HostOperations.Variables.Bind:
-				return await RouteVariableBindAsync(pluginId, payload, cancellationToken);
+				return await RouteVariableBindAsync(integrationId, payload, cancellationToken);
 
+			// History windows stay keyed by plugin: their store owns and cleans them up per plugin session.
 			case HostOperations.Variables.HistoryOpen:
 			case HostOperations.Variables.HistoryRead:
 			case HostOperations.Variables.HistoryClose:
@@ -550,7 +585,7 @@ public sealed class PluginCallbackRouter : IPluginCallbackRouter
 		}
 	}
 
-	private HostCallbackResult RouteVariableRefresh(string pluginId, HostInvokePayload payload)
+	private HostCallbackResult RouteVariableRefresh(string integrationId, HostInvokePayload payload)
 	{
 		var definitionIds = Deserialize<VariablesRefreshArguments>(payload.Arguments)?.DefinitionIds;
 		if (definitionIds is { Count: > ProtocolLimits.MaxVariableRefreshDefinitionIds })
@@ -562,20 +597,20 @@ public sealed class PluginCallbackRouter : IPluginCallbackRouter
 		var named = definitionIds?.Where(id => !string.IsNullOrEmpty(id)).ToList() ?? [];
 		if (named.Count == 0)
 		{
-			_variableRefresh?.RequestEagerRefresh(pluginId);
+			_variableRefresh?.RequestEagerRefresh(integrationId);
 			return HostCallbackResult.Ok();
 		}
 
 		foreach (var definitionId in named)
 		{
-			_variableRefresh?.RequestDefinitionRefresh(pluginId, definitionId);
+			_variableRefresh?.RequestDefinitionRefresh(integrationId, definitionId);
 		}
 
 		return HostCallbackResult.Ok();
 	}
 
 	private async Task<HostCallbackResult> RouteVariableBindAsync(
-		string pluginId,
+		string integrationId,
 		HostInvokePayload payload,
 		CancellationToken cancellationToken)
 	{
@@ -610,7 +645,7 @@ public sealed class PluginCallbackRouter : IPluginCallbackRouter
 		var appender = new VariableBindingAppender(scope.ServiceProvider.GetRequiredService<IVariableBindingStore>());
 		try
 		{
-			var outcomes = await appender.AppendAsync(pluginId, requests, cancellationToken);
+			var outcomes = await appender.AppendAsync(integrationId, requests, cancellationToken);
 			return HostCallbackResult.Ok(new VariablesBindResult
 			{
 				Outcomes = outcomes
@@ -765,11 +800,11 @@ public sealed class PluginCallbackRouter : IPluginCallbackRouter
 	}
 
 	private async Task<HostCallbackResult> RouteConfigAsync(
-		string pluginId,
+		string integrationId,
 		HostInvokePayload payload,
 		CancellationToken cancellationToken)
 	{
-		var config = new IntegrationConfig(pluginId, _scopeFactory);
+		var config = new IntegrationConfig(integrationId, _scopeFactory);
 
 		switch (payload.Operation)
 		{
@@ -919,6 +954,7 @@ public sealed class PluginCallbackRouter : IPluginCallbackRouter
 
 	private async Task<HostCallbackResult> RouteWidgetsAsync(
 		string pluginId,
+		string integrationId,
 		HostInvokePayload payload,
 		CancellationToken cancellationToken)
 	{
@@ -930,9 +966,9 @@ public sealed class PluginCallbackRouter : IPluginCallbackRouter
 				return MissingArguments();
 			}
 
-			// pluginId comes from the connection, never from the payload - a plugin can only ever
-			// invalidate its own actions.
-			_widgetIconInvalidator.Invalidate(pluginId, invalidateArguments.ActionId);
+			// integrationId is the connection's plugin id or one of its accepted integrations, never an
+			// unchecked payload value - a plugin can only ever invalidate its own actions.
+			_widgetIconInvalidator.Invalidate(integrationId, invalidateArguments.ActionId);
 			return HostCallbackResult.Ok();
 		}
 
@@ -2201,13 +2237,13 @@ public sealed class PluginCallbackRouter : IPluginCallbackRouter
 
 	/// <summary>
 	/// Handles the <c>variable-values</c> host-api callbacks a push-capable provider makes through
-	/// <c>IVariableSink</c>. <c>value</c> drops any id not currently subscribed <em>for this plugin</em>
-	/// per <see cref="RemoteVariableSubscriptions" /> before it ever reaches the update channel - an
-	/// untrusted process must never be able to write a value into another plugin's variable, or into a
-	/// resource nobody is watching. A dropped id is a race between the two ends resubscribing, not a
-	/// fault, so this always answers <c>Ok</c>.
+	/// <c>IVariableSink</c>. <c>value</c> drops any id not currently subscribed <em>for this
+	/// integration</em> per <see cref="RemoteVariableSubscriptions" /> before it ever reaches the update
+	/// channel - an untrusted process must never be able to write a value into another integration's
+	/// variable, or into a resource nobody is watching. A dropped id is a race between the two ends
+	/// resubscribing, not a fault, so this always answers <c>Ok</c>.
 	/// </summary>
-	private HostCallbackResult RouteVariableValues(string pluginId, HostInvokePayload payload)
+	private HostCallbackResult RouteVariableValues(string integrationId, HostInvokePayload payload)
 	{
 		switch (payload.Operation)
 		{
@@ -2230,12 +2266,12 @@ public sealed class PluginCallbackRouter : IPluginCallbackRouter
 				{
 					foreach (var value in arguments.Values)
 					{
-						if (_variableSubscriptions?.IsSubscribed(pluginId, value.Id) != true)
+						if (_variableSubscriptions?.IsSubscribed(integrationId, value.Id) != true)
 						{
 							continue;
 						}
 
-						_dynamicVariableChannel.Write(pluginId,
+						_dynamicVariableChannel.Write(integrationId,
 							value.Id,
 							VariableValueMapper.ToDomain(value.Reading.Value));
 					}
@@ -2245,7 +2281,7 @@ public sealed class PluginCallbackRouter : IPluginCallbackRouter
 			}
 
 			case HostOperations.VariableValues.Invalidate:
-				_dynamicVariableInvalidation?.RaiseInvalidated(pluginId);
+				_dynamicVariableInvalidation?.RaiseInvalidated(integrationId);
 				return HostCallbackResult.Ok();
 
 			default:
