@@ -35,6 +35,7 @@ using MacroDeck.Sdk.FolderViews;
 using MacroDeck.Sdk.Identity;
 using MacroDeck.Sdk.Layouts;
 using MacroDeck.Sdk.Widgets;
+using MacroDeckHost.Application.Plugins.Capabilities.Adapters;
 using MacroDeckHost.Application.Plugins.Capabilities.Adapters.Actions;
 using Mediator;
 using Microsoft.Extensions.DependencyInjection;
@@ -129,7 +130,8 @@ public class RemotePluginIntegrationRegistrarTests
 		IReadOnlyList<DeclaredCapability> declared,
 		IReadOnlyDictionary<string, CapabilityNegotiationResult> negotiated,
 		string? declaredVersion = null,
-		string displayName = "Example Plugin")
+		string displayName = "Example Plugin",
+		IReadOnlyList<DeclaredIntegration>? acceptedIntegrations = null)
 	{
 		var record = new PluginSessionRecord
 		{
@@ -141,6 +143,7 @@ public class RemotePluginIntegrationRegistrarTests
 			DeclaredVersion = declaredVersion,
 			Capabilities = negotiated,
 			DeclaredCapabilities = declared,
+			AcceptedIntegrations = acceptedIntegrations,
 			State = PluginSessionState.Awaiting,
 			CreatedAt = _time.GetUtcNow()
 		};
@@ -171,6 +174,11 @@ public class RemotePluginIntegrationRegistrarTests
 	private static DeclaredCapability Action(string localId)
 	{
 		return new DeclaredCapability { Kind = CapabilityKinds.Actions, LocalId = localId, VersionRange = Version() };
+	}
+
+	private static DeclaredCapability ActionIn(string localId, string integrationId)
+	{
+		return Action(localId) with { IntegrationId = integrationId };
 	}
 
 	private static DeclaredCapability Provider(string kind, string localId = "provider")
@@ -1227,6 +1235,200 @@ public class RemotePluginIntegrationRegistrarTests
 		});
 	}
 
+	private const string AudioIntegrationId = "com.example.plugin.audio";
+	private const string VideoIntegrationId = "com.example.plugin.video";
+
+	private async Task<bool> RegisterThreeIntegrationPluginAsync(string pluginId)
+	{
+		_invoker.ActionsDescribeResult = new ActionCatalogPayload { Actions = [] };
+		await ConnectSessionAsync(pluginId,
+			[Action("play"), ActionIn("mute", AudioIntegrationId), ActionIn("record", VideoIntegrationId)],
+			Accepted(CapabilityKinds.Actions),
+			acceptedIntegrations:
+			[
+				new DeclaredIntegration { Id = pluginId },
+				new DeclaredIntegration { Id = AudioIntegrationId, DisplayName = "Audio" },
+				new DeclaredIntegration { Id = VideoIntegrationId }
+			]);
+		return await _registrar.RegisterAsync(pluginId);
+	}
+
+	[Test]
+	public async Task A_plugin_with_accepted_integrations_registers_one_adapter_per_integration_with_its_name()
+	{
+		var pluginId = "com.example.plugin";
+
+		var registered = await RegisterThreeIntegrationPluginAsync(pluginId);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(registered, Is.True);
+			Assert.That(_integrationRegistry.Registered.Select(i => i.Id),
+				Is.EquivalentTo(new[] { pluginId, AudioIntegrationId, VideoIntegrationId }));
+			Assert.That(TestLocalization.Resolve(_integrationRegistry.Registered.Single(i => i.Id == pluginId).Name),
+				Is.EqualTo("Example Plugin"));
+			Assert.That(
+				TestLocalization.Resolve(_integrationRegistry.Registered.Single(i => i.Id == AudioIntegrationId).Name),
+				Is.EqualTo("Audio"));
+			Assert.That(
+				TestLocalization.Resolve(_integrationRegistry.Registered.Single(i => i.Id == VideoIntegrationId).Name),
+				Is.EqualTo(VideoIntegrationId));
+			Assert.That(_integrationRegistry.Registered.OfType<RemotePluginIntegration>().Select(i => i.OwnerPluginId),
+				Is.All.EqualTo(pluginId));
+			Assert.That(_invoker.Requests
+					.Where(request => request.Kind == CapabilityKinds.Actions)
+					.Select(request => request.IntegrationId),
+				Is.EquivalentTo(new string?[] { null, AudioIntegrationId, VideoIntegrationId }));
+		});
+	}
+
+	[Test]
+	public async Task A_capability_naming_an_integration_that_was_not_accepted_is_dropped_and_the_plugin_stays_registered()
+	{
+		var pluginId = "com.example.plugin";
+		_invoker.ActionsDescribeResult = new ActionCatalogPayload { Actions = [] };
+
+		// The same local id in an integration that was not accepted: kept, it would collide with the implicit one.
+		await ConnectSessionAsync(pluginId,
+			[Action("play"), ActionIn("play", "com.example.plugin.rogue")],
+			Accepted(CapabilityKinds.Actions),
+			acceptedIntegrations: [new DeclaredIntegration { Id = pluginId }]);
+
+		var registered = await _registrar.RegisterAsync(pluginId);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(registered, Is.True);
+			Assert.That(_integrationRegistry.Registered.Select(i => i.Id), Is.EqualTo(new[] { pluginId }));
+			Assert.That(_notifications.Raised, Is.Empty);
+			Assert.That(_invoker.Requests.Select(request => request.IntegrationId), Is.All.Null);
+		});
+	}
+
+	[Test]
+	public async Task One_integration_the_registry_refuses_does_not_take_down_the_others()
+	{
+		var pluginId = "com.example.plugin";
+		_integrationRegistry.Refused.Add(AudioIntegrationId);
+
+		var registered = await RegisterThreeIntegrationPluginAsync(pluginId);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(registered, Is.True);
+			Assert.That(_integrationRegistry.Registered.Select(i => i.Id),
+				Is.EquivalentTo(new[] { pluginId, VideoIntegrationId }));
+			Assert.That(_notifications.Raised, Is.Empty);
+			Assert.That(_sessionRegistry.GetCapabilities(pluginId), Is.Not.Null);
+		});
+	}
+
+	[Test]
+	public async Task Unregistering_a_plugin_removes_every_integration_it_owns()
+	{
+		var pluginId = "com.example.plugin";
+		await RegisterThreeIntegrationPluginAsync(pluginId);
+		var before = _integrationRegistry.Registered.Count;
+
+		await _registrar.UnregisterAsync(pluginId);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(before, Is.EqualTo(3));
+			Assert.That(_integrationRegistry.Registered, Is.Empty);
+		});
+	}
+
+	[Test]
+	public async Task A_pruned_session_of_an_uninstalled_plugin_removes_and_announces_every_integration()
+	{
+		var pluginId = "com.example.plugin";
+		await RegisterThreeIntegrationPluginAsync(pluginId);
+		var sessionId = _sessionRegistry.Snapshot().Single(session => session.PluginId == pluginId).SessionId;
+		var before = _integrationRegistry.Registered.Count;
+
+		_sessionRegistry.Detach(sessionId, _time.GetUtcNow());
+		_time.Advance(ProtocolTimeouts.SessionResumeWindow + TimeSpan.FromSeconds(1));
+		_sessionRegistry.Snapshot();
+		_sessionRegistry.TryResume(pluginId, sessionId, _time.GetUtcNow(), out _);
+		await Task.Delay(50);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(before, Is.EqualTo(3));
+			Assert.That(_integrationRegistry.Registered, Is.Empty);
+			Assert.That(CatalogChanges(), Is.SupersetOf(new[] { pluginId, AudioIntegrationId, VideoIntegrationId }));
+		});
+	}
+
+	[Test]
+	public async Task The_vanished_installation_sweep_keeps_the_integrations_of_an_installed_plugin()
+	{
+		var pluginId = "com.example.plugin";
+		_installationCatalog.Plugins.Add(Installed(pluginId));
+		await _registrar.RegisterInstalledDetachedAsync(pluginId);
+		var audio = RemotePluginIntegrationFactory.Create(pluginId,
+			LocalizedText.FromLiteral("Audio"),
+			"1.0.0",
+			RemotePluginCapabilitySnapshot.Empty(pluginId) with { IntegrationId = AudioIntegrationId },
+			_invoker,
+			new AlwaysDisconnected(),
+			_assetCache,
+			false,
+			false,
+			false,
+			AudioIntegrationId);
+		await _integrationRegistry.RegisterAsync(audio,
+			IntegrationOrigin.Plugin,
+			IntegrationMetadata.Default with { OwnerPluginId = pluginId });
+
+		await _registrar.UnregisterVanishedInstallationsAsync();
+
+		Assert.That(_integrationRegistry.Registered.Select(i => i.Id),
+			Is.EquivalentTo(new[] { pluginId, AudioIntegrationId }));
+	}
+
+	[Test]
+	public async Task A_state_update_refreshes_the_kind_in_every_integration_of_the_plugin()
+	{
+		var pluginId = "com.example.plugin";
+		await RegisterThreeIntegrationPluginAsync(pluginId);
+		var audioBefore = _integrationRegistry.Registered.SingleOrDefault(i => i.Id == AudioIntegrationId);
+		_invoker.Requests.Clear();
+
+		await _registrar.ApplyStateUpdateAsync(pluginId, CapabilityKinds.Actions);
+
+		var audioAfter = _integrationRegistry.Registered.SingleOrDefault(i => i.Id == AudioIntegrationId);
+		Assert.Multiple(() =>
+		{
+			Assert.That(_invoker.Requests
+					.Where(request => request.Kind == CapabilityKinds.Actions)
+					.Select(request => request.IntegrationId),
+				Is.EquivalentTo(new string?[] { null, AudioIntegrationId, VideoIntegrationId }));
+			Assert.That(audioAfter, Is.Not.Null.And.Not.SameAs(audioBefore));
+			Assert.That(audioAfter is null ? null : TestLocalization.Resolve(audioAfter.Name), Is.EqualTo("Audio"));
+		});
+	}
+
+	[Test]
+	public async Task Without_negotiated_integrations_a_plugin_registers_only_its_implicit_integration()
+	{
+		var pluginId = "com.example.plugin";
+		_invoker.ActionsDescribeResult = new ActionCatalogPayload { Actions = [] };
+		await ConnectSessionAsync(pluginId,
+			[Action("play"), ActionIn("mute", AudioIntegrationId)],
+			Accepted(CapabilityKinds.Actions));
+
+		var registered = await _registrar.RegisterAsync(pluginId);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(registered, Is.True);
+			Assert.That(_integrationRegistry.Registered.Select(i => i.Id), Is.EqualTo(new[] { pluginId }));
+			Assert.That(_invoker.Requests.Select(request => request.IntegrationId), Is.All.Null);
+		});
+	}
+
 	private RemotePluginIntegrationRegistrar VideoRegistrar(VideoStreamWorld world)
 	{
 		return new RemotePluginIntegrationRegistrar(world.PluginSessions,
@@ -1358,11 +1560,15 @@ public class RemotePluginIntegrationRegistrarTests
 
 		public HashSet<string> AbsentPluginIds { get; } = new(StringComparer.Ordinal);
 
+		public List<CapabilityInvokeRequest> Requests { get; } = [];
+
 		public Task<JsonElement?> InvokeAsync(
 			string pluginId,
 			CapabilityInvokeRequest request,
 			CancellationToken cancellationToken)
 		{
+			Requests.Add(request);
+
 			if (AbsentPluginIds.Contains(pluginId))
 			{
 				throw RemoteCapabilityException.CreateRetryable(ProtocolErrorCodes.Timeout, "No attached connection.");
@@ -1462,29 +1668,48 @@ public class RemotePluginIntegrationRegistrarTests
 
 	private sealed class InMemorySnapshotStore : IRemotePluginSnapshotStore
 	{
-		private readonly Dictionary<string, RemotePluginCapabilitySnapshot> _byPluginId = new(StringComparer.Ordinal);
+		private readonly Dictionary<(string PluginId, string IntegrationId), RemotePluginCapabilitySnapshot> _byKey = [];
 
 		public RemotePluginCapabilitySnapshot GetSnapshot(string pluginId)
 		{
-			return _byPluginId.TryGetValue(pluginId, out var snapshot)
-				? snapshot
-				: RemotePluginCapabilitySnapshot.Empty(pluginId);
+			return GetSnapshot(pluginId, pluginId);
 		}
 
 		public bool Has(string pluginId)
 		{
-			return _byPluginId.ContainsKey(pluginId);
+			return Has(pluginId, pluginId);
+		}
+
+		public RemotePluginCapabilitySnapshot GetSnapshot(string pluginId, string integrationId)
+		{
+			if (_byKey.TryGetValue((pluginId, integrationId), out var snapshot))
+			{
+				return snapshot;
+			}
+
+			return integrationId == pluginId
+				? RemotePluginCapabilitySnapshot.Empty(pluginId)
+				: RemotePluginCapabilitySnapshot.Empty(pluginId) with { IntegrationId = integrationId };
+		}
+
+		public bool Has(string pluginId, string integrationId)
+		{
+			return _byKey.ContainsKey((pluginId, integrationId));
 		}
 
 		public Task SaveAsync(RemotePluginCapabilitySnapshot snapshot, CancellationToken cancellationToken = default)
 		{
-			_byPluginId[snapshot.PluginId] = snapshot;
+			_byKey[(snapshot.PluginId, snapshot.IntegrationId ?? snapshot.PluginId)] = snapshot;
 			return Task.CompletedTask;
 		}
 
 		public Task RemoveAsync(string pluginId, CancellationToken cancellationToken = default)
 		{
-			_byPluginId.Remove(pluginId);
+			foreach (var key in _byKey.Keys.Where(key => key.PluginId == pluginId).ToList())
+			{
+				_byKey.Remove(key);
+			}
+
 			return Task.CompletedTask;
 		}
 	}
@@ -1502,6 +1727,8 @@ public class RemotePluginIntegrationRegistrarTests
 		private readonly Dictionary<string, IntegrationOrigin> _origins = new(StringComparer.Ordinal);
 
 		public IReadOnlyList<IIntegration> Registered => [.. _integrations.Values];
+
+		public HashSet<string> Refused { get; } = new(StringComparer.Ordinal);
 
 		public IReadOnlyList<IIntegration> Integrations => Registered;
 
@@ -1539,6 +1766,11 @@ public class RemotePluginIntegrationRegistrarTests
 			IntegrationOrigin origin = IntegrationOrigin.BuiltIn,
 			IntegrationMetadata? metadata = null)
 		{
+			if (Refused.Contains(integration.Id))
+			{
+				return Task.FromResult(IntegrationRegistrationResult.DuplicateOwner);
+			}
+
 			if (!_integrations.TryAdd(integration.Id, integration))
 			{
 				if (origin != IntegrationOrigin.Plugin)

@@ -51,6 +51,20 @@ public sealed class RemotePluginIntegrationRegistrar : IRemotePluginIntegrationR
 		CapabilityKinds.Actions, CapabilityKinds.Variables
 	};
 
+	// Keyed by the plugin, not by an integration: they stay on the implicit integration whatever id they name.
+	private static readonly HashSet<string> _pluginLevelKinds = new(StringComparer.Ordinal)
+	{
+		CapabilityKinds.Icons,
+		CapabilityKinds.Localization,
+		CapabilityKinds.BatteryProvider,
+		CapabilityKinds.WidgetTypeProvider,
+		CapabilityKinds.LayoutProvider,
+		CapabilityKinds.DeviceProvider,
+		CapabilityKinds.FolderViewProvider,
+		CapabilityKinds.ScreenSaverProvider,
+		CapabilityKinds.VideoStreamProvider
+	};
+
 	private readonly IPluginSessionRegistry _sessionRegistry;
 	private readonly IIntegrationRegistry _integrationRegistry;
 	private readonly IRemotePluginSnapshotStore _snapshotStore;
@@ -190,7 +204,48 @@ public sealed class RemotePluginIntegrationRegistrar : IRemotePluginIntegrationR
 			}
 		}
 
-		await RefreshAndApplyKindAsync(pluginId, kind, cancellationToken).ConfigureAwait(false);
+		await RefreshAndApplyKindInEveryIntegrationAsync(pluginId, kind, cancellationToken).ConfigureAwait(false);
+	}
+
+	// A state update names a kind, not an integration: the implicit integration and every other registered
+	// integration of the plugin that serves the kind read it again.
+	private async Task RefreshAndApplyKindInEveryIntegrationAsync(
+		string pluginId,
+		string kind,
+		CancellationToken cancellationToken)
+	{
+		await RefreshAndApplyKindAsync(pluginId, pluginId, kind, cancellationToken).ConfigureAwait(false);
+
+		foreach (var integrationId in OtherIntegrationIdsOf(pluginId))
+		{
+			if (!_snapshotStore.GetSnapshot(pluginId, integrationId).AcceptedKinds.Contains(kind, StringComparer.Ordinal))
+			{
+				continue;
+			}
+
+			try
+			{
+				await RefreshAndApplyKindAsync(pluginId, integrationId, kind, cancellationToken).ConfigureAwait(false);
+			}
+			catch (Exception exception) when (exception is not (OutOfMemoryException or OperationCanceledException))
+			{
+				_logger.Warning(exception,
+					"Could not apply the {Kind} state update to integration '{IntegrationId}' of plugin '{PluginId}'",
+					kind,
+					integrationId,
+					pluginId);
+			}
+		}
+	}
+
+	private List<string> OtherIntegrationIdsOf(string pluginId)
+	{
+		return _integrationRegistry.Integrations
+			.OfType<RemotePluginIntegration>()
+			.Where(integration => string.Equals(integration.OwnerPluginId, pluginId, StringComparison.Ordinal)
+				&& !string.Equals(integration.Id, pluginId, StringComparison.Ordinal))
+			.Select(integration => integration.Id)
+			.ToList();
 	}
 
 	private void ReleaseRegistration(string pluginId, HashSet<string> pending)
@@ -234,7 +289,8 @@ public sealed class RemotePluginIntegrationRegistrar : IRemotePluginIntegrationR
 			{
 				try
 				{
-					await RefreshAndApplyKindAsync(pluginId, kind, cancellationToken).ConfigureAwait(false);
+					await RefreshAndApplyKindInEveryIntegrationAsync(pluginId, kind, cancellationToken)
+						.ConfigureAwait(false);
 				}
 				catch (Exception exception) when (exception is not (OutOfMemoryException or OperationCanceledException))
 				{
@@ -247,9 +303,18 @@ public sealed class RemotePluginIntegrationRegistrar : IRemotePluginIntegrationR
 		}
 	}
 
-	private async Task RefreshAndApplyKindAsync(string pluginId, string kind, CancellationToken cancellationToken)
+	private async Task RefreshAndApplyKindAsync(
+		string pluginId,
+		string integrationId,
+		string kind,
+		CancellationToken cancellationToken)
 	{
-		var result = await _refresher.RefreshKindAsync(pluginId, kind, cancellationToken).ConfigureAwait(false);
+		var isImplicit = string.Equals(integrationId, pluginId, StringComparison.Ordinal);
+		var result = await _refresher.RefreshKindAsync(pluginId,
+				kind,
+				cancellationToken,
+				isImplicit ? null : integrationId)
+			.ConfigureAwait(false);
 		if (!result.AllSucceeded)
 		{
 			return;
@@ -263,7 +328,8 @@ public sealed class RemotePluginIntegrationRegistrar : IRemotePluginIntegrationR
 			return;
 		}
 
-		if (string.Equals(kind, CapabilityKinds.Variables, StringComparison.Ordinal)
+		if (isImplicit
+			&& string.Equals(kind, CapabilityKinds.Variables, StringComparison.Ordinal)
 			&& AcceptsUndeclaredVariables(pluginId, snapshot)
 			&& CurrentSessionId(pluginId) is { } sessionId)
 		{
@@ -278,7 +344,7 @@ public sealed class RemotePluginIntegrationRegistrar : IRemotePluginIntegrationR
 
 		if (string.Equals(kind, CapabilityKinds.VirtualProfiles, StringComparison.Ordinal))
 		{
-			await PublishVirtualProfilesChangedAsync(pluginId,
+			await PublishVirtualProfilesChangedAsync(integrationId,
 					result.Previous?.Profiles ?? [],
 					snapshot.Profiles,
 					cancellationToken)
@@ -287,14 +353,15 @@ public sealed class RemotePluginIntegrationRegistrar : IRemotePluginIntegrationR
 	}
 
 	private async Task PublishVirtualProfilesChangedAsync(
-		string pluginId,
+		string integrationId,
 		IReadOnlyList<VirtualProfileDescriptor> previous,
 		IReadOnlyList<VirtualProfileDescriptor> current,
 		CancellationToken cancellationToken)
 	{
 		await using var serviceScope = _serviceScopeFactory.CreateAsyncScope();
 		var mediator = serviceScope.ServiceProvider.GetRequiredService<IMediator>();
-		await mediator.Publish(new VirtualProfilesChangedNotification(pluginId, previous, current), cancellationToken)
+		await mediator.Publish(new VirtualProfilesChangedNotification(integrationId, previous, current),
+				cancellationToken)
 			.ConfigureAwait(false);
 	}
 
@@ -377,7 +444,21 @@ public sealed class RemotePluginIntegrationRegistrar : IRemotePluginIntegrationR
 			acceptedKinds.Add(CapabilityKinds.Variables);
 		}
 
-		var conflicts = Validate(pluginId, capabilities.DeclaredCapabilities, acceptedKinds);
+		// Without negotiated integrations every declared capability belongs to the implicit integration.
+		var acceptedIntegrations = _sessionRegistry.GetAcceptedIntegrations(pluginId);
+		var implicitDeclared = capabilities.DeclaredCapabilities;
+		var otherDeclared = new Dictionary<string, List<DeclaredCapability>>(StringComparer.Ordinal);
+		var negotiatedKinds = acceptedKinds;
+		if (acceptedIntegrations is not null)
+		{
+			implicitDeclared = PartitionByIntegration(pluginId,
+				capabilities.DeclaredCapabilities,
+				acceptedIntegrations,
+				otherDeclared);
+			acceptedKinds = NarrowToImplicitKinds(acceptedKinds, capabilities.DeclaredCapabilities, implicitDeclared);
+		}
+
+		var conflicts = Validate(pluginId, implicitDeclared, acceptedKinds);
 		if (conflicts.Count > 0)
 		{
 			await RejectAsync(pluginId,
@@ -495,7 +576,211 @@ public sealed class RemotePluginIntegrationRegistrar : IRemotePluginIntegrationR
 			await RegisterProviderScreenSaversAsync(pluginId, cancellationToken).ConfigureAwait(false);
 		}
 
+		var registeredOthers = acceptedIntegrations is null
+			? []
+			: await RegisterOtherIntegrationsAsync(pluginId,
+					acceptedIntegrations,
+					otherDeclared,
+					negotiatedKinds,
+					version,
+					cancellationToken)
+				.ConfigureAwait(false);
+		await UnregisterStaleIntegrationsAsync(pluginId, registeredOthers, cancellationToken).ConfigureAwait(false);
+
 		return true;
+	}
+
+	// Splits the declarations by the integration they name. The plugin id, no id or a plugin-level kind is
+	// the implicit integration; an id the negotiation did not accept is dropped, not the whole plugin.
+	private List<DeclaredCapability> PartitionByIntegration(
+		string pluginId,
+		IReadOnlyList<DeclaredCapability> declared,
+		IReadOnlyList<DeclaredIntegration> acceptedIntegrations,
+		Dictionary<string, List<DeclaredCapability>> otherDeclared)
+	{
+		var accepted = acceptedIntegrations.Select(integration => integration.Id).ToHashSet(StringComparer.Ordinal);
+		var implicitDeclared = new List<DeclaredCapability>();
+
+		foreach (var capability in declared)
+		{
+			if (string.IsNullOrEmpty(capability.IntegrationId)
+				|| string.Equals(capability.IntegrationId, pluginId, StringComparison.Ordinal)
+				|| _pluginLevelKinds.Contains(capability.Kind))
+			{
+				implicitDeclared.Add(capability);
+				continue;
+			}
+
+			if (!accepted.Contains(capability.IntegrationId))
+			{
+				_logger.Warning("Dropped the {Kind} capability '{LocalId}' of plugin '{PluginId}': "
+					+ "it names integration '{IntegrationId}', which was not accepted",
+					capability.Kind,
+					capability.LocalId,
+					pluginId,
+					capability.IntegrationId);
+				continue;
+			}
+
+			if (!otherDeclared.TryGetValue(capability.IntegrationId, out var group))
+			{
+				group = [];
+				otherDeclared[capability.IntegrationId] = group;
+			}
+
+			group.Add(capability);
+		}
+
+		return implicitDeclared;
+	}
+
+	// A kind only another integration declares is not described on the implicit one.
+	private static List<string> NarrowToImplicitKinds(
+		List<string> acceptedKinds,
+		IReadOnlyList<DeclaredCapability> declared,
+		IReadOnlyList<DeclaredCapability> implicitDeclared)
+	{
+		return acceptedKinds
+			.Where(kind => _pluginLevelKinds.Contains(kind)
+				|| !declared.Any(capability => string.Equals(capability.Kind, kind, StringComparison.Ordinal))
+				|| implicitDeclared.Any(capability => string.Equals(capability.Kind, kind, StringComparison.Ordinal)))
+			.ToList();
+	}
+
+	private async Task<HashSet<string>> RegisterOtherIntegrationsAsync(
+		string pluginId,
+		IReadOnlyList<DeclaredIntegration> acceptedIntegrations,
+		Dictionary<string, List<DeclaredCapability>> otherDeclared,
+		IReadOnlyCollection<string> negotiatedKinds,
+		string version,
+		CancellationToken cancellationToken)
+	{
+		var registered = new HashSet<string>(StringComparer.Ordinal);
+
+		foreach (var integration in acceptedIntegrations)
+		{
+			if (string.Equals(integration.Id, pluginId, StringComparison.Ordinal) || registered.Contains(integration.Id))
+			{
+				continue;
+			}
+
+			try
+			{
+				if (await RegisterOtherIntegrationAsync(pluginId,
+						integration,
+						otherDeclared.GetValueOrDefault(integration.Id) ?? [],
+						negotiatedKinds,
+						version,
+						cancellationToken)
+					.ConfigureAwait(false))
+				{
+					registered.Add(integration.Id);
+				}
+			}
+			catch (Exception exception) when (exception is not (OutOfMemoryException or OperationCanceledException))
+			{
+				_logger.Warning(exception,
+					"Could not register integration '{IntegrationId}' of plugin '{PluginId}'",
+					integration.Id,
+					pluginId);
+			}
+		}
+
+		return registered;
+	}
+
+	// A failure here rejects only this integration: the plugin and its other integrations stay registered.
+	private async Task<bool> RegisterOtherIntegrationAsync(
+		string pluginId,
+		DeclaredIntegration integration,
+		IReadOnlyList<DeclaredCapability> declared,
+		IReadOnlyCollection<string> negotiatedKinds,
+		string version,
+		CancellationToken cancellationToken)
+	{
+		var integrationId = integration.Id;
+		var kinds = negotiatedKinds
+			.Where(kind => declared.Any(capability => string.Equals(capability.Kind, kind, StringComparison.Ordinal)))
+			.ToList();
+
+		var conflicts = new List<CapabilityIdConflict>();
+		ValidateDeclarations(conflicts, integrationId, declared, kinds);
+		if (conflicts.Count > 0)
+		{
+			_logger.Warning("Did not register integration '{IntegrationId}' of plugin '{PluginId}': {Reason}",
+				integrationId,
+				pluginId,
+				IntegrationRegistrationResult.Invalid(conflicts).Describe());
+			return false;
+		}
+
+		var hadPriorSnapshot = _snapshotStore.Has(pluginId, integrationId);
+		var refreshResult = await _refresher.RefreshAsync(pluginId,
+				kinds,
+				cancellationToken,
+				integrationId: integrationId)
+			.ConfigureAwait(false);
+
+		if (!refreshResult.AllSucceeded && !hadPriorSnapshot)
+		{
+			_logger.Warning("Did not register integration '{IntegrationId}' of plugin '{PluginId}': "
+				+ "failed to describe {Kinds}",
+				integrationId,
+				pluginId,
+				refreshResult.FailedKinds);
+			return false;
+		}
+
+		var snapshot = refreshResult.Snapshot;
+		var adapter = RemotePluginIntegrationFactory.Create(pluginId,
+			LocalizedText.FromLiteral(string.IsNullOrWhiteSpace(integration.DisplayName)
+				? integrationId
+				: integration.DisplayName),
+			version,
+			snapshot,
+			_invoker,
+			_connectionState,
+			_assetCache,
+			false,
+			kinds.Contains(CapabilityKinds.ConfigFlow),
+			snapshot.HasDynamicEventOptions,
+			integrationId);
+		adapter.VariableSubscriptions = _variableSubscriptions;
+
+		var registration = await _integrationRegistry.RegisterAsync(adapter,
+				IntegrationOrigin.Plugin,
+				OwnedBy(pluginId))
+			.ConfigureAwait(false);
+
+		if (!registration.Registered)
+		{
+			_logger.Warning("Did not register integration '{IntegrationId}' of plugin '{PluginId}': {Reason}",
+				integrationId,
+				pluginId,
+				registration.Describe());
+			return false;
+		}
+
+		await PublishStateChangedAsync(integrationId, cancellationToken).ConfigureAwait(false);
+		return true;
+	}
+
+	// An integration a previous session registered and this one no longer has is withdrawn.
+	private async Task UnregisterStaleIntegrationsAsync(
+		string pluginId,
+		HashSet<string> keep,
+		CancellationToken cancellationToken)
+	{
+		foreach (var integrationId in OtherIntegrationIdsOf(pluginId))
+		{
+			if (keep.Contains(integrationId))
+			{
+				continue;
+			}
+
+			await _integrationRegistry.UnregisterAsync(integrationId).ConfigureAwait(false);
+			await PublishCatalogChangedAsync(integrationId, cancellationToken).ConfigureAwait(false);
+		}
 	}
 
 	public async Task<bool> RegisterAsync(
@@ -546,6 +831,11 @@ public sealed class RemotePluginIntegrationRegistrar : IRemotePluginIntegrationR
 		_videoStreamSessions?.CloseOwner(pluginId, VideoStreamSessionReason.ProviderRemoved, true);
 		_videoStreamProviders?.RemoveOwner(pluginId);
 		_notificationManager?.CloseOwner(pluginId);
+
+		foreach (var integrationId in OtherIntegrationIdsOf(pluginId))
+		{
+			await _integrationRegistry.UnregisterAsync(integrationId).ConfigureAwait(false);
+		}
 
 		await _integrationRegistry.UnregisterAsync(pluginId).ConfigureAwait(false);
 	}
@@ -986,8 +1276,10 @@ public sealed class RemotePluginIntegrationRegistrar : IRemotePluginIntegrationR
 		RemotePluginCapabilitySnapshot snapshot,
 		CancellationToken cancellationToken = default)
 	{
+		// The snapshot names the integration it describes; none means the plugin's implicit integration.
+		var integrationId = string.IsNullOrEmpty(snapshot.IntegrationId) ? pluginId : snapshot.IntegrationId;
 		var current = _integrationRegistry.Integrations
-			.FirstOrDefault(integration => string.Equals(integration.Id, pluginId, StringComparison.Ordinal));
+			.FirstOrDefault(integration => string.Equals(integration.Id, integrationId, StringComparison.Ordinal));
 
 		if (current is null)
 		{
@@ -1003,7 +1295,8 @@ public sealed class RemotePluginIntegrationRegistrar : IRemotePluginIntegrationR
 			_assetCache,
 			current is IIntegrationIconProvider,
 			current is IConfigFlowProvider,
-			current is IDynamicEventOptionsProvider);
+			current is IDynamicEventOptionsProvider,
+			integrationId);
 		adapter.VariableSubscriptions = _variableSubscriptions;
 
 		var registration = await _integrationRegistry.RegisterAsync(adapter,
@@ -1013,7 +1306,7 @@ public sealed class RemotePluginIntegrationRegistrar : IRemotePluginIntegrationR
 
 		if (registration.Registered)
 		{
-			await PublishStateChangedAsync(pluginId, cancellationToken).ConfigureAwait(false);
+			await PublishStateChangedAsync(integrationId, cancellationToken).ConfigureAwait(false);
 		}
 	}
 
@@ -1187,13 +1480,18 @@ public sealed class RemotePluginIntegrationRegistrar : IRemotePluginIntegrationR
 		var present = _installationCatalog.Discover()
 			.Select(plugin => plugin.PluginId)
 			.ToHashSet(StringComparer.Ordinal);
+		var swept = new HashSet<string>(StringComparer.Ordinal);
 
 		foreach (var integration in _integrationRegistry.Integrations.ToList())
 		{
 			cancellationToken.ThrowIfCancellationRequested();
 
+			// An integration other than the implicit one is judged by the plugin that owns it.
+			var pluginId = (integration as RemotePluginIntegration)?.OwnerPluginId ?? integration.Id;
+
 			if (_integrationRegistry.GetOrigin(integration.Id) != IntegrationOrigin.Plugin
-				|| present.Contains(integration.Id))
+				|| present.Contains(pluginId)
+				|| !swept.Add(pluginId))
 			{
 				continue;
 			}
@@ -1201,14 +1499,14 @@ public sealed class RemotePluginIntegrationRegistrar : IRemotePluginIntegrationR
 			// Read per candidate rather than once up front: this runs on a timer against a registry that
 			// a connecting plugin writes to, and a session that arrives mid-sweep must keep the adapter
 			// it just registered. A plugin with no installation and a session is a developer build.
-			if (HasSession(integration.Id))
+			if (HasSession(pluginId))
 			{
 				continue;
 			}
 
-			await UnregisterForGoodAsync(integration.Id, cancellationToken).ConfigureAwait(false);
+			await UnregisterForGoodAsync(pluginId, cancellationToken).ConfigureAwait(false);
 			_logger.Warning("Unregistered integration '{PluginId}': its installation is no longer on disk",
-				integration.Id);
+				pluginId);
 		}
 	}
 
@@ -1327,10 +1625,17 @@ public sealed class RemotePluginIntegrationRegistrar : IRemotePluginIntegrationR
 				return;
 			}
 
+			// Only the implicit integration comes back detached: the others are announced as gone.
+			var others = OtherIntegrationIdsOf(pluginId);
 			await UnregisterAsync(pluginId).ConfigureAwait(false);
 			if (!await RegisterDetachedAsync(installed).ConfigureAwait(false))
 			{
 				await PublishCatalogChangedAsync(pluginId, CancellationToken.None).ConfigureAwait(false);
+			}
+
+			foreach (var integrationId in others)
+			{
+				await PublishCatalogChangedAsync(integrationId, CancellationToken.None).ConfigureAwait(false);
 			}
 		}
 		catch (Exception exception) when (exception is not OutOfMemoryException)
@@ -1355,6 +1660,16 @@ public sealed class RemotePluginIntegrationRegistrar : IRemotePluginIntegrationR
 			return conflicts;
 		}
 
+		ValidateDeclarations(conflicts, pluginId, declaredCapabilities, acceptedKinds);
+		return conflicts;
+	}
+
+	private static void ValidateDeclarations(
+		List<CapabilityIdConflict> conflicts,
+		string ownerId,
+		IReadOnlyList<DeclaredCapability> declaredCapabilities,
+		IReadOnlyCollection<string> acceptedKinds)
+	{
 		var byKind = declaredCapabilities
 			.Where(capability => acceptedKinds.Contains(capability.Kind))
 			.GroupBy(capability => capability.Kind, StringComparer.Ordinal);
@@ -1365,23 +1680,21 @@ public sealed class RemotePluginIntegrationRegistrar : IRemotePluginIntegrationR
 
 			if (_perItemKinds.Contains(group.Key))
 			{
-				DeclaredIdValidator.Validate(conflicts, pluginId, CapabilityTypeName(group.Key), localIds);
+				DeclaredIdValidator.Validate(conflicts, ownerId, CapabilityTypeName(group.Key), localIds);
 				continue;
 			}
 
 			if (localIds.Count != 1)
 			{
-				conflicts.Add(new CapabilityIdConflict(pluginId,
+				conflicts.Add(new CapabilityIdConflict(ownerId,
 					CapabilityTypeName(group.Key),
 					string.Join(", ", localIds),
 					$"The '{group.Key}' capability must declare exactly one local id, found {localIds.Count}."));
 				continue;
 			}
 
-			DeclaredIdValidator.Validate(conflicts, pluginId, CapabilityTypeName(group.Key), localIds);
+			DeclaredIdValidator.Validate(conflicts, ownerId, CapabilityTypeName(group.Key), localIds);
 		}
-
-		return conflicts;
 	}
 
 	private static string CapabilityTypeName(string kind)
@@ -1436,8 +1749,13 @@ public sealed class RemotePluginIntegrationRegistrar : IRemotePluginIntegrationR
 	private async Task UnregisterForGoodAsync(string pluginId, CancellationToken cancellationToken)
 	{
 		_batteries?.RemoveAll(pluginId);
+		var others = OtherIntegrationIdsOf(pluginId);
 		await UnregisterAsync(pluginId, cancellationToken).ConfigureAwait(false);
 		await PublishCatalogChangedAsync(pluginId, cancellationToken).ConfigureAwait(false);
+		foreach (var integrationId in others)
+		{
+			await PublishCatalogChangedAsync(integrationId, cancellationToken).ConfigureAwait(false);
+		}
 	}
 
 	private async Task PublishCatalogChangedAsync(string pluginId, CancellationToken cancellationToken)
