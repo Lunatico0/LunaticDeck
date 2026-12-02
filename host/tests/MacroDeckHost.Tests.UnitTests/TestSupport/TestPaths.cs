@@ -45,13 +45,6 @@ internal sealed class TestPaths : IMacroDeckPaths
 		}
 	}
 
-	public string StoreDirectory => Path.Combine(BaseDirectory, "store");
-	public string StoreRegistryDirectory => Path.Combine(StoreDirectory, "registry");
-	public string StoreRegistryCurrentDirectory => Path.Combine(StoreRegistryDirectory, "current");
-	public string StoreRegistryStagingDirectory => Path.Combine(StoreRegistryDirectory, "staging");
-	public string StoreStagingDirectory => Path.Combine(StoreDirectory, "staging");
-	public string StoreMediaDirectory => Path.Combine(StoreDirectory, "media");
-
 	public void Cleanup()
 	{
 		if (Directory.Exists(BaseDirectory))

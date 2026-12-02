@@ -80,8 +80,6 @@ pub mod keys {
     pub const TRAY_UPDATE_TO: &str = "Bootstrapper.Tray.UpdateTo";
     pub const UPDATE_ALL_FEEDS_FAILED: &str = "Bootstrapper.Update.AllFeedsFailed";
     pub const UPDATE_ALREADY_IN_PROGRESS: &str = "Bootstrapper.Update.AlreadyInProgress";
-    pub const UPDATE_APT_AVAILABLE: &str = "Bootstrapper.Update.AptAvailable";
-    pub const UPDATE_APT_MANAGED: &str = "Bootstrapper.Update.AptManaged";
     pub const UPDATE_AVAILABLE_NOTIFICATION: &str = "Bootstrapper.Update.AvailableNotification";
     pub const UPDATE_AVAILABLE_TITLE: &str = "Bootstrapper.Update.AvailableTitle";
     pub const UPDATE_BACKUP_CANCELLED: &str = "Bootstrapper.Update.BackupCancelled";
@@ -200,8 +198,6 @@ pub static CATALOG: &[(&str, &[(&str, &str)])] = &[
         ("Bootstrapper.Tray.UpdateTo", "Update to {version}"),
         ("Bootstrapper.Update.AllFeedsFailed", "could not check for updates on any feed ({reasons})"),
         ("Bootstrapper.Update.AlreadyInProgress", "An update is already being installed."),
-        ("Bootstrapper.Update.AptAvailable", "LunaticDeck {version} is available.\n\nLunaticDeck was installed from its APT repository, so run sudo apt update && sudo apt upgrade once the new version is published there. Beta versions arrive only through the beta suite."),
-        ("Bootstrapper.Update.AptManaged", "LunaticDeck was installed from its APT repository and is updated by apt. Run sudo apt update && sudo apt upgrade."),
         ("Bootstrapper.Update.AvailableNotification", "LunaticDeck {version} is available. Open the LunaticDeck icon's menu to see what's new and update."),
         ("Bootstrapper.Update.AvailableTitle", "Update available"),
         ("Bootstrapper.Update.BackupCancelled", "The update was not installed because its backup was cancelled."),
@@ -319,8 +315,6 @@ pub static CATALOG: &[(&str, &[(&str, &str)])] = &[
         ("Bootstrapper.Tray.UpdateTo", "Actualizar a {version}"),
         ("Bootstrapper.Update.AllFeedsFailed", "no se pudieron buscar actualizaciones en ningún feed ({reasons})"),
         ("Bootstrapper.Update.AlreadyInProgress", "Ya se está instalando una actualización."),
-        ("Bootstrapper.Update.AptAvailable", "LunaticDeck {version} está disponible.\n\nLunaticDeck se instaló desde su repositorio APT: ejecuta sudo apt update && sudo apt upgrade cuando la nueva versión esté publicada allí. Las versiones beta solo llegan a través de la suite beta."),
-        ("Bootstrapper.Update.AptManaged", "LunaticDeck se instaló desde su repositorio APT y se actualiza con apt. Ejecuta sudo apt update && sudo apt upgrade."),
         ("Bootstrapper.Update.AvailableNotification", "LunaticDeck {version} está disponible. Abre el menú del icono de LunaticDeck para ver las novedades y actualizar."),
         ("Bootstrapper.Update.AvailableTitle", "Actualización disponible"),
         ("Bootstrapper.Update.BackupCancelled", "La actualización no se instaló porque se canceló su copia de seguridad."),

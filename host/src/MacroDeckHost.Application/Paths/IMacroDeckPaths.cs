@@ -33,16 +33,4 @@ public interface IMacroDeckPaths
 	/// archive deliberately omits caches and staging directories that other components require to exist.
 	/// </summary>
 	void EnsureDirectoriesExist();
-
-	string StoreDirectory { get; }
-
-	string StoreRegistryDirectory { get; }
-
-	string StoreRegistryCurrentDirectory { get; }
-
-	string StoreRegistryStagingDirectory { get; }
-
-	string StoreStagingDirectory { get; }
-
-	string StoreMediaDirectory { get; }
 }

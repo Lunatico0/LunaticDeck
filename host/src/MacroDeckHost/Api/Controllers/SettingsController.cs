@@ -90,12 +90,6 @@ public class SettingsController : ControllerBase
 	private readonly IUiTransportMessageHandler<UpdateLockScreenSettingsRequest, UpdateLockScreenSettingsResponse>
 		_updateLockScreen;
 
-	private readonly IUiTransportMessageHandler<GetExtensionSettingsRequest, GetExtensionSettingsResponse>
-		_getExtensions;
-
-	private readonly IUiTransportMessageHandler<UpdateExtensionSettingsRequest, UpdateExtensionSettingsResponse>
-		_updateExtensions;
-
 	private readonly IUiTransportMessageHandler<GetLocalizationSettingsRequest, GetLocalizationSettingsResponse>
 		_getLocalization;
 
@@ -139,9 +133,6 @@ public class SettingsController : ControllerBase
 		IUiTransportMessageHandler<GetLockScreenSettingsRequest, GetLockScreenSettingsResponse> getLockScreen,
 		IUiTransportMessageHandler<UpdateLockScreenSettingsRequest, UpdateLockScreenSettingsResponse>
 			updateLockScreen,
-		IUiTransportMessageHandler<GetExtensionSettingsRequest, GetExtensionSettingsResponse> getExtensions,
-		IUiTransportMessageHandler<UpdateExtensionSettingsRequest, UpdateExtensionSettingsResponse>
-			updateExtensions,
 		IUiTransportMessageHandler<GetLocalizationSettingsRequest, GetLocalizationSettingsResponse> getLocalization,
 		IUiTransportMessageHandler<UpdateLocalizationSettingsRequest, UpdateLocalizationSettingsResponse>
 			updateLocalization)
@@ -175,8 +166,6 @@ public class SettingsController : ControllerBase
 		_completeOnboarding = completeOnboarding;
 		_getLockScreen = getLockScreen;
 		_updateLockScreen = updateLockScreen;
-		_getExtensions = getExtensions;
-		_updateExtensions = updateExtensions;
 		_getLocalization = getLocalization;
 		_updateLocalization = updateLocalization;
 	}
@@ -375,20 +364,6 @@ public class SettingsController : ControllerBase
 		CancellationToken ct)
 	{
 		return _updateLockScreen.Handle(body, ct).AsTask();
-	}
-
-	[HttpGet("extensions")]
-	public Task<GetExtensionSettingsResponse> GetExtensions(CancellationToken ct)
-	{
-		return _getExtensions.Handle(new GetExtensionSettingsRequest(), ct).AsTask();
-	}
-
-	[HttpPut("extensions")]
-	public Task<UpdateExtensionSettingsResponse> UpdateExtensions(
-		UpdateExtensionSettingsRequest body,
-		CancellationToken ct)
-	{
-		return _updateExtensions.Handle(body, ct).AsTask();
 	}
 
 	[HttpGet("localization")]

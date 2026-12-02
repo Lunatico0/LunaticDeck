@@ -787,13 +787,6 @@ export {
   type SubmitConfigFlowStepResponse,
 } from './protocol/messages/config-flow';
 export {
-  type ConnectAccount,
-  type ConnectConnectivity,
-  type ConnectSessionStatus,
-  type ConnectSignInFailure,
-  type GetConnectSessionResponse,
-} from './protocol/messages/connect';
-export {
   type Device,
   type DeviceChangedEvent,
   type DeviceClientType,
@@ -1215,10 +1208,6 @@ export {
   type CompanionAppStatus,
   type InstallCompanionAppResponse,
   type GetDeveloperSettingsResponse,
-  type ExtensionSettingsBody,
-  type GetExtensionSettingsResponse,
-  type UpdateExtensionSettingsRequest,
-  type UpdateExtensionSettingsResponse,
   type GetLockScreenSettingsResponse,
   type GetHttpSettingsResponse,
   type GetLoggingSettingsResponse,

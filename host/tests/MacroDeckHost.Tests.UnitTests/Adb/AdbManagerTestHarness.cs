@@ -144,22 +144,6 @@ internal sealed class FakeAdbPreferenceService : IAppPreferenceService
 		throw new NotSupportedException();
 	}
 
-	public Task<ExtensionSettings> GetExtensions()
-	{
-		throw new NotSupportedException();
-	}
-
-	public Task<ExtensionSettings> SetExtensions(
-		bool? storeEnabled,
-		bool? checkForUpdates,
-		bool? notifyOnUpdates,
-		int? refreshIntervalMinutes,
-		bool? autoUpdate = null,
-		bool? askForRatings = null)
-	{
-		throw new NotSupportedException();
-	}
-
 	// Answered rather than refused: anything resolving a localized string reaches this, and refusing
 	// would make an unrelated fake the reason a test fails.
 	public Task<LocalizationSettings> GetLocalization()

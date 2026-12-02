@@ -98,27 +98,9 @@ public partial class AppPreferenceService : IAppPreferenceService
 	public const string TimeFormat12H = "12h";
 	public const string TimeFormat24H = "24h";
 
-	public const string ExtensionsStoreEnabledKey = "extensions.storeEnabled";
-	public const string ExtensionsCheckForUpdatesKey = "extensions.checkForUpdates";
-	public const string ExtensionsNotifyOnUpdatesKey = "extensions.notifyOnUpdates";
-	public const string ExtensionsRefreshIntervalMinutesKey = "extensions.refreshIntervalMinutes";
-	public const string ExtensionsAutoUpdateKey = "extensions.autoUpdate";
-	public const string ExtensionsAskForRatingsKey = "extensions.askForRatings";
-	public const string AnnouncementLastSeenNumberKey = "announcements.lastSeenNumber";
 	public const string WidgetTypeFavoritesKey = "widgets.favoriteTypes";
 	public const string ColorPaletteKey = "colors.palette";
 
-	public const bool DefaultExtensionsStoreEnabled = true;
-	public const bool DefaultExtensionsCheckForUpdates = true;
-	public const bool DefaultExtensionsNotifyOnUpdates = true;
-	public const int DefaultExtensionsRefreshIntervalMinutes = 60;
-	public const bool DefaultExtensionsAutoUpdate = false;
-	public const bool DefaultExtensionsAskForRatings = true;
-
-	// The issue requires the store to check for updates at least hourly, so a longer interval must never
-	// be settable - only the lower bound protects the registry from being polled too aggressively.
-	public const int MinExtensionsRefreshIntervalMinutes = 15;
-	public const int MaxExtensionsRefreshIntervalMinutes = 60;
 
 	public const string DefaultThemeMode = "system";
 	public const string DefaultAccentColor = "#2196F3";
@@ -516,52 +498,6 @@ public partial class AppPreferenceService : IAppPreferenceService
 		return resolved;
 	}
 
-	public async Task<ExtensionSettings> GetExtensions()
-	{
-		var storeEnabled = (await _repository.GetByKey(ExtensionsStoreEnabledKey))?.Value;
-		var checkForUpdates = (await _repository.GetByKey(ExtensionsCheckForUpdatesKey))?.Value;
-		var notifyOnUpdates = (await _repository.GetByKey(ExtensionsNotifyOnUpdatesKey))?.Value;
-		var refreshIntervalMinutes = (await _repository.GetByKey(ExtensionsRefreshIntervalMinutesKey))?.Value;
-		var autoUpdate = (await _repository.GetByKey(ExtensionsAutoUpdateKey))?.Value;
-		var askForRatings = (await _repository.GetByKey(ExtensionsAskForRatingsKey))?.Value;
-
-		return new ExtensionSettings(NormalizeExtensionsFlag(storeEnabled, DefaultExtensionsStoreEnabled),
-			NormalizeExtensionsFlag(checkForUpdates, DefaultExtensionsCheckForUpdates),
-			NormalizeExtensionsFlag(notifyOnUpdates, DefaultExtensionsNotifyOnUpdates),
-			NormalizeRefreshIntervalMinutes(refreshIntervalMinutes),
-			NormalizeExtensionsFlag(autoUpdate, DefaultExtensionsAutoUpdate),
-			NormalizeExtensionsFlag(askForRatings, DefaultExtensionsAskForRatings));
-	}
-
-	public async Task<ExtensionSettings> SetExtensions(
-		bool? storeEnabled,
-		bool? checkForUpdates,
-		bool? notifyOnUpdates,
-		int? refreshIntervalMinutes,
-		bool? autoUpdate = null,
-		bool? askForRatings = null)
-	{
-		var current = await GetExtensions();
-		var resolved = new ExtensionSettings(storeEnabled ?? current.StoreEnabled,
-			checkForUpdates ?? current.CheckForUpdates,
-			notifyOnUpdates ?? current.NotifyOnUpdates,
-			refreshIntervalMinutes is { } minutes
-				? NormalizeRefreshIntervalMinutes(minutes.ToString(CultureInfo.InvariantCulture))
-				: current.RefreshIntervalMinutes,
-			autoUpdate ?? current.AutoUpdate,
-			askForRatings ?? current.AskForRatings);
-
-		await _repository.SetValue(ExtensionsStoreEnabledKey, resolved.StoreEnabled.ToString());
-		await _repository.SetValue(ExtensionsCheckForUpdatesKey, resolved.CheckForUpdates.ToString());
-		await _repository.SetValue(ExtensionsNotifyOnUpdatesKey, resolved.NotifyOnUpdates.ToString());
-		await _repository.SetValue(ExtensionsRefreshIntervalMinutesKey,
-			resolved.RefreshIntervalMinutes.ToString(CultureInfo.InvariantCulture));
-		await _repository.SetValue(ExtensionsAutoUpdateKey, resolved.AutoUpdate.ToString());
-		await _repository.SetValue(ExtensionsAskForRatingsKey, resolved.AskForRatings.ToString());
-
-		return resolved;
-	}
-
 	public async Task<LocalizationSettings> GetLocalization()
 	{
 		var culture = (await _repository.GetByKey(LocalizationCultureKey))?.Value;
@@ -781,18 +717,6 @@ public partial class AppPreferenceService : IAppPreferenceService
 	private static bool NormalizeLockScreenEnabled(string? value)
 	{
 		return bool.TryParse(value, out var parsed) && parsed;
-	}
-
-	private static bool NormalizeExtensionsFlag(string? value, bool fallback)
-	{
-		return bool.TryParse(value, out var parsed) ? parsed : fallback;
-	}
-
-	private static int NormalizeRefreshIntervalMinutes(string? value)
-	{
-		return int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var minutes)
-			? Math.Clamp(minutes, MinExtensionsRefreshIntervalMinutes, MaxExtensionsRefreshIntervalMinutes)
-			: DefaultExtensionsRefreshIntervalMinutes;
 	}
 
 	private static string NormalizeThemeMode(string? value)

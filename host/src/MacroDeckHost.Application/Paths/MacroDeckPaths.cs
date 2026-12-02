@@ -45,18 +45,6 @@ public class MacroDeckPaths : IMacroDeckPaths
 	public string BackupsDirectory => Path.Combine(DataRootDirectory, "backups");
 
 	public string RestoreStagingDirectory => Path.Combine(BackupsDirectory, "restore-staging");
-	public string StoreDirectory => Path.Combine(DataRootDirectory, "store");
-
-	public string StoreRegistryDirectory => Path.Combine(StoreDirectory, "registry");
-
-	public string StoreRegistryCurrentDirectory => Path.Combine(StoreRegistryDirectory, "current");
-
-	public string StoreRegistryStagingDirectory => Path.Combine(StoreRegistryDirectory, "staging");
-
-	public string StoreStagingDirectory => Path.Combine(StoreDirectory, "staging");
-
-	public string StoreMediaDirectory => Path.Combine(StoreDirectory, "media");
-
 	public MacroDeckPaths()
 		: this(DataRootEnvironment.Current())
 	{
@@ -102,10 +90,5 @@ public class MacroDeckPaths : IMacroDeckPaths
 		Directory.CreateDirectory(PluginCacheDirectory);
 		Directory.CreateDirectory(BackupsDirectory);
 		Directory.CreateDirectory(RestoreStagingDirectory);
-		Directory.CreateDirectory(StoreDirectory);
-		Directory.CreateDirectory(StoreRegistryDirectory);
-		Directory.CreateDirectory(StoreRegistryStagingDirectory);
-		Directory.CreateDirectory(StoreStagingDirectory);
-		Directory.CreateDirectory(StoreMediaDirectory);
 	}
 }

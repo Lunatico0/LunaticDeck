@@ -413,22 +413,6 @@ internal sealed class HostLockStateBackgroundServiceTests
 			throw new NotSupportedException();
 		}
 
-		public Task<ExtensionSettings> GetExtensions()
-		{
-			throw new NotSupportedException();
-		}
-
-		public Task<ExtensionSettings> SetExtensions(
-			bool? storeEnabled,
-			bool? checkForUpdates,
-			bool? notifyOnUpdates,
-			int? refreshIntervalMinutes,
-			bool? autoUpdate = null,
-			bool? askForRatings = null)
-		{
-			throw new NotSupportedException();
-		}
-
 		public Task<LocalizationSettings> GetLocalization()
 		{
 			throw new NotSupportedException();

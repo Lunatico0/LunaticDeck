@@ -77,14 +77,6 @@ public record BackupSettings(
 	bool BeforeHostUpdate,
 	bool BeforePluginUpdate);
 
-public record ExtensionSettings(
-	bool StoreEnabled,
-	bool CheckForUpdates,
-	bool NotifyOnUpdates,
-	int RefreshIntervalMinutes,
-	bool AutoUpdate = false,
-	bool AskForRatings = true);
-
 /// <param name="Culture">The culture in effect - either the stored choice, or the operating system's.</param>
 /// <param name="FollowSystem">
 /// True while no language has been chosen, so <paramref name="Culture" /> tracks the operating system
@@ -162,15 +154,6 @@ public interface IAppPreferenceService
 	Task<DateTimeOffset?> GetBackupScheduleLastRun();
 
 	Task SetBackupScheduleLastRun(DateTimeOffset value);
-	Task<ExtensionSettings> GetExtensions();
-
-	Task<ExtensionSettings> SetExtensions(
-		bool? storeEnabled,
-		bool? checkForUpdates,
-		bool? notifyOnUpdates,
-		int? refreshIntervalMinutes,
-		bool? autoUpdate = null,
-		bool? askForRatings = null);
 
 	Task<LocalizationSettings> GetLocalization();
 
