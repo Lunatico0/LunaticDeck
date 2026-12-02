@@ -2,9 +2,8 @@ import { NO_ERRORS_SCHEMA, provideZonelessChangeDetection, signal } from '@angul
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
-import { Announcement, StoreRatingPromptCandidateBody } from '@macro-deck/runtime';
+import { StoreRatingPromptCandidateBody } from '@macro-deck/runtime';
 import { NotificationCenterService } from '../../services/notification-center.service';
-import { AnnouncementService } from '../../services/announcement.service';
 import { StoreRatingPromptService } from '../../services/store-rating-prompt.service';
 import { GitHubStarPromptService } from '../../services/github-star-prompt.service';
 import { MigrationOfferService } from '../../services/migration-offer.service';
@@ -49,10 +48,6 @@ const notificationCenterStub = {
   badgeText: signal('0'),
 };
 
-const announcementStub = {
-  pending: signal<Announcement | null>(null),
-};
-
 const ratingPromptStub = {
   pending: signal<StoreRatingPromptCandidateBody | null>(null),
 };
@@ -80,7 +75,6 @@ describe('ShellComponent', () => {
         provideZonelessChangeDetection(),
         ...provideLocalizationTesting(),
         { provide: NotificationCenterService, useValue: notificationCenterStub },
-        { provide: AnnouncementService, useValue: announcementStub },
         { provide: StoreRatingPromptService, useValue: ratingPromptStub },
         { provide: GitHubStarPromptService, useValue: githubStarPromptStub },
       ],
@@ -210,13 +204,13 @@ describe('ShellComponent', () => {
   });
 });
 
-describe('ShellComponent announcement', () => {
-  const announcement: Announcement = {
-    number: 4,
-    title: 'Macro Deck 3 is here',
-    content: 'Body',
-    publishedAt: '2026-09-28T15:58:49Z',
-    updatedAt: '2026-09-28T15:58:49Z',
+describe('ShellComponent modal queue', () => {
+  const ratingPrompt = 'app-store-rating-prompt-modal';
+  const ratingCandidate: StoreRatingPromptCandidateBody = {
+    kind: 'Plugin',
+    id: 'com.acme.hue',
+    name: 'Hue Bridge',
+    hasIcon: false,
   };
 
   let fixture: ComponentFixture<ShellComponent>;
@@ -237,7 +231,6 @@ describe('ShellComponent announcement', () => {
         provideZonelessChangeDetection(),
         ...provideLocalizationTesting(),
         { provide: NotificationCenterService, useValue: notificationCenterStub },
-        { provide: AnnouncementService, useValue: announcementStub },
         { provide: StoreRatingPromptService, useValue: ratingPromptStub },
         { provide: GitHubStarPromptService, useValue: githubStarPromptStub },
       ],
@@ -253,13 +246,12 @@ describe('ShellComponent announcement', () => {
 
   afterEach(() => {
     window.ResizeObserver = originalResizeObserver;
-    announcementStub.pending.set(null);
     ratingPromptStub.pending.set(null);
     githubStarPromptStub.pending.set(false);
     delete (window as { macroDeckShell?: unknown }).macroDeckShell;
   });
 
-  const shown = (selector = 'app-announcement-modal'): boolean => {
+  const shown = (selector = ratingPrompt): boolean => {
     fixture.detectChanges();
     return !!fixture.nativeElement.querySelector(selector);
   };
@@ -270,7 +262,7 @@ describe('ShellComponent announcement', () => {
   }
 
   it('does not appear before the What\'s New check has finished', async () => {
-    announcementStub.pending.set(announcement);
+    ratingPromptStub.pending.set(ratingCandidate);
 
     expect(shown()).toBeFalse();
 
@@ -279,7 +271,7 @@ describe('ShellComponent announcement', () => {
   });
 
   it('waits for the What\'s New modal of an installed update and follows it', async () => {
-    announcementStub.pending.set(announcement);
+    ratingPromptStub.pending.set(ratingCandidate);
     await settle({ version: '3.2.0', notes: 'notes', notesUrl: null, publishedAt: null });
 
     expect(shown()).toBeFalse();
@@ -296,7 +288,7 @@ describe('ShellComponent announcement', () => {
     const updateModal = TestBed.inject(UpdateModalService);
     const settingsModal = TestBed.inject(SettingsModalService);
     updateModal.open();
-    announcementStub.pending.set(announcement);
+    ratingPromptStub.pending.set(ratingCandidate);
 
     expect(shown()).toBeFalse();
     expect(shown('app-update-modal')).toBeTrue();
@@ -313,7 +305,7 @@ describe('ShellComponent announcement', () => {
     await settle(null);
     const pageDialog = TestBed.createComponent(ModalComponent);
     pageDialog.detectChanges();
-    announcementStub.pending.set(announcement);
+    ratingPromptStub.pending.set(ratingCandidate);
 
     expect(shown()).toBeFalse();
 
@@ -332,7 +324,7 @@ describe('ShellComponent announcement', () => {
     const migrationOffer = TestBed.inject(MigrationOfferService);
     onboarding.state.set('unknown');
     migrationOffer.pending.set(true);
-    announcementStub.pending.set(announcement);
+    ratingPromptStub.pending.set(ratingCandidate);
 
     expect(shown()).toBeFalse();
     onboarding.state.set('done');
@@ -355,18 +347,6 @@ describe('ShellComponent announcement', () => {
 
       await settle(null);
 
-      expect(shown('app-store-rating-prompt-modal')).toBeTrue();
-    });
-
-    it('waits for an announcement and never shows together with it', async () => {
-      await settle(null);
-      announcementStub.pending.set(announcement);
-      ratingPromptStub.pending.set(candidate);
-
-      expect(shown()).toBeTrue();
-      expect(shown('app-store-rating-prompt-modal')).toBeFalse();
-
-      announcementStub.pending.set(null);
       expect(shown('app-store-rating-prompt-modal')).toBeTrue();
     });
 
@@ -427,16 +407,11 @@ describe('ShellComponent announcement', () => {
       expect(shown(starPrompt)).toBeTrue();
     });
 
-    it('waits for an announcement and a rating prompt and never shows together with them', async () => {
+    it('waits for a rating prompt and never shows together with it', async () => {
       await settle(null);
-      announcementStub.pending.set(announcement);
       ratingPromptStub.pending.set(candidate);
       githubStarPromptStub.pending.set(true);
 
-      expect(shown()).toBeTrue();
-      expect(shown(starPrompt)).toBeFalse();
-
-      announcementStub.pending.set(null);
       expect(shown('app-store-rating-prompt-modal')).toBeTrue();
       expect(shown(starPrompt)).toBeFalse();
 

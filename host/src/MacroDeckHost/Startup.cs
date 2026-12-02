@@ -26,7 +26,6 @@ using MacroDeckHost.Application.Email;
 using MacroDeckHost.Application.Caching;
 using MacroDeckHost.Application.Configuration;
 using MacroDeckHost.Application.Connect;
-using MacroDeckHost.Infrastructure.Connect;
 using MacroDeckHost.Application.Deck;
 using MacroDeckHost.Application.Devices;
 using MacroDeck.Sdk.Http;
@@ -46,11 +45,8 @@ using MacroDeckHost.Application.Plugins.Capabilities.Adapters.Variables;
 using MacroDeckHost.Application.Integrations;
 using MacroDeckHost.Application.Network.Http;
 using MacroDeckHost.Application.Integrations.ConfigFlow;
-using MacroDeckHost.Application.Licensing;
 using MacroDeckHost.Application.Lifecycle;
 using MacroDeckHost.Application.Mcp;
-using MacroDeckHost.Infrastructure.Licensing;
-using MacroDeckHost.Licensing;
 using MacroDeckHost.Mcp;
 using MacroDeck.Sdk.Companion;
 using MacroDeckHost.CompanionApp;
@@ -183,9 +179,7 @@ using MacroDeckHost.Infrastructure.Notifications.Shell;
 using MacroDeckHost.Platform.Native;
 using MacroDeckHost.Platform.Notifications;
 using MacroDeckHost.Plugins.Pairing;
-using MacroDeckHost.Application.Announcements;
 using MacroDeckHost.Application.HostLocking;
-using MacroDeckHost.Infrastructure.Announcements;
 using MacroDeckHost.Infrastructure.HostLocking;
 
 namespace MacroDeckHost;
@@ -234,7 +228,6 @@ public class Startup
 		{
 			options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 			options.GlobalLimiter = PartitionedRateLimiter.CreateChained(HostIdentityRateLimit.Create(),
-				LegacyLicenseTransferRateLimit.Create(),
 				DeviceSetupDiagnosticsRateLimit.Create());
 		});
 
@@ -845,33 +838,7 @@ public class Startup
 		services.AddHostedService<StoreWithdrawalNotificationBackgroundService>();
 		services.AddHostedService<StoreRegistryRefreshBroadcastBackgroundService>();
 
-		services.AddHttpClient(ConnectIdentityClient.HttpClientName,
-				client =>
-				{
-				})
-			.ConfigureHttpClient(client => client.Timeout = TimeSpan.FromSeconds(15));
-		services.AddHttpClient(ConnectAvatarCache.HttpClientName)
-			.ConfigureHttpClient(client => client.Timeout = TimeSpan.FromSeconds(15))
-			.ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
-		services.AddSingleton<IConnectIdentityClient, ConnectIdentityClient>();
-		services.AddSingleton<IConnectCredentialStore, SecretServiceConnectCredentialStore>();
-		services.AddSingleton<IConnectSuspensionFloor, ConnectSuspensionFloor>();
-		services.AddSingleton<ConnectTokenPersister>();
-		services.AddSingleton(sp => new ConnectSignInFlow(sp.GetRequiredService<IConnectIdentityClient>(),
-			sp.GetRequiredService<TimeProvider>(),
-			sp.GetRequiredService<Serilog.ILogger>()));
-		services.AddSingleton<IConnectSignInFlow>(sp => sp.GetRequiredService<ConnectSignInFlow>());
-		services.AddSingleton(sp => new ConnectSessionService(sp.GetRequiredService<IConnectIdentityClient>(),
-			sp.GetRequiredService<IConnectCredentialStore>(),
-			sp.GetRequiredService<ConnectTokenPersister>(),
-			sp.GetRequiredService<ConnectSignInFlow>(),
-			sp.GetRequiredService<IConnectSuspensionFloor>(),
-			sp.GetRequiredService<TimeProvider>(),
-			sp.GetRequiredService<Serilog.ILogger>()));
-		services.AddSingleton<IConnectSessionService>(sp => sp.GetRequiredService<ConnectSessionService>());
-		services.AddSingleton<IConnectAvatarCache, ConnectAvatarCache>();
-		services.AddHostedService<ConnectSessionBackgroundService>();
-		services.AddHostedService<Connect.ConnectSessionNotifier>();
+		services.AddSingleton<IConnectSessionService, SignedOutConnectSessionService>();
 
 		services.AddSingleton(StorePlatformOptions.Resolve(BuildConfig.Channel,
 			Environment.GetEnvironmentVariable(StorePlatformOptions.BaseUrlEnvironmentVariable)));
@@ -945,25 +912,6 @@ public class Startup
 		services.AddSingleton<CompanionCommandRequests>();
 		services.AddSingleton<CompanionDeviceRegistry>();
 		services.AddSingleton<ICompanionDeviceApi>(sp => sp.GetRequiredService<CompanionDeviceRegistry>());
-		services.AddSingleton(provider => new CompanionLicenseTokens(CompanionLicenseTokens.ProductionKeys,
-			provider.GetRequiredService<Serilog.ILogger>(),
-			provider.GetRequiredService<TimeProvider>()));
-		services.AddHttpClient(PlatformLicenseClient.HttpClientName)
-			.ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
-		services.AddSingleton<IPlatformLicenseClient, PlatformLicenseClient>();
-		services.AddHttpClient(PlatformLicenseAccountClient.HttpClientName)
-			.ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
-		services.AddSingleton<IPlatformLicenseAccountClient, PlatformLicenseAccountClient>();
-		services.AddHttpClient(PlatformAnnouncementClient.HttpClientName)
-			.ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
-		services.AddSingleton<IPlatformAnnouncementClient, PlatformAnnouncementClient>();
-		services.AddSingleton<IAnnouncementService, AnnouncementService>();
-		services.AddHostedService<AnnouncementRefreshBackgroundService>();
-		services.AddHostedService<AnnouncementBroadcastBackgroundService>();
-		services.AddSingleton<CompanionLicenseService>();
-		services.AddSingleton<ICompanionLicenseService>(sp => sp.GetRequiredService<CompanionLicenseService>());
-		services.AddHostedService<CompanionLicenseBackgroundService>();
-		services.AddHostedService<CompanionLicenseAccountSyncBackgroundService>();
 		services.AddHttpClient(CompanionAppReleaseClient.HttpClientName)
 			.ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
 		services.AddSingleton<ICompanionAppReleaseClient, CompanionAppReleaseClient>();

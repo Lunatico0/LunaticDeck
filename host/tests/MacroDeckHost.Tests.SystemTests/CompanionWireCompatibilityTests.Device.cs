@@ -9,10 +9,6 @@ namespace MacroDeckHost.Tests.SystemTests;
 
 internal sealed partial class CompanionWireCompatibilityTests
 {
-	private const string SyncLicense = """
-									   [{"license":null,"proof":null,"trialDeviceId":"compat-trial-1","trialStarted":false}]
-									   """;
-
 	private const string UnknownVideoSession = """[{"sessionId":"compat-video-1"}]""";
 
 	private const string ImageData
@@ -73,7 +69,7 @@ internal sealed partial class CompanionWireCompatibilityTests
 	}
 
 	[Test]
-	public async Task An_installed_companion_takes_commands_and_syncs_its_license_notifications_and_video()
+	public async Task An_installed_companion_takes_commands_and_syncs_its_notifications_and_video()
 	{
 		var host = await StartHostAsync();
 		var connection = await ConnectCompanionAsync(host);
@@ -93,7 +89,6 @@ internal sealed partial class CompanionWireCompatibilityTests
 			"the host sets up a reporting Companion as an integration configuration");
 		var command = await companion.UntilAsync(frame => IsMessage(frame, "CompanionCommandEvent"));
 
-		var license = await companion.RequestAsync("3-license", "SyncCompanionLicense", SyncLicense);
 		var notification = await companion.RequestAsync("4-notification",
 			"RespondToNotification",
 			$$"""[{"id":"{{Guid.NewGuid()}}","actionId":null}]""");
@@ -114,12 +109,6 @@ internal sealed partial class CompanionWireCompatibilityTests
 		{
 			Assert.That((string?)command["payload"]?["command"], Is.EqualTo("vibrate"), vibrate.ToJsonString());
 			Assert.That(IsNullOr(command["payload"]?["requestId"], JsonValueKind.String), Is.True);
-
-			Assert.That(Kind(license), Is.EqualTo("response"), license.ToJsonString());
-			Assert.That(license["payload"]?.GetValueKind(), Is.EqualTo(JsonValueKind.Object));
-			Assert.That(IsNullOr(license["payload"]?["license"], JsonValueKind.String), Is.True);
-			Assert.That(IsNullOr(license["payload"]?["trialStartedAt"], JsonValueKind.Number), Is.True);
-			Assert.That(IsKind(license["payload"]?["revokedLicenseIds"], JsonValueKind.Array), Is.True);
 
 			Assert.That((string?)notification["payload"]?["status"],
 				Is.EqualTo("not-found"),

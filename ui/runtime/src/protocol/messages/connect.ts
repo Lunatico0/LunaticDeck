@@ -28,12 +28,3 @@ export interface GetConnectSessionResponse {
   signInFailure: ConnectSignInFailure | null;
   accountManagementUrl: string;
 }
-
-export interface StartConnectSignInResponse {
-  verificationUriComplete: string;
-  verificationUri: string;
-  userCode: string;
-  expiresAtUtc: string;
-}
-
-export interface ConnectSessionChangedNotification {}

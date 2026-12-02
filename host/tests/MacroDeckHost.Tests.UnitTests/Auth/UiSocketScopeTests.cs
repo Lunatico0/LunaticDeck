@@ -64,7 +64,6 @@ public partial class UiSocketScopeTests
 		["SendUiEvent"] = false,
 		["FlushUiSession"] = false,
 		["ReportCompanionState"] = false,
-		["SyncCompanionLicense"] = false,
 		["GetVideoStreams"] = false,
 		["OpenVideoStream"] = false,
 		["KeepAliveVideoStream"] = false,

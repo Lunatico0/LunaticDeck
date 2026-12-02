@@ -102,18 +102,14 @@ describe('SettingsModalComponent', () => {
       'getBackupSettings',
       'getBackupRecoveryKeyState',
       'getBackupStatus',
-      'getConnectSession',
-      'getConnectAvatarUrl',
-      'onConnectSessionChanged',
       'getLocalization',
       'updateLocalizationSettings',
       'getMigrationSources',
     ]);
-    // ConnectAccountService reads this in a constructor effect, so every category in the modal
+    // DeveloperModeService reads this in a constructor effect, so every category in the modal
     // needs it - createSpyObj only stubs methods, never signal-valued properties.
     Object.defineProperty(api, 'connectionStateSignal', { value: signal('disconnected') });
     api.onNotification.and.returnValue(EMPTY);
-    api.onConnectSessionChanged.and.returnValue(EMPTY);
     api.onAdbStateChanged.and.returnValue(EMPTY);
     api.getWebClientTargets.and.resolveTo([]);
     api.getBackups.and.resolveTo({ backups: [], retentionKeepLatest: 7 });
@@ -160,17 +156,6 @@ describe('SettingsModalComponent', () => {
     api.getDeveloperSettings.and.resolveTo({ enabled: false });
     api.getStoreStatus.and.resolveTo({ developerMode: false } as Awaited<ReturnType<ApiService['getStoreStatus']>>);
     api.updateDeveloperSettings.and.resolveTo({ enabled: false });
-    api.getConnectSession.and.resolveTo({
-      status: 'signedOut',
-      connectivity: 'ok',
-      offlineSince: null,
-      account: null,
-      lastSuccessfulRefreshUtc: null,
-      message: null,
-      signInFailure: null,
-      accountManagementUrl: 'https://accounts.macro-deck.app/',
-    });
-    api.getConnectAvatarUrl.and.returnValue('http://localhost/api/connect/avatar');
     api.getLocalization.and.resolveTo({
       culture: 'en', fallbackCulture: 'en', translations: {}, availableCultures: ['en'], followSystem: false,
     });
@@ -594,43 +579,5 @@ describe('SettingsModalComponent', () => {
     expect(getComputedStyle(section).maxWidth).toBe('none');
 
     expect(getComputedStyle(body).overflowY).toBe('auto');
-  });
-
-  it('pins the account block above every settings category', () => {
-    const account = fixture.nativeElement.querySelector('.settings-modal__account') as Node;
-    const rail = fixture.nativeElement.querySelector('shared-settings-nav') as Node;
-
-    expect(account).toBeTruthy();
-    expect(rail).toBeTruthy();
-    // DOCUMENT_POSITION_FOLLOWING on the rail (relative to account) means account comes first.
-    expect(account.compareDocumentPosition(rail) & Node.DOCUMENT_POSITION_FOLLOWING)
-      .toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-  });
-
-  it('keeps the account block first when the rail collapses', async () => {
-    const account = (): Node => fixture.nativeElement.querySelector('.settings-modal__account');
-    const rail = (): Node => fixture.nativeElement.querySelector('shared-settings-nav');
-
-    expect(account().compareDocumentPosition(rail()) & Node.DOCUMENT_POSITION_FOLLOWING)
-      .toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-
-    narrowQuery.emit(true);
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    expect(account().compareDocumentPosition(rail()) & Node.DOCUMENT_POSITION_FOLLOWING)
-      .toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-  });
-
-  it('switches to the account pane and labels it, without adding it to the category rail', () => {
-    expect(fixture.nativeElement.querySelectorAll('.settings-nav__item').length).toBe(17);
-
-    component.selectAccount();
-    fixture.detectChanges();
-
-    expect(service.activeCategory()).toBe('account');
-    expect(component.activeLabel()).toBe('Account');
-    expect(fixture.nativeElement.querySelector('app-account-settings')).toBeTruthy();
-    expect(fixture.nativeElement.querySelector('.settings-modal__account')?.getAttribute('aria-current')).toBe('true');
   });
 });

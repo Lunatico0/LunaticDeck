@@ -1,17 +1,14 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { AppStrings, Strings } from '@macro-deck/runtime';
 import { ButtonComponent, ModalComponent, LocalizationService, TranslatePipe, dismissModal } from '@shared';
-import { AvatarComponent } from '../../account/avatar.component';
 import { LoadingStateComponent } from '../../feedback/loading-state/loading-state.component';
 import { TooltipDirective } from '../../overlay/tooltip/tooltip.directive';
 import { SettingsNavComponent } from '../../settings/settings-nav/settings-nav.component';
 import { NavItem, NavItemGroup } from '../../../domain/navigation.interface';
-import { ConnectAccountService } from '../../../services/connect-account.service';
 import { DeveloperModeService } from '../../../services/developer-mode.service';
 import { RestartNoticeService } from '../../../services/restart-notice.service';
 import { SettingsCategory, SettingsModalService } from '../../../services/settings-modal.service';
 import { AboutSettingsComponent } from './sections/about-settings.component';
-import { AccountSettingsComponent } from './sections/account-settings.component';
 import { AdbSettingsComponent } from './sections/adb-settings.component';
 import { AiClientsSettingsComponent } from './sections/ai-clients-settings.component';
 import { AppearanceSettingsComponent } from './sections/appearance-settings.component';
@@ -57,16 +54,12 @@ function writePersistedRailCollapsed(collapsed: boolean): void {
   }
 }
 
-const PINNED_CATEGORY_LABEL_KEYS: Partial<Record<SettingsCategory, string>> = {
-  account: AppStrings.Settings.Modal.AccountNavLabel,
-};
-
 @Component({
   selector: 'app-settings-modal',
   standalone: true,
-  imports: [ModalComponent, ButtonComponent, LoadingStateComponent, SettingsNavComponent, AvatarComponent,
+  imports: [ModalComponent, ButtonComponent, LoadingStateComponent, SettingsNavComponent,
     TooltipDirective, TranslatePipe,
-    AccountSettingsComponent, AppearanceSettingsComponent,
+    AppearanceSettingsComponent,
     StartupSettingsComponent, LanguageSettingsComponent,
     SecuritySettingsComponent, NetworkSettingsComponent, DevicesSettingsComponent, AdbSettingsComponent,
     UsbSettingsComponent,
@@ -80,7 +73,6 @@ const PINNED_CATEGORY_LABEL_KEYS: Partial<Record<SettingsCategory, string>> = {
 export class SettingsModalComponent {
   private readonly settingsModal = inject(SettingsModalService);
   protected readonly restartNotice = inject(RestartNoticeService);
-  protected readonly connect = inject(ConnectAccountService);
   private readonly developerMode = inject(DeveloperModeService);
 
   @ViewChild(ModalComponent) private readonly modal?: ModalComponent;
@@ -156,15 +148,8 @@ export class SettingsModalComponent {
   readonly activeLabel = computed(() => {
     const id = this.activeCategory();
     const items = this.categoryGroups().flatMap(group => group.items);
-    const pinnedKey = PINNED_CATEGORY_LABEL_KEYS[id];
-    if (pinnedKey) {
-      return this.localization.translateKey(pinnedKey);
-    }
     return items.find(category => category.id === id)?.label ?? '';
   });
-
-  readonly accountName = computed(() =>
-    this.connect.session()?.account?.displayName ?? this.localization.translateKey(AppStrings.Settings.Modal.AccountDefaultName));
 
   constructor() {
     void this.restartNotice.refresh();
@@ -207,10 +192,6 @@ export class SettingsModalComponent {
 
   selectCategory(id: string): void {
     this.settingsModal.setCategory(id as SettingsCategory);
-  }
-
-  selectAccount(): void {
-    this.settingsModal.setCategory('account');
   }
 
   restartNow(): void {

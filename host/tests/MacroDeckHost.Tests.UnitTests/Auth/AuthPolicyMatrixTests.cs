@@ -486,53 +486,6 @@ public class AuthPolicyMatrixTests
 	}
 
 	[Test]
-	public async Task The_companion_license_status_is_admin_only_and_no_route_issues_a_test_license()
-	{
-		var clientStatus = await Send(HttpMethod.Get, "/api/settings/license", _clientToken);
-		var adminStatus = await Send(HttpMethod.Get, "/api/settings/license", _adminToken);
-		var adminIssue = await SendJson(HttpMethod.Post, "/api/settings/license/test", new { }, _adminToken);
-		var afterIssue = await Send(HttpMethod.Get, "/api/settings/license", _adminToken);
-		using var status = JsonDocument.Parse(await afterIssue.Content.ReadAsStringAsync());
-
-		Assert.Multiple(() =>
-		{
-			Assert.That(clientStatus.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
-			Assert.That(adminStatus.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-			Assert.That(adminIssue.Content.Headers.ContentType?.MediaType, Is.Not.EqualTo("application/json"));
-			Assert.That(status.RootElement.GetProperty("licensed").GetBoolean(), Is.False);
-		});
-	}
-
-	[Test]
-	public async Task Redeeming_a_promo_code_is_admin_only_and_answers_with_a_status()
-	{
-		var client = await SendJson(HttpMethod.Post,
-			"/api/settings/license/promo-code",
-			new { code = "ABCD" },
-			_clientToken);
-		var blank = await SendJson(HttpMethod.Post,
-			"/api/settings/license/promo-code",
-			new { code = " " },
-			_adminToken);
-		var signedOut = await SendJson(HttpMethod.Post,
-			"/api/settings/license/promo-code",
-			new { code = "ABCD" },
-			_adminToken);
-		using var blankBody = JsonDocument.Parse(await blank.Content.ReadAsStringAsync());
-		using var signedOutBody = JsonDocument.Parse(await signedOut.Content.ReadAsStringAsync());
-
-		Assert.Multiple(() =>
-		{
-			Assert.That(client.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
-			Assert.That(blank.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-			Assert.That(blankBody.RootElement.GetProperty("status").GetString(), Is.EqualTo("invalid"));
-			Assert.That(signedOutBody.RootElement.GetProperty("status").GetString(), Is.EqualTo("signedOut"));
-			Assert.That(signedOutBody.RootElement.GetProperty("retryAfterSeconds").ValueKind,
-				Is.EqualTo(JsonValueKind.Null));
-		});
-	}
-
-	[Test]
 	public async Task The_companion_app_routes_are_admin_only()
 	{
 		var clientResponses = new[]

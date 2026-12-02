@@ -586,25 +586,9 @@ internal sealed class StorePlatformClientTests
 
 		public event EventHandler<ConnectSessionSnapshot>? SessionChanged;
 
-		public Task Initialize(CancellationToken cancellationToken = default)
+		public void Raise(ConnectSessionSnapshot snapshot)
 		{
-			return Task.CompletedTask;
-		}
-
-		public Task<ConnectSignInStart> StartSignIn(CancellationToken cancellationToken = default)
-		{
-			throw new NotSupportedException();
-		}
-
-		public Task CancelSignIn(CancellationToken cancellationToken = default)
-		{
-			return Task.CompletedTask;
-		}
-
-		public Task SignOut(CancellationToken cancellationToken = default)
-		{
-			SessionChanged?.Invoke(this, ConnectSessionSnapshot.SignedOut);
-			return Task.CompletedTask;
+			SessionChanged?.Invoke(this, snapshot);
 		}
 
 		public Task<string> GetAccessToken(CancellationToken cancellationToken = default)

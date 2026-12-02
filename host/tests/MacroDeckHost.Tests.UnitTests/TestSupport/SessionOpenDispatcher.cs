@@ -68,7 +68,6 @@ internal static class SessionOpenDispatcher
 			transport: null!,
 			webSocketTransport: new WebSocketUiTransport(),
 			companions: null!,
-			licenses: null!,
 			accessTokenCutoff: new AccessTokenCutoff(),
 			deviceSessionGuard: new DeviceSessionGuard(),
 			videoStreams: null!,

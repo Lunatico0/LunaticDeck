@@ -1,6 +1,5 @@
 using System.Reflection;
 using MacroDeckHost.Application.Backups;
-using MacroDeckHost.Application.Connect;
 using MacroDeckHost.Application.Integrations.ConfigFlow;
 using MacroDeckHost.Application.Secrets;
 using MacroDeckHost.Application.Ui.Transport;
@@ -29,8 +28,7 @@ public class McpToolSurfaceTests
 		typeof(IBackupService),
 		typeof(IRestoreService),
 		typeof(IBackupRecoveryKeyService),
-		typeof(IIntegrationConfigStore),
-		typeof(IConnectCredentialStore)
+		typeof(IIntegrationConfigStore)
 	];
 
 	[Test]

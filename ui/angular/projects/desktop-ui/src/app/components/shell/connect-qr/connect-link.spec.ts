@@ -12,7 +12,7 @@ describe('connect link v3', () => {
     version: '3.0.0-test',
   };
 
-  const prefix = 'https://connect.macro-deck.app/';
+  const prefix = 'lunaticdeck://connect/';
   const referenceHost: GetConnectionInfoResponse = {
     ...info,
     instanceName: 'Companion test host',
@@ -67,7 +67,7 @@ describe('connect link v3', () => {
       ],
     }, '');
 
-    expect(link).toMatch(/^https:\/\/connect\.macro-deck\.app\/\d+$/);
+    expect(link).toMatch(/^lunaticdeck:\/\/connect\/\d+$/);
     expect(linkBytes(link)).toEqual([
       3, 1, 0x48, 1,
       2, 10, ...Array.from('deck.local', (c) => c.charCodeAt(0)), 0x20, 0x02, 1,

@@ -7,7 +7,6 @@ import {
   CompanionAppDeviceState,
   CompanionAppError,
   CompanionAppStatus,
-  CompanionLicenseChangedEvent,
   TransportError,
 } from '@macro-deck/runtime';
 import {
@@ -21,7 +20,6 @@ import {
 } from '@shared';
 import { FileSaveService } from '../../../../services/file-save.service';
 import { SettingsModalService } from '../../../../services/settings-modal.service';
-import { LicenseSettingsComponent } from './license-settings.component';
 
 const S = AppStrings.Settings.CompanionApp;
 
@@ -48,7 +46,6 @@ const UPDATABLE: ReadonlySet<CompanionAppDeviceState> = new Set(['UpdateAvailabl
   standalone: true,
   imports: [
     ButtonComponent,
-    LicenseSettingsComponent,
     SettingsRowComponent,
     SettingsSectionComponent,
     ToggleSwitchComponent,
@@ -66,7 +63,6 @@ export class CompanionAppSettingsComponent {
   private loadRequest = 0;
 
   readonly status = signal<CompanionAppStatus | null>(null);
-  readonly unlicensed = signal(false);
   readonly loadFailed = signal(false);
   readonly checking = signal(false);
   readonly autoUpdateBusy = signal(false);
@@ -84,15 +80,10 @@ export class CompanionAppSettingsComponent {
       .pipe(takeUntilDestroyed())
       .subscribe(() => void this.load());
     this.api
-      .onNotification<CompanionLicenseChangedEvent>('CompanionLicenseChangedEvent')
-      .pipe(takeUntilDestroyed())
-      .subscribe(() => void this.loadLicense());
-    this.api
       .onAdbStateChanged()
       .pipe(takeUntilDestroyed())
       .subscribe(() => void this.load());
     void this.load();
-    void this.loadLicense();
   }
 
   async checkNow(): Promise<void> {
@@ -237,15 +228,6 @@ export class CompanionAppSettingsComponent {
       if (request === this.loadRequest) {
         this.loadFailed.set(true);
       }
-    }
-  }
-
-  private async loadLicense(): Promise<void> {
-    try {
-      const license = await this.api.getCompanionLicense();
-      this.unlicensed.set(!license.verificationUnavailable && (!license.licensed || license.isTest));
-    } catch {
-      this.unlicensed.set(false);
     }
   }
 

@@ -1,37 +1,12 @@
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { CompanionAppDevice, CompanionAppStatus, CompanionLicenseStatus, TransportError } from '@macro-deck/runtime';
+import { CompanionAppDevice, CompanionAppStatus, TransportError } from '@macro-deck/runtime';
 import { ApiService } from '@shared';
 import { EMPTY } from 'rxjs';
-import { ConnectAccountService } from '../../../../services/connect-account.service';
 import { DeveloperModeService } from '../../../../services/developer-mode.service';
 import { FileSaveService } from '../../../../services/file-save.service';
 import { SettingsModalService } from '../../../../services/settings-modal.service';
 import { CompanionAppSettingsComponent } from './companion-app-settings.component';
-
-const UNLICENSED: CompanionLicenseStatus = {
-  licensed: false,
-  licenseId: null,
-  source: null,
-  keyId: null,
-  issuedAt: null,
-  purchasedAt: null,
-  billingId: null,
-  isTest: false,
-  accountSync: 'unknown',
-  issuePending: false,
-  nextIssueAttemptAt: null,
-  verificationUnavailable: false,
-};
-
-const LICENSED: CompanionLicenseStatus = {
-  ...UNLICENSED,
-  licensed: true,
-  licenseId: '0190f3a2b4c64d8e9f0a1b2c3d4e5f60',
-  source: 'google-play',
-  keyId: 'prod-2026',
-  issuedAt: Date.UTC(2026, 0, 1),
-};
 
 function device(overrides: Partial<CompanionAppDevice>): CompanionAppDevice {
   return {
@@ -68,7 +43,6 @@ describe('CompanionAppSettingsComponent', () => {
 
   beforeEach(async () => {
     api = jasmine.createSpyObj<ApiService>('ApiService', [
-      'getCompanionLicense',
       'getCompanionApp',
       'checkCompanionAppUpdate',
       'installCompanionApp',
@@ -79,7 +53,6 @@ describe('CompanionAppSettingsComponent', () => {
       'downloadCompanionApk',
     ]);
     fileSave = jasmine.createSpyObj<FileSaveService>('FileSaveService', ['save']);
-    api.getCompanionLicense.and.resolveTo(UNLICENSED);
     api.getCompanionApp.and.resolveTo(status());
     api.onNotification.and.returnValue(EMPTY);
     api.onAdbStateChanged.and.returnValue(EMPTY);
@@ -90,7 +63,6 @@ describe('CompanionAppSettingsComponent', () => {
         provideZonelessChangeDetection(),
         { provide: ApiService, useValue: api },
         { provide: DeveloperModeService, useValue: { enabled: signal(false) } },
-        { provide: ConnectAccountService, useValue: { isSignedIn: signal(true) } },
         { provide: FileSaveService, useValue: fileSave },
       ],
     }).compileComponents();
@@ -109,45 +81,12 @@ describe('CompanionAppSettingsComponent', () => {
     return (fixture.nativeElement as HTMLElement).querySelector(`[data-testid="${testId}"]`)?.textContent?.trim();
   }
 
-  it('warns that an ADB install only runs as a trial while the host has no license', async () => {
-    const fixture = await create();
-
-    const notice = text(fixture, 'companion-app-no-license');
-    expect(notice).toContain('7-day trial');
-    expect(notice).toContain('App Store');
-    expect(notice).toContain('Google Play');
-  });
-
   it('explains that the installed app is not the Google Play version and needs no Play services', async () => {
     const fixture = await create();
 
     const note = text(fixture, 'companion-app-direct-build');
     expect(note).toContain('not the one from Google Play');
     expect(note).toContain('does not need Google Play services');
-  });
-
-  it('drops the trial warning once the host holds a purchased license', async () => {
-    api.getCompanionLicense.and.resolveTo(LICENSED);
-
-    const fixture = await create();
-
-    expect(text(fixture, 'companion-app-no-license')).toBeUndefined();
-  });
-
-  it('shows no trial warning while the host cannot check licenses', async () => {
-    api.getCompanionLicense.and.resolveTo({ ...UNLICENSED, verificationUnavailable: true });
-
-    const fixture = await create();
-
-    expect(text(fixture, 'companion-app-no-license')).toBeUndefined();
-  });
-
-  it('keeps the trial warning for a test license', async () => {
-    api.getCompanionLicense.and.resolveTo({ ...LICENSED, isTest: true, source: 'test' });
-
-    const fixture = await create();
-
-    expect(text(fixture, 'companion-app-no-license')).toBeDefined();
   });
 
   it('sends the user to the ADB settings while ADB is off', async () => {

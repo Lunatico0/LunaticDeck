@@ -16,10 +16,8 @@ import { SidebarComponent } from './sidebar/sidebar.component';
 import { SettingsModalComponent } from './settings-modal/settings-modal.component';
 import { UpdateModalComponent } from './update-modal/update-modal.component';
 import { WhatsNewModalComponent } from './whats-new-modal/whats-new-modal.component';
-import { AnnouncementModalComponent } from './announcement-modal/announcement-modal.component';
 import { StoreRatingPromptModalComponent } from './store-rating-prompt-modal/store-rating-prompt-modal.component';
 import { GitHubStarPromptModalComponent } from './github-star-prompt-modal/github-star-prompt-modal.component';
-import { AnnouncementService } from '../../services/announcement.service';
 import { StoreRatingPromptService } from '../../services/store-rating-prompt.service';
 import { GitHubStarPromptService } from '../../services/github-star-prompt.service';
 import { MigrationOfferService } from '../../services/migration-offer.service';
@@ -39,7 +37,6 @@ import { FooterBarComponent } from './footer-bar/footer-bar.component';
     SettingsModalComponent,
     UpdateModalComponent,
     WhatsNewModalComponent,
-    AnnouncementModalComponent,
     StoreRatingPromptModalComponent,
     GitHubStarPromptModalComponent,
     ConnectionPanelComponent,
@@ -56,14 +53,12 @@ export class ShellComponent implements AfterViewInit {
   protected readonly settingsModal = inject(SettingsModalService);
   protected readonly updateModal = inject(UpdateModalService);
   protected readonly postUpdateChangelog = inject(PostUpdateChangelogService);
-  private readonly announcements = inject(AnnouncementService);
   private readonly ratingPrompt = inject(StoreRatingPromptService);
   private readonly githubStarPrompt = inject(GitHubStarPromptService);
   private readonly onboarding = inject(OnboardingService);
   private readonly migrationOffer = inject(MigrationOfferService);
   private readonly migrationWizard = inject(MigrationWizardService);
 
-  private readonly announcementShown = signal(false);
   private readonly ratingPromptShown = signal(false);
   private readonly githubStarPromptShown = signal(false);
 
@@ -77,17 +72,14 @@ export class ShellComponent implements AfterViewInit {
     && !this.migrationWizard.isOpen()
     && ModalComponent.openCount() === 0);
 
-  protected readonly announcementVisible = computed(() =>
-    this.announcements.pending() !== null && (this.announcementShown() || this.shellIdle()));
-
   protected readonly ratingPromptVisible = computed(() =>
     this.ratingPrompt.pending() !== null
-    && (this.ratingPromptShown() || (this.announcements.pending() === null && this.shellIdle())));
+    && (this.ratingPromptShown() || this.shellIdle()));
 
   protected readonly githubStarPromptVisible = computed(() =>
     this.githubStarPrompt.pending()
     && (this.githubStarPromptShown()
-      || (this.announcements.pending() === null && this.ratingPrompt.pending() === null && this.shellIdle())));
+      || (this.ratingPrompt.pending() === null && this.shellIdle())));
 
   protected readonly collapsedSidebarWidthCss = `${SIDEBAR_COLLAPSED_WIDTH}px`;
 
@@ -100,8 +92,6 @@ export class ShellComponent implements AfterViewInit {
   constructor() {
     inject(DestroyRef).onDestroy(() => this.resizeObserver?.disconnect());
     void this.postUpdateChangelog.load();
-    // Once on screen the announcement counts among the open modals itself, so it stays until dismissed.
-    effect(() => this.announcementShown.set(this.announcementVisible()));
     effect(() => this.ratingPromptShown.set(this.ratingPromptVisible()));
     effect(() => this.githubStarPromptShown.set(this.githubStarPromptVisible()));
   }

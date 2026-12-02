@@ -225,7 +225,6 @@ public class SetDeviceClientSettingsDispatchTests
 			null!,
 			null!,
 			null!,
-			null!,
 			new AccessTokenCutoff(),
 			new DeviceSessionGuard(),
 			null!,

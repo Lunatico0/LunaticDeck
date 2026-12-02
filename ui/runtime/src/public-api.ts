@@ -789,11 +789,9 @@ export {
 export {
   type ConnectAccount,
   type ConnectConnectivity,
-  type ConnectSessionChangedNotification,
   type ConnectSessionStatus,
   type ConnectSignInFailure,
   type GetConnectSessionResponse,
-  type StartConnectSignInResponse,
 } from './protocol/messages/connect';
 export {
   type Device,
@@ -1021,12 +1019,6 @@ export {
   type MusicPlayerStateChangedNotification,
   type MusicPlayerStatePayload,
 } from './protocol/messages/music-player';
-export {
-  type Announcement,
-  type AnnouncementChangedEvent,
-  type GetPendingAnnouncementResponse,
-  type MarkAnnouncementSeenRequest,
-} from './protocol/messages/announcements';
 export { type GetGitHubStarPromptResponse } from './protocol/messages/feedback';
 export {
   type GetUserNotificationsResponse,
@@ -1215,12 +1207,6 @@ export {
   type GetAppearanceSettingsResponse,
   type GetAutostartSettingsResponse,
   type GetDataDirectoryResponse,
-  type CompanionLicenseAccountSync,
-  type CompanionLicenseChangedEvent,
-  type CompanionLicenseStatus,
-  type CompanionPromoCodeStatus,
-  type RedeemCompanionPromoCodeRequest,
-  type RedeemCompanionPromoCodeResponse,
   type CompanionAppChangedEvent,
   type CompanionAppConnectedApp,
   type CompanionAppDevice,

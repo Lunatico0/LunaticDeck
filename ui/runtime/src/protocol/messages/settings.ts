@@ -343,47 +343,6 @@ export interface DeveloperSettingsChangedEvent {
   enabled: boolean;
 }
 
-export interface CompanionLicenseStatus {
-  licensed: boolean;
-  licenseId: string | null;
-  source: string | null;
-  keyId: string | null;
-  issuedAt: number | null;
-  purchasedAt: number | null;
-  billingId: string | null;
-  isTest: boolean;
-  accountSync: CompanionLicenseAccountSync;
-  issuePending: boolean;
-  nextIssueAttemptAt: number | null;
-  verificationUnavailable: boolean;
-}
-
-export type CompanionLicenseAccountSync = 'unknown' | 'synced' | 'signedOut';
-
-export interface CompanionLicenseChangedEvent {}
-
-export interface RedeemCompanionPromoCodeRequest {
-  code: string;
-}
-
-export type CompanionPromoCodeStatus =
-  | 'redeemed'
-  | 'accountLicenseExists'
-  | 'alreadyLicensed'
-  | 'invalid'
-  | 'expired'
-  | 'alreadyRedeemed'
-  | 'revoked'
-  | 'accountSuspended'
-  | 'rateLimited'
-  | 'unavailable'
-  | 'signedOut';
-
-export interface RedeemCompanionPromoCodeResponse {
-  status: CompanionPromoCodeStatus;
-  retryAfterSeconds: number | null;
-}
-
 export type CompanionAppDeviceState =
   | 'NotAuthorized'
   | 'Checking'

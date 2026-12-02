@@ -3,7 +3,6 @@ using System.Text.Json;
 using MacroDeck.Sdk.VideoStreams;
 using MacroDeckHost.Application.Auth;
 using MacroDeckHost.Application.Devices;
-using MacroDeckHost.Application.Licensing;
 using MacroDeckHost.Application.Logging;
 using MacroDeckHost.Application.MusicPlayer;
 using MacroDeckHost.Application.Rendering;
@@ -13,7 +12,6 @@ using MacroDeckHost.Application.Ui.Transport;
 using MacroDeckHost.Application.Ui.Transport.Messages.Devices;
 using MacroDeckHost.Application.Ui.Transport.Messages.Folders;
 using MacroDeckHost.Application.Ui.Transport.Messages.Integrations;
-using MacroDeckHost.Application.Ui.Transport.Messages.Licensing;
 using MacroDeckHost.Application.Ui.Transport.Messages.Logging;
 using MacroDeckHost.Application.Ui.Transport.Messages.MusicPlayer;
 using MacroDeckHost.Application.Ui.Transport.Messages.FolderViews;
@@ -105,7 +103,6 @@ public sealed class UiWebSocketDispatcher : IDisposable
 	private readonly IUiTransport _transport;
 	private readonly WebSocketUiTransport _webSocketTransport;
 	private readonly CompanionDeviceRegistry _companions;
-	private readonly ICompanionLicenseService _licenses;
 	private readonly AccessTokenCutoff _accessTokenCutoff;
 	private readonly DeviceSessionGuard _deviceSessionGuard;
 	private readonly IVideoStreamSessionBroker _videoStreams;
@@ -161,7 +158,6 @@ public sealed class UiWebSocketDispatcher : IDisposable
 		IUiTransport transport,
 		WebSocketUiTransport webSocketTransport,
 		CompanionDeviceRegistry companions,
-		ICompanionLicenseService licenses,
 		AccessTokenCutoff accessTokenCutoff,
 		DeviceSessionGuard deviceSessionGuard,
 		IVideoStreamSessionBroker videoStreams,
@@ -215,7 +211,6 @@ public sealed class UiWebSocketDispatcher : IDisposable
 		_transport = transport;
 		_webSocketTransport = webSocketTransport;
 		_companions = companions;
-		_licenses = licenses;
 		_accessTokenCutoff = accessTokenCutoff;
 		_deviceSessionGuard = deviceSessionGuard;
 		_videoStreams = videoStreams;
@@ -369,8 +364,6 @@ public sealed class UiWebSocketDispatcher : IDisposable
 					_registeredClientId),
 				"FlushUiSession" => _uiSessions.FlushSession(Arg<FlushUiSessionRequest>(payload, 0), _connectionId),
 				"ReportCompanionState" => await ReportCompanionState(Arg<ReportCompanionStateRequest>(payload, 0)),
-				"SyncCompanionLicense" => await SyncCompanionLicense(Arg<SyncCompanionLicenseRequest?>(payload, 0),
-					cancellationToken),
 				"GetVideoStreams" => VideoStreamUiMapping.ToResponse(_videoStreamProviders.GetProviders()),
 				"OpenVideoStream" => OpenVideoStream(Arg<OpenVideoStreamRequest?>(payload, 0)),
 				"KeepAliveVideoStream" => VideoStream(Arg<KeepAliveVideoStreamRequest?>(payload, 0)?.SessionId,
@@ -610,20 +603,6 @@ public sealed class UiWebSocketDispatcher : IDisposable
 
 		return await _setDeviceClientSettings.Handle(new SetDeviceClientSettingsRequest
 				{ DeviceId = deviceId, SettingsButtonHidden = change.SettingsButtonHidden },
-			cancellationToken);
-	}
-
-	private async Task<SyncCompanionLicenseResponse> SyncCompanionLicense(
-		SyncCompanionLicenseRequest? request,
-		CancellationToken cancellationToken)
-	{
-		if (!Guid.TryParse(_principal.FindFirst(AuthDefaults.DeviceClaim)?.Value, out _))
-		{
-			throw new UiWebSocketDispatchException("forbidden");
-		}
-
-		return await _licenses.SyncAsync(_connectionId,
-			request ?? new SyncCompanionLicenseRequest(),
 			cancellationToken);
 	}
 

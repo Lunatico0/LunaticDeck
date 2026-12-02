@@ -4,7 +4,6 @@ using MacroDeck.Sdk.Actions;
 using MacroDeck.Sdk.Variables;
 using MacroDeckHost.Tests.UnitTests.TestSupport;
 using MacroDeckHost.Application.Auth;
-using MacroDeckHost.Application.Licensing;
 using MacroDeckHost.Application.Ui.Transport;
 using MacroDeckHost.Application.Ui.Transport.Messages.Devices;
 using MacroDeckHost.Integrations.Companion.Actions;
@@ -197,8 +196,7 @@ internal sealed class CompanionStateAndActionsTests
 
 	internal static UiWebSocketDispatcher Dispatcher(
 		CompanionHarness harness,
-		ClaimsPrincipal principal,
-		ICompanionLicenseService? licenses = null)
+		ClaimsPrincipal principal)
 	{
 		return new UiWebSocketDispatcher("connection-1",
 			principal,
@@ -240,7 +238,6 @@ internal sealed class CompanionStateAndActionsTests
 			null!,
 			null!,
 			harness.DeviceRegistry,
-			licenses!,
 			new AccessTokenCutoff(),
 			GuardFor(principal.Claims),
 			null!,

@@ -1,6 +1,4 @@
 <div class="companion-app">
-  <app-license-settings />
-
   <shared-settings-section
     [heading]="'macrodeck.app:Settings.CompanionApp.InstallHeading' | translate"
     [description]="'macrodeck.app:Settings.CompanionApp.InstallDescription' | translate">
@@ -8,16 +6,6 @@
       <span class="icon icon-info icon-sm" aria-hidden="true"></span>
       <p>{{ 'macrodeck.app:Settings.CompanionApp.DirectBuildNote' | translate }}</p>
     </div>
-
-    @if (unlicensed()) {
-      <div class="companion-app__notice companion-app__notice--warning" role="status" data-testid="companion-app-no-license">
-        <span class="icon icon-alert-triangle icon-sm" aria-hidden="true"></span>
-        <div>
-          <p class="companion-app__notice-title">{{ 'macrodeck.app:Settings.CompanionApp.NoLicenseTitle' | translate }}</p>
-          <p>{{ 'macrodeck.app:Settings.CompanionApp.NoLicenseMessage' | translate }}</p>
-        </div>
-      </div>
-    }
 
     @if (status(); as current) {
       @if (!current.adbEnabled) {

@@ -248,7 +248,6 @@ internal sealed class VideoStreamUiDispatchTests : UiSessionFixture
 			transport: null!,
 			webSocketTransport: null!,
 			companions: companion?.DeviceRegistry!,
-			licenses: null!,
 			accessTokenCutoff: new AccessTokenCutoff(),
 			deviceSessionGuard: new DeviceSessionGuard(),
 			videoStreams: _world.Broker,

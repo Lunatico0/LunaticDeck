@@ -74,62 +74,6 @@
   }
 }
 
-// Pinned above the category rail (issue #524) - a full-width row, not a nav item, so it survives
-// the narrow-viewport tab-strip collapse below instead of shrinking into an unreadable avatar tab.
-.settings-modal__account {
-  display: grid;
-  grid-template-columns: var(--settings-nav-icon-column) minmax(0, 1fr);
-  align-items: center;
-  width: 100%;
-  padding: var(--space-2) 0;
-  border: none;
-  border-radius: var(--radius-lg);
-  background-color: var(--color-bg-secondary);
-  color: inherit;
-  font: inherit;
-  text-align: start;
-  transition: background-color var(--transition-fast);
-
-  &:hover {
-    background-color: var(--color-bg-hover);
-  }
-
-  &:focus-visible {
-    @include ds.focus-ring;
-  }
-
-  &[aria-current='true'] {
-    background-color: var(--color-accent-muted);
-  }
-}
-
-.settings-modal__account-avatar {
-  justify-self: center;
-}
-
-.settings-modal__account-info {
-  display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-  min-width: 0;
-  padding-inline-end: var(--space-3);
-  overflow: hidden;
-  transition: opacity var(--transition-slow), transform var(--transition-slow);
-}
-
-.settings-modal__account-name {
-  font-size: var(--text-sm);
-  font-weight: var(--font-medium);
-  color: var(--color-text-primary);
-  @include ds.truncate;
-}
-
-.settings-modal__account-status {
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-  @include ds.truncate;
-}
-
 .settings-modal__pane {
   display: flex;
   flex-direction: column;
@@ -218,8 +162,7 @@
     width: var(--settings-rail-collapsed-width);
   }
 
-  .settings-modal__brand,
-  .settings-modal__account-info {
+  .settings-modal__brand {
     opacity: 0;
     transform: translateX(-0.25rem);
   }

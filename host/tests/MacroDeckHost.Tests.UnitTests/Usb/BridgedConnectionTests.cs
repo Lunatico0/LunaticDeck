@@ -8,7 +8,6 @@ using MacroDeckHost.Application.Configuration;
 using MacroDeckHost.Application.Usb;
 using MacroDeckHost.Auth;
 using MacroDeckHost.Infrastructure.Usb.Native;
-using MacroDeckHost.Licensing;
 using MacroDeckHost.Tests.UnitTests.Delegation;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Connections;
@@ -170,10 +169,9 @@ public class BridgedConnectionTests
 	}
 
 	[Test]
-	public void Identity_and_license_transfer_rate_limits_count_each_bridged_device_separately()
+	public void Identity_rate_limit_counts_each_bridged_device_separately()
 	{
 		using var identity = HostIdentityRateLimit.Create();
-		using var transfer = LegacyLicenseTransferRateLimit.Create();
 
 		Assert.Multiple(() =>
 		{
@@ -182,15 +180,6 @@ public class BridgedConnectionTests
 					.IsAcquired,
 				Is.True);
 			Assert.That(identity.AttemptAcquire(Context(IPAddress.Loopback, null, "/api/auth/identity")).IsAcquired,
-				Is.True);
-
-			Assert.That(Exhausts(transfer,
-					"/api/legacy/md2-app/license-transfer",
-					LegacyLicenseTransferRateLimit.PerAddressLimit),
-				Is.True);
-			Assert.That(transfer.AttemptAcquire(
-						Context(IPAddress.Loopback, "usb:OTHER", "/api/legacy/md2-app/license-transfer"))
-					.IsAcquired,
 				Is.True);
 		});
 	}

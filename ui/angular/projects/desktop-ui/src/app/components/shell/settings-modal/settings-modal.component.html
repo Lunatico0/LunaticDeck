@@ -19,24 +19,6 @@
           <span class="icon icon-sidebar icon-md" aria-hidden="true"></span>
         </button>
       </div>
-      <button
-        type="button"
-        class="settings-modal__account"
-        [sharedTooltip]="accountName()"
-        [tooltipDisabled]="!railCollapsed()"
-        [attr.aria-label]="railCollapsed() ? accountName() : null"
-        [attr.aria-current]="activeCategory() === 'account' ? 'true' : null"
-        (click)="selectAccount()">
-        <shared-avatar
-          class="settings-modal__account-avatar"
-          size="sm"
-          [src]="connect.avatarUrl()"
-          [name]="accountName()" />
-        <span class="settings-modal__account-info">
-          <span class="settings-modal__account-name">{{ accountName() }}</span>
-          <span class="settings-modal__account-status">{{ connect.statusLabel() }}</span>
-        </span>
-      </button>
       <shared-settings-nav
         [groups]="categoryGroups()"
         [activeId]="activeCategory()"
@@ -78,9 +60,6 @@
 
       <div class="settings-modal__body">
         @switch (activeCategory()) {
-          @case ('account') {
-            <app-account-settings />
-          }
           @case ('appearance') {
             <app-appearance-settings />
           }

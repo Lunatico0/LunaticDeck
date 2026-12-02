@@ -37,7 +37,6 @@ import {
   CommitRestoreResponse,
   CompleteUiModalRequest,
   CompleteUiModalResponse,
-  ConnectSessionChangedNotification,
   CopyWidgetStyleResponse,
   CreateAutomationRequest,
   CreateAutomationResponse,
@@ -129,11 +128,8 @@ import {
   GetBackupStatusResponse,
   GetConfigEntriesResponse,
   GetConnectionInfoResponse,
-  GetConnectSessionResponse,
   GetDataDirectoryResponse,
   CompleteOnboardingResponse,
-  CompanionLicenseStatus,
-  RedeemCompanionPromoCodeResponse,
   CompanionAppStatus,
   InstallCompanionAppResponse,
   GetDeveloperSettingsResponse,
@@ -141,7 +137,6 @@ import {
   UpdateExtensionSettingsRequest,
   UpdateExtensionSettingsResponse,
   GetOnboardingStateResponse,
-  GetPendingAnnouncementResponse,
   GetGitHubStarPromptResponse,
   GetDeviceSetupResponse,
   GetDevicesResponse,
@@ -239,7 +234,6 @@ import {
   LocalizedText,
   LoginRequest,
   LogoutDeviceResponse,
-  MarkAnnouncementSeenRequest,
   MigrationImportResponse,
   MigrationPreviewResponse,
   MigrationRequestBody,
@@ -317,7 +311,6 @@ import {
   SetWidgetsPinnedRequest,
   SetWidgetsPinnedResponse,
   StartConfigFlowResponse,
-  StartConnectSignInResponse,
   StoreCatalogSection,
   StoreExtensionKind,
   StoreOperationActionResponse,
@@ -1566,14 +1559,6 @@ export class ApiService {
     return this.http('PUT', '/api/settings/extensions', request);
   }
 
-  getCompanionLicense(): Promise<CompanionLicenseStatus> {
-    return this.http('GET', '/api/settings/license');
-  }
-
-  redeemCompanionPromoCode(code: string): Promise<RedeemCompanionPromoCodeResponse> {
-    return this.http('POST', '/api/settings/license/promo-code', { code });
-  }
-
   getCompanionApp(): Promise<CompanionAppStatus> {
     return this.http('GET', '/api/settings/companion-app');
   }
@@ -2457,32 +2442,6 @@ export class ApiService {
     return this.onNotification<HostLockStateChangedEvent>('HostLockStateChangedEvent');
   }
 
-  // Macro Deck Connect (issue #524)
-  getConnectSession(): Promise<GetConnectSessionResponse> {
-    return this.http('GET', '/api/connect/session');
-  }
-
-  // The returned authorizeUrl must be opened in the system browser, never navigated to in-app.
-  startConnectSignIn(): Promise<StartConnectSignInResponse> {
-    return this.http('POST', '/api/connect/signin/start');
-  }
-
-  cancelConnectSignIn(): Promise<void> {
-    return this.http('POST', '/api/connect/signin/cancel');
-  }
-
-  signOutConnect(): Promise<void> {
-    return this.http('POST', '/api/connect/signout');
-  }
-
-  getConnectAvatarUrl(): string {
-    return `${this.baseUrl}/api/connect/avatar`;
-  }
-
-  onConnectSessionChanged(): Observable<ConnectSessionChangedNotification> {
-    return this.onNotification<ConnectSessionChangedNotification>('ConnectSessionChangedNotification');
-  }
-
   getLogs(request: GetLogsRequest = {}): Promise<GetLogsResponse> {
     const query = new URLSearchParams();
     if (request.limit !== undefined) {
@@ -2520,14 +2479,6 @@ export class ApiService {
 
   getLogSources(): Promise<GetLogSourcesResponse> {
     return this.http('GET', '/api/logs/sources');
-  }
-
-  getPendingAnnouncement(): Promise<GetPendingAnnouncementResponse> {
-    return this.http('GET', '/api/announcements/pending');
-  }
-
-  markAnnouncementSeen(request: MarkAnnouncementSeenRequest): Promise<void> {
-    return this.http('POST', '/api/announcements/seen', request);
   }
 
   getNotifications(): Promise<GetUserNotificationsResponse> {

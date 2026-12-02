@@ -25,7 +25,7 @@ export function encodeConnectLink(info: GetConnectionInfoResponse, token: string
       ? String(bytes[i] * 256 + bytes[i + 1]).padStart(5, '0')
       : String(bytes[i]).padStart(3, '0');
   }
-  return `https://connect.macro-deck.app/${digits}`;
+  return `lunaticdeck://connect/${digits}`;
 }
 
 // Readers reject anything after the token but exactly 0 or 12 bytes, so a malformed value is left out.
