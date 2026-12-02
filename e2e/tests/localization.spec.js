@@ -12,9 +12,9 @@ const CATALOGS = [
   { namespace: 'macrodeck', base: 'sdk/src/MacroDeck.Localization/Resources/Strings' },
 ];
 
-const PROFILE_NAME = 'E2E Lokalisierung';
-const BUTTON_LABEL = 'Knopf';
-const VARIABLE_NAME = 'e2e_l10n_wert';
+const PROFILE_NAME = 'E2E Localización';
+const BUTTON_LABEL = 'Botón';
+const VARIABLE_NAME = 'e2e_l10n_valor';
 const SEEDED_TEXT = [PROFILE_NAME, BUTTON_LABEL, VARIABLE_NAME];
 
 const PLACEHOLDER = /\{[A-Za-z_][A-Za-z0-9_.]*\}/;
@@ -46,16 +46,16 @@ function readResx(path) {
 
 function readCatalogs() {
   const english = new Map();
-  const german = new Map();
+  const spanish = new Map();
   for (const { namespace, base } of CATALOGS) {
     for (const [key, value] of readResx(join(repositoryRoot, `${base}.resx`))) {
       english.set(`${namespace}:${key}`, value);
     }
-    for (const [key, value] of readResx(join(repositoryRoot, `${base}.de.resx`))) {
-      german.set(`${namespace}:${key}`, value);
+    for (const [key, value] of readResx(join(repositoryRoot, `${base}.es.resx`))) {
+      spanish.set(`${namespace}:${key}`, value);
     }
   }
-  return { english, german };
+  return { english, spanish };
 }
 
 function escapeRegExp(text) {
@@ -70,11 +70,11 @@ function matcherFor(sentence) {
   return text => pattern.test(text);
 }
 
-function englishSentences({ english, german }, seeded) {
-  const germanCorpus = [...german.values()];
+function englishSentences({ english, spanish }, seeded) {
+  const spanishCorpus = [...spanish.values()];
   const sentences = [];
   for (const [key, value] of english) {
-    const translation = german.get(key);
+    const translation = spanish.get(key);
     if (!translation || translation === value) {
       continue;
     }
@@ -83,7 +83,7 @@ function englishSentences({ english, german }, seeded) {
       continue;
     }
     const matches = matcherFor(value);
-    if (germanCorpus.some(matches) || seeded.some(matches)) {
+    if (spanishCorpus.some(matches) || seeded.some(matches)) {
       continue;
     }
     sentences.push({ key, value, matches });
@@ -92,9 +92,9 @@ function englishSentences({ english, german }, seeded) {
 }
 
 const catalogs = readCatalogs();
-const de = key => {
-  const value = catalogs.german.get(`macrodeck.app:${key}`) ?? catalogs.german.get(`macrodeck:${key}`);
-  expect(value, `German value of ${key}`).toBeTruthy();
+const es = key => {
+  const value = catalogs.spanish.get(`macrodeck.app:${key}`) ?? catalogs.spanish.get(`macrodeck:${key}`);
+  expect(value, `Spanish value of ${key}`).toBeTruthy();
   return value;
 };
 const en = key => catalogs.english.get(`macrodeck.app:${key}`) ?? catalogs.english.get(`macrodeck:${key}`);
@@ -120,20 +120,20 @@ function violations(rawText) {
   return found;
 }
 
-async function expectGermanPage(page, where) {
+async function expectSpanishPage(page, where) {
   await expect.poll(async () => violations(await page.locator('body').innerText()), {
-    message: `${where} shows only German text`,
+    message: `${where} shows only Spanish text`,
     timeout: 10_000,
   }).toEqual([]);
 }
 
-async function useGerman(api) {
-  await api.put('/api/settings/localization', { culture: 'de' });
+async function useSpanish(api) {
+  await api.put('/api/settings/localization', { culture: 'es' });
 }
 
-// pages.js dismisses the Platform announcement by its English button, which a German UI never shows.
-async function openGermanDesktop(page, host) {
-  const gotIt = new RegExp(`^(${escapeRegExp(de('Dialogs.Notice.GotIt'))}|${escapeRegExp(en('Dialogs.Notice.GotIt'))})$`);
+// pages.js dismisses the Platform announcement by its English button, which a Spanish UI never shows.
+async function openSpanishDesktop(page, host) {
+  const gotIt = new RegExp(`^(${escapeRegExp(es('Dialogs.Notice.GotIt'))}|${escapeRegExp(en('Dialogs.Notice.GotIt'))})$`);
   await page.addLocatorHandler(page.locator('app-announcement-modal .modal-overlay'), async overlay => {
     await overlay.getByRole('button', { name: gotIt }).dispatchEvent('click');
   });
@@ -144,7 +144,7 @@ async function openGermanDesktop(page, host) {
 
 // Pages are sidebar links, panels are sidebar buttons, and a badge count joins the accessible name.
 function navEntry(page, role, key) {
-  return page.getByRole(role, { name: new RegExp(`(^|\\s)${escapeRegExp(de(key))}(\\s|$)`) });
+  return page.getByRole(role, { name: new RegExp(`(^|\\s)${escapeRegExp(es(key))}(\\s|$)`) });
 }
 
 let seeded = null;
@@ -163,16 +163,16 @@ test('the catalogs yield English sentences to look for', () => {
   expect(ENGLISH_SENTENCES.length).toBeGreaterThan(500);
 });
 
-test('the desktop UI shows only German on the deck, settings, automations, variables and integrations', async ({ page, api, host }) => {
+test('the desktop UI shows only Spanish on the deck, settings, automations, variables and integrations', async ({ page, api, host }) => {
   test.setTimeout(120_000);
-  await useGerman(api);
-  await openGermanDesktop(page, host);
-  await expect.poll(() => page.evaluate(() => document.documentElement.lang)).toBe('de');
-  await expectGermanPage(page, 'the deck');
+  await useSpanish(api);
+  await openSpanishDesktop(page, host);
+  await expect.poll(() => page.evaluate(() => document.documentElement.lang)).toBe('es');
+  await expectSpanishPage(page, 'the deck');
 
   await navEntry(page, 'button', 'Settings.Title').click();
   await expect(page.getByRole('dialog')).toBeVisible();
-  await expectGermanPage(page, 'the settings dialog');
+  await expectSpanishPage(page, 'the settings dialog');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
@@ -183,41 +183,41 @@ test('the desktop UI shows only German on the deck, settings, automations, varia
     ['Nav.Deck', 'the deck after navigating back'],
   ]) {
     await navEntry(page, 'link', key).click();
-    await expectGermanPage(page, where);
+    await expectSpanishPage(page, where);
   }
   await expect(page.getByText(VARIABLE_NAME)).toHaveCount(0);
 });
 
-async function webClientInGerman(browser, api, host) {
+async function webClientInSpanish(browser, api, host) {
   await api.useEnglish();
   const web = await connectWebClient(browser, host, api);
   await api.openProfileOnDevice(web.device.id, seeded.profile.id);
   await expect(webTile(web.page, seeded.button.id)).toContainText(BUTTON_LABEL);
   const catalogReloaded = web.page.waitForResponse(response =>
     new URL(response.url()).pathname === '/api/localization' && response.ok());
-  await useGerman(api);
+  await useSpanish(api);
   await catalogReloaded;
   return web;
 }
 
-test('the Web Client deck and its settings switch to German and show only German', async ({ browser, api, host }) => {
-  const web = await webClientInGerman(browser, api, host);
-  await expectGermanPage(web.page, 'the Web Client deck');
+test('the Web Client deck and its settings switch to Spanish and show only Spanish', async ({ browser, api, host }) => {
+  const web = await webClientInSpanish(browser, api, host);
+  await expectSpanishPage(web.page, 'the Web Client deck');
 
   await web.page.locator('.wc-client-settings-trigger').click();
-  await expect(web.page.getByText(de('Settings.Appearance.Dark'), { exact: true })).toBeVisible();
-  await expectGermanPage(web.page, 'the Web Client settings');
+  await expect(web.page.getByText(es('Settings.Appearance.Dark'), { exact: true })).toBeVisible();
+  await expectSpanishPage(web.page, 'the Web Client settings');
   await web.context.close();
 });
 
-test('the Web Client settings button is relabelled in German without a reload', async ({ browser, api, host }) => {
-  const web = await webClientInGerman(browser, api, host);
+test('the Web Client settings button is relabelled in Spanish without a reload', async ({ browser, api, host }) => {
+  const web = await webClientInSpanish(browser, api, host);
   await expect(web.page.locator('.wc-client-settings-trigger'))
-    .toHaveAccessibleName(de('WebClient.Settings.OpenSettings'));
+    .toHaveAccessibleName(es('WebClient.Settings.OpenSettings'));
   await web.context.close();
 });
 
-test('an open Web Client settings dialog switches to German without closing', async ({ browser, api, host }) => {
+test('an open Web Client settings dialog switches to Spanish without closing', async ({ browser, api, host }) => {
   await api.useEnglish();
   const web = await connectWebClient(browser, host, api);
   await web.page.locator('.wc-client-settings-trigger').click();
@@ -227,19 +227,19 @@ test('an open Web Client settings dialog switches to German without closing', as
 
   const catalogReloaded = web.page.waitForResponse(response =>
     new URL(response.url()).pathname === '/api/localization' && response.ok());
-  await useGerman(api);
+  await useSpanish(api);
   await catalogReloaded;
 
-  await expect(dialog.locator('.wc-client-settings-title')).toHaveText(de('Settings.Title'));
+  await expect(dialog.locator('.wc-client-settings-title')).toHaveText(es('Settings.Title'));
   await expect(dialog).toHaveAttribute('data-e2e-opened', 'before');
-  await expect(dialog.getByText(de('Settings.Appearance.Dark'), { exact: true })).toBeVisible();
-  await expect(dialog.getByText(de('WebClient.Account.SignOut'), { exact: true })).toBeVisible();
-  await expect(dialog.locator('.wc-client-settings-close')).toHaveAccessibleName(de('Common.Close'));
-  await expectGermanPage(web.page, 'the Web Client settings left open across the switch');
+  await expect(dialog.getByText(es('Settings.Appearance.Dark'), { exact: true })).toBeVisible();
+  await expect(dialog.getByText(es('WebClient.Account.SignOut'), { exact: true })).toBeVisible();
+  await expect(dialog.locator('.wc-client-settings-close')).toHaveAccessibleName(es('Common.Close'));
+  await expectSpanishPage(web.page, 'the Web Client settings left open across the switch');
   await web.context.close();
 });
 
-test('an open Web Client device setup wizard switches to German without closing', async ({ browser, api, host }) => {
+test('an open Web Client device setup wizard switches to Spanish without closing', async ({ browser, api, host }) => {
   await api.useEnglish();
   const web = await connectWebClient(browser, host, api);
   await web.page.locator('.wc-client-settings-trigger').click();
@@ -250,19 +250,19 @@ test('an open Web Client device setup wizard switches to German without closing'
 
   const catalogReloaded = web.page.waitForResponse(response =>
     new URL(response.url()).pathname === '/api/localization' && response.ok());
-  await useGerman(api);
+  await useSpanish(api);
   await catalogReloaded;
 
-  await expect(wizard.locator('.wc-setup-title')).toHaveText(de('WebClient.DeviceSetup.Title'));
+  await expect(wizard.locator('.wc-setup-title')).toHaveText(es('WebClient.DeviceSetup.Title'));
   await expect(wizard).toHaveAttribute('data-e2e-opened', 'before');
-  await expect(wizard.getByText(de('WebClient.DeviceSetup.StepCertificate'), { exact: true })).toBeVisible();
-  await expect(wizard.locator('.wc-setup-close')).toHaveAccessibleName(de('Common.Close'));
-  await expectGermanPage(web.page, 'the device setup wizard left open across the switch');
+  await expect(wizard.getByText(es('WebClient.DeviceSetup.StepCertificate'), { exact: true })).toBeVisible();
+  await expect(wizard.locator('.wc-setup-close')).toHaveAccessibleName(es('Common.Close'));
+  await expectSpanishPage(web.page, 'the device setup wizard left open across the switch');
   await web.context.close();
 });
 
-test('a host notification is raised in German and shown in German in the notifications panel', async ({ page, api, host, playwright }) => {
-  await useGerman(api);
+test('a host notification is raised in Spanish and shown in Spanish in the notifications panel', async ({ page, api, host, playwright }) => {
+  await useSpanish(api);
   await api.call('DELETE', '/api/notifications', undefined, { expectOk: false });
   const username = `e2e-falsch-${randomBytes(3).toString('hex')}`;
   const anonymous = await playwright.request.newContext();
@@ -272,9 +272,9 @@ test('a host notification is raised in German and shown in German in the notific
   expect(login.ok()).toBe(false);
   await anonymous.dispose();
 
-  const title = de('Notifications.FailedLogin');
+  const title = es('Notifications.FailedLogin');
   expect(title).not.toBe(en('Notifications.FailedLogin'));
-  const template = de('Notifications.FailedLoginMessage.One').replace('{username}', username);
+  const template = es('Notifications.FailedLoginMessage.One').replace('{username}', username);
   const message = new RegExp(`^${template.split('{ip}').map(escapeRegExp).join('.+')}$`);
 
   let notification = null;
@@ -284,10 +284,10 @@ test('a host notification is raised in German and shown in German in the notific
   }, { message: 'the failed login raises a notification' }).toBe(title);
   expect(notification.message).toMatch(message);
 
-  await openGermanDesktop(page, host);
+  await openSpanishDesktop(page, host);
   await navEntry(page, 'button', 'Nav.Notifications').click();
-  const panel = page.getByRole('complementary', { name: de('Nav.Notifications'), exact: true });
+  const panel = page.getByRole('complementary', { name: es('Nav.Notifications'), exact: true });
   await expect(panel).toContainText(title);
   await expect(panel).toContainText(notification.message);
-  await expectGermanPage(page, 'the notifications panel');
+  await expectSpanishPage(page, 'the notifications panel');
 });

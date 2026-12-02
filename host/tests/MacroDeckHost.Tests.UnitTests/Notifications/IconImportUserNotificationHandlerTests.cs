@@ -126,8 +126,8 @@ public class IconImportUserNotificationHandlerTests
 	{
 		var store = new UserNotificationStore();
 		var cache = new FakeIconPackCache();
-		cache.AddPack(_packId, "Mein Paket");
-		var handler = CreateHandler(store, cache, "de");
+		cache.AddPack(_packId, "Mi paquete");
+		var handler = CreateHandler(store, cache, "es");
 
 		var skippedOne = Batch(IconImportBatchState.Completed);
 		skippedOne.Skipped = 1;
@@ -141,9 +141,9 @@ public class IconImportUserNotificationHandlerTests
 		{
 			Assert.That(notifications.Select(n => n.Title),
 				Is.EquivalentTo(new[]
-					{ "Nichts in Mein Paket zu importieren", "Symbole werden in Mein Paket importiert" }));
+					{ "Nada que importar en Mi paquete", "Importando iconos en Mi paquete" }));
 			Assert.That(notifications.Select(n => n.Message),
-				Does.Contain("1 Datei war schon in diesem Paket und wurde übersprungen."));
+				Does.Contain("1 archivo ya estaba en este paquete y se omitió."));
 		});
 	}
 

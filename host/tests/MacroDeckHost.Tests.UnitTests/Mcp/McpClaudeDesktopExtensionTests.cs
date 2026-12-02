@@ -14,9 +14,9 @@ namespace MacroDeckHost.Tests.UnitTests.Mcp;
 
 public partial class McpEndpointTests
 {
-	private const string GermanExtensionDescription
-		= "Lässt Claude mit deinem Macro-Deck-Setup auf diesem Computer arbeiten: Buttons, Ordner und "
-		+ "Automationen ansehen und erstellen und Aktionen ausführen. Claude sieht deine Geheimnisse nie.";
+	private const string SpanishExtensionDescription
+		= "Permite que Claude trabaje con tu configuración de Macro Deck en este equipo: ver y crear botones, "
+		+ "carpetas y automatizaciones, y ejecutar acciones. Claude nunca ve tus secretos.";
 
 	private static readonly byte[] _pngSignature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
 
@@ -30,7 +30,7 @@ public partial class McpEndpointTests
 		Assume.That(ClaudeDesktopPlatform, "Claude Desktop runs on macOS and Windows only");
 		using var shell = new FakeShellExecutable();
 		var token = await CreateToken();
-		await SetLocalization(new { culture = "de" });
+		await SetLocalization(new { culture = "es" });
 
 		HttpResponseMessage response;
 		try
@@ -85,7 +85,7 @@ public partial class McpEndpointTests
 			Assert.That(validation.IsValid, Is.True, JsonSerializer.Serialize(validation));
 			Assert.That(manifest["manifest_version"]!.GetValue<string>(), Is.EqualTo("0.3"));
 			Assert.That(manifest["display_name"]!.GetValue<string>(), Is.EqualTo("Macro Deck"));
-			Assert.That(manifest["description"]!.GetValue<string>(), Is.EqualTo(GermanExtensionDescription));
+			Assert.That(manifest["description"]!.GetValue<string>(), Is.EqualTo(SpanishExtensionDescription));
 			Assert.That(server["type"]!.GetValue<string>(), Is.EqualTo("binary"));
 			Assert.That(server["mcp_config"]!["command"]!.GetValue<string>(), Is.EqualTo(shell.Executable));
 			Assert.That(server["mcp_config"]!["args"]!.AsArray().Select(arg => arg!.GetValue<string>()),

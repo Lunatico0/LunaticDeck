@@ -165,30 +165,30 @@ public class PublicListenerUnavailableNotifierTests
 	{
 		var fixture = CreateFixture(true,
 			endpoints: HttpsThatCouldNotBeOpened(),
-			culture: "de");
+			culture: "es");
 
 		await fixture.Notifier.NotifyIfUnavailable();
 
 		var notification = fixture.Notifications.Snapshot().Single();
 		Assert.Multiple(() =>
 		{
-			Assert.That(notification.Title, Is.EqualTo("HTTPS läuft nicht"));
-			Assert.That(notification.Message, Does.Contain("über HTTP erreichbar"));
+			Assert.That(notification.Title, Is.EqualTo("HTTPS no está en marcha"));
+			Assert.That(notification.Message, Does.Contain("accesible por HTTP"));
 		});
 	}
 
 	[Test]
 	public async Task An_unreachable_host_reports_in_that_language_too()
 	{
-		var fixture = CreateFixture(false, culture: "de");
+		var fixture = CreateFixture(false, culture: "es");
 
 		await fixture.Notifier.NotifyIfUnavailable();
 
 		var notification = fixture.Notifications.Snapshot().Single();
 		Assert.Multiple(() =>
 		{
-			Assert.That(notification.Title, Is.EqualTo("Macro Deck ist im Netzwerk nicht erreichbar"));
-			Assert.That(notification.Message, Does.Contain("Netzwerkport"));
+			Assert.That(notification.Title, Is.EqualTo("Macro Deck no es accesible en la red"));
+			Assert.That(notification.Message, Does.Contain("puerto de red"));
 		});
 	}
 }

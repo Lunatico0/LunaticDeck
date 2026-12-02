@@ -71,7 +71,7 @@ internal sealed class CachingInitializeBackgroundServiceTests
 		var readiness = new StartupReadiness();
 		var preferences = (FakeLocalizationPreferences)TestLocalization.Preferences;
 		var previous = preferences.Culture;
-		preferences.Culture = "de";
+		preferences.Culture = "es";
 
 		try
 		{
@@ -93,7 +93,7 @@ internal sealed class CachingInitializeBackgroundServiceTests
 
 		// Text, not a reference: whoever renames it later renames a string, and the name it was born
 		// with cannot silently change out from under them when the language does.
-		Assert.That(profileService.CreatedNames, Has.One.EqualTo("Standardprofil"));
+		Assert.That(profileService.CreatedNames, Has.One.EqualTo("Perfil predeterminado"));
 	}
 
 	[Test]

@@ -666,10 +666,10 @@ public class WeatherWidgetViewTests
 		var resolver = new LocalizationResolver(catalogs);
 
 		var english = resolver.Resolve(new LocalizedString(key), "en");
-		var german = resolver.Resolve(new LocalizedString(key), "de");
+		var spanish = resolver.Resolve(new LocalizedString(key), "es");
 
 		Assert.That(english,
-			Is.Not.EqualTo(german),
+			Is.Not.EqualTo(spanish),
 			"an implementation resolving per connection cannot produce identical bytes, so the same bytes "
 			+ "must still decode differently per catalog.");
 

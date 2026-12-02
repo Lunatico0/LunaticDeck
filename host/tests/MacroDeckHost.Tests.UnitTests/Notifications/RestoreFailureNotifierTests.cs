@@ -78,8 +78,8 @@ public class RestoreFailureNotifierTests
 	[Test]
 	public void The_notification_is_shown_in_the_users_language()
 	{
-		var notification = Notify(RestoreFailure.NotApplied, "de").Snapshot().Single();
+		var notification = Notify(RestoreFailure.NotApplied, "es").Snapshot().Single();
 
-		Assert.That(notification.Title, Is.EqualTo("Wiederherstellung fehlgeschlagen"));
+		Assert.That(notification.Title, Is.EqualTo("Error en la restauración"));
 	}
 }

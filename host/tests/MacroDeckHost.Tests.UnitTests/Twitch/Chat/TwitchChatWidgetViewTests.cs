@@ -370,28 +370,14 @@ internal sealed class TwitchChatWidgetViewTests
 	}
 
 	[Test]
-	public async Task A_widget_drawn_in_french_separates_name_and_message_the_french_way()
-	{
-		Connect();
-		await using var session = (await _provider.CreateSessionAsync(
-			new UiSessionRequest { Surface = Surface(UiSurfaceKinds.Widget, culture: "fr"), UiModelVersion = 1 },
-			CancellationToken.None))!;
-		_hub.Post(new ChatMessageReceived(Streamer, TwitchChatHubTests.Message("m1")));
-		_hub.Tick();
-
-		var spans = MessageNodes(session.BuildTree().Root).Single().Properties[UiComponentProperties.Spans];
-		Assert.That(spans[1].GetProperty("text").GetString(), Is.EqualTo(" : "));
-	}
-
-	[Test]
 	public async Task The_picker_sample_is_written_in_the_language_the_surface_names()
 	{
 		await using var english = (await _provider.CreateSessionAsync(
 			new UiSessionRequest { Surface = Surface(UiSurfaceKinds.Preview, true), UiModelVersion = 1 },
 			CancellationToken.None))!;
-		await using var german = (await _provider.CreateSessionAsync(new UiSessionRequest
+		await using var spanish = (await _provider.CreateSessionAsync(new UiSessionRequest
 			{
-				Surface = Surface(UiSurfaceKinds.Preview, true, culture: "de"), UiModelVersion = 1
+				Surface = Surface(UiSurfaceKinds.Preview, true, culture: "es"), UiModelVersion = 1
 			},
 			CancellationToken.None))!;
 
@@ -399,7 +385,7 @@ internal sealed class TwitchChatWidgetViewTests
 			.First()
 			.Properties[UiComponentProperties.Text]
 			.GetString();
-		var germanText = MessageNodes(german.BuildTree().Root)
+		var spanishText = MessageNodes(spanish.BuildTree().Root)
 			.First()
 			.Properties[UiComponentProperties.Text]
 			.GetString();
@@ -410,11 +396,11 @@ internal sealed class TwitchChatWidgetViewTests
 				Does.Contain(TestLocalization.Resolve(
 					Localization.AppStrings.Integrations.StreamChat.Widget.SampleMessage1(),
 					"en")));
-			Assert.That(germanText,
+			Assert.That(spanishText,
 				Does.Contain(TestLocalization.Resolve(
 					Localization.AppStrings.Integrations.StreamChat.Widget.SampleMessage1(),
-					"de")));
-			Assert.That(germanText, Is.Not.EqualTo(englishText));
+					"es")));
+			Assert.That(spanishText, Is.Not.EqualTo(englishText));
 		});
 	}
 

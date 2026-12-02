@@ -16,6 +16,8 @@ namespace MacroDeck.Localization.Tests.UnitTests;
 [TestFixture]
 public class ShippedCatalogTests
 {
+	private static readonly string[] _expectedTranslations = ["es"];
+
 	private static readonly (string Scope, string[] Directory)[] _catalogs =
 	[
 		(LocalizationScope.MacroDeck, ["sdk", "src", "MacroDeck.Localization", "Resources"]),
@@ -153,58 +155,16 @@ public class ShippedCatalogTests
 		});
 	}
 
-	[TestCase("zh")]
-	[TestCase("zh-CN")]
-	[TestCase("zh-SG")]
-	[TestCase("zh-Hans-CN")]
-	public void A_simplified_chinese_system_culture_reaches_the_chinese_catalog_before_english(string systemCulture)
+	[TestCaseSource(nameof(Catalogs))]
+	public void The_catalog_ships_exactly_english_and_spanish(string scope, string[] directory)
 	{
-		foreach (var catalog in _catalogs)
-		{
-			var result = Compile(catalog.Scope, catalog.Directory);
-			var served = LocalizationCultureChain.For(systemCulture, result.DefaultCulture)
-				.First(culture => result.Cultures.Contains(culture, StringComparer.OrdinalIgnoreCase));
+		var result = Compile(scope, directory);
 
-			Assert.That(served, Is.EqualTo("zh"), $"'{catalog.Scope}' must serve {systemCulture} in Chinese");
-		}
-	}
+		var translations = result.Cultures
+			.Where(culture => !string.Equals(culture, result.DefaultCulture, StringComparison.OrdinalIgnoreCase))
+			.Order(StringComparer.OrdinalIgnoreCase);
 
-	[TestCase("zh-TW")]
-	[TestCase("zh-HK")]
-	[TestCase("zh-MO")]
-	[TestCase("zh-Hant-TW")]
-	public void A_traditional_chinese_system_culture_reaches_the_taiwan_catalog(string systemCulture)
-	{
-		foreach (var catalog in _catalogs)
-		{
-			var result = Compile(catalog.Scope, catalog.Directory);
-			var served = LocalizationCultureChain.For(systemCulture, result.DefaultCulture)
-				.First(culture => result.Cultures.Contains(culture, StringComparer.OrdinalIgnoreCase));
-
-			Assert.That(served,
-				Is.EqualTo("zh-TW"),
-				$"'{catalog.Scope}' must serve {systemCulture} in Traditional Chinese");
-		}
-	}
-
-	[Test]
-	public void The_chinese_catalog_carries_chinese_text()
-	{
-		var result = Compile(LocalizationScope.MacroDeck, _catalogs[0].Directory);
-
-		Assert.That(result.Catalog["zh"]["Common.Cancel"], Is.EqualTo("取消"));
-	}
-
-	[Test]
-	public void The_taiwan_catalog_is_written_in_traditional_characters()
-	{
-		var result = Compile(LocalizationScope.MacroDeck, _catalogs[0].Directory);
-
-		Assert.Multiple(() =>
-		{
-			Assert.That(result.Catalog["zh-TW"]["Common.Delete"], Is.EqualTo("刪除"));
-			Assert.That(result.Catalog["zh"]["Common.Delete"], Is.EqualTo("删除"));
-		});
+		Assert.That(translations, Is.EqualTo(_expectedTranslations), $"'{scope}' must ship only Spanish besides the default");
 	}
 
 	private static string[] Placeholders(string text)

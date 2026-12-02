@@ -352,7 +352,7 @@ public class AuthControllerCookieTests
 			TimeProvider.System,
 			store,
 			new FailedLoginNotificationTracker(),
-			new FakeLocalizationPreferences { Culture = "de" },
+			new FakeLocalizationPreferences { Culture = "es" },
 			TestLocalization.Resolver,
 			new FixedHostIdentity())
 		{
@@ -370,8 +370,8 @@ public class AuthControllerCookieTests
 		var notification = store.Snapshot().Single();
 		Assert.Multiple(() =>
 		{
-			Assert.That(notification.Title, Is.EqualTo("Fehlgeschlagener Anmeldeversuch"));
-			Assert.That(notification.Message, Does.Contain("1 fehlgeschlagener Versuch"));
+			Assert.That(notification.Title, Is.EqualTo("Intento de inicio de sesión fallido"));
+			Assert.That(notification.Message, Does.Contain("1 intento fallido"));
 			Assert.That(notification.Message, Does.Contain("203.0.113.7"));
 		});
 	}

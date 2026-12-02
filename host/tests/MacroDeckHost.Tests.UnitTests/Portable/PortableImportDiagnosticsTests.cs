@@ -141,8 +141,8 @@ public class PortableImportDiagnosticsTests
 			Assert.That(error.Message.IsLocalized, Is.True);
 			Assert.That(TestLocalization.Resolve(error.Message, "en"),
 				Does.StartWith("Invalid JSON data at content.json:$.scripts[0].inputs[0].type:"));
-			Assert.That(TestLocalization.Resolve(error.Message, "fr"),
-				Does.StartWith("Données JSON invalides à content.json:$.scripts[0].inputs[0].type:"));
+			Assert.That(TestLocalization.Resolve(error.Message, "es"),
+				Does.StartWith("Datos JSON no válidos en content.json:$.scripts[0].inputs[0].type:"));
 			Assert.That(harness.ProfileCache.GetAll(), Is.Empty);
 			Assert.That(events, Has.Count.EqualTo(1));
 		});

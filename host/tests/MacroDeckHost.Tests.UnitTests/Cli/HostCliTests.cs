@@ -149,10 +149,10 @@ internal sealed class HostCliTests
 		using var stream = new MemoryStream();
 		using (var writer = new StreamWriter(stream, new UTF8Encoding(false), leaveOpen: true))
 		{
-			new HostCli(writer, "ru").Run(HostCommand.ListPlugins, DataRoot());
+			new HostCli(writer, "es").Run(HostCommand.ListPlugins, DataRoot());
 		}
 
-		Assert.That(Encoding.UTF8.GetString(stream.ToArray()), Does.Contain("Плагины не установлены."));
+		Assert.That(Encoding.UTF8.GetString(stream.ToArray()), Does.Contain("No hay plugins instalados."));
 	}
 
 	private (int ExitCode, string Output) Run(HostCommand command)

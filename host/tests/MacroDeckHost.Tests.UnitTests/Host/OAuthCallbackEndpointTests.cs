@@ -118,19 +118,19 @@ public class OAuthCallbackEndpointTests
 	{
 		await using (var scope = _host.Services.CreateAsyncScope())
 		{
-			await scope.ServiceProvider.GetRequiredService<IAppPreferenceService>().SetLocalization("de");
+			await scope.ServiceProvider.GetRequiredService<IAppPreferenceService>().SetLocalization("es");
 		}
 
 		var title = _host.Services.GetRequiredService<ILocalizationResolver>()
-			.Resolve(AppStrings.ConfigFlow.OAuthCallback.CompleteTitle(), "de");
+			.Resolve(AppStrings.ConfigFlow.OAuthCallback.CompleteTitle(), "es");
 		var state = _host.Services.GetRequiredService<IOAuthCallbackCoordinator>().Register(Guid.NewGuid()).State;
 
 		var (_, body) = await Callback($"state={state}&code=abc");
 
 		Assert.Multiple(() =>
 		{
-			Assert.That(body, Does.Contain("<html lang=\"de\""));
-			Assert.That(body, Does.Contain($"<h1>{title}</h1>"));
+			Assert.That(body, Does.Contain("<html lang=\"es\""));
+			Assert.That(body, Does.Contain("<h1>" + WebUtility.HtmlEncode(title) + "</h1>"));
 			Assert.That(body, Does.Not.Contain("Authorization complete"));
 		});
 	}

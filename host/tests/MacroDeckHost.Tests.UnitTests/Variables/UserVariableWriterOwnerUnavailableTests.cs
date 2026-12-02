@@ -39,11 +39,11 @@ public class UserVariableWriterOwnerUnavailableTests
 	[Test]
 	public async Task The_message_follows_the_active_language()
 	{
-		using var harness = await Harness.Create(new WritableProvider(), true, "de");
+		using var harness = await Harness.Create(new WritableProvider(), true, "es");
 
 		var result = await harness.Set("gain", "5");
 
-		Assert.That(result.Message, Is.EqualTo($"{OwnerName} ist gerade nicht verfügbar"));
+		Assert.That(result.Message, Is.EqualTo($"{OwnerName} no está disponible ahora mismo"));
 	}
 
 	[Test]

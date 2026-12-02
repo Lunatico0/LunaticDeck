@@ -411,7 +411,7 @@ public class NetworkSettingsHandlersTests
 	public async Task A_rejection_reaches_the_user_in_their_own_language()
 	{
 		var fixture = CreateFixture();
-		await TestLocalization.Preferences.SetLocalization("de");
+		await TestLocalization.Preferences.SetLocalization("es");
 		try
 		{
 			var portResponse = await fixture.Update.Handle(new UpdateNetworkSettingsRequest { PublicPort = 80 },
@@ -426,12 +426,12 @@ public class NetworkSettingsHandlersTests
 					Is.EqualTo(TestLocalization.Resolve(AppStrings.Settings.Network.PortRangeHint(
 							PublicPortSelector.MinimumConfigurablePort,
 							PublicPortSelector.MaximumConfigurablePort),
-						"de")));
+						"es")));
 				Assert.That(portResponse.Error, Does.Not.StartWith("Enter"));
 				Assert.That(certificateResponse.Error,
 					Is.EqualTo(TestLocalization.Resolve(AppStrings.Settings.Network.Tls.UploadCertificateRequired(),
-						"de")));
-				Assert.That(certificateResponse.Error, Does.Contain("Zertifikat"));
+						"es")));
+				Assert.That(certificateResponse.Error, Does.Contain("certificado"));
 			});
 		}
 		finally

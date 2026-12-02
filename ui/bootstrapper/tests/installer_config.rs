@@ -383,10 +383,38 @@ fn macos_ships_the_apple_events_prompt_in_every_declared_language() {
         "macOS only looks in an .lproj for a bundle that declares its localizations"
     );
 
-    for lproj in [
-        "en", "de", "it", "cs", "pl", "es", "fr", "zh-Hans", "ru", "uk", "ja", "ko", "pt-BR", "ar",
-        "hi", "tr", "nl", "id", "zh-Hant",
-    ] {
+    let shipped = ["en", "es"];
+
+    let mut on_disk: Vec<String> = std::fs::read_dir(manifest_dir().join("packaging/macos"))
+        .expect("packaging/macos")
+        .filter_map(|entry| {
+            let name = entry.ok()?.file_name().to_string_lossy().into_owned();
+            name.strip_suffix(".lproj").map(str::to_owned)
+        })
+        .collect();
+    on_disk.sort();
+    assert_eq!(on_disk, shipped, "only English and Spanish .lproj folders ship");
+
+    let mut mapped: Vec<String> = cfg["bundle"]["resources"]
+        .as_object()
+        .expect("bundle.resources")
+        .keys()
+        .filter_map(|key| {
+            key.strip_prefix("packaging/macos/")
+                .and_then(|rest| rest.strip_suffix(".lproj/InfoPlist.strings"))
+                .map(str::to_owned)
+        })
+        .collect();
+    mapped.sort();
+    assert_eq!(mapped, shipped, "only English and Spanish usage descriptions are mapped");
+
+    let declared = plist.matches("<string>").count();
+    assert!(
+        !plist.contains("<string>de</string>") && declared >= shipped.len(),
+        "Info.plist must not declare the removed localizations"
+    );
+
+    for lproj in shipped {
         let source = format!("packaging/macos/{lproj}.lproj/InfoPlist.strings");
         let target = format!("{lproj}.lproj/InfoPlist.strings");
         assert_eq!(

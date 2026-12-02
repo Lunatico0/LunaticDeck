@@ -32,8 +32,8 @@ public class CalendarNextEventWidgetTests
 		{
 			Assert.That(Title(session), Is.EqualTo("Planning"));
 			Assert.That(When(session), Is.EqualTo(Resolve(expected)));
-			Assert.That(When(session, "de"), Is.EqualTo(Resolve(expected, "de")));
-			Assert.That(When(session, "de"), Is.Not.EqualTo(When(session)), "the countdown follows the language");
+			Assert.That(When(session, "es"), Is.EqualTo(Resolve(expected, "es")));
+			Assert.That(When(session, "es"), Is.Not.EqualTo(When(session)), "the countdown follows the language");
 		});
 	}
 

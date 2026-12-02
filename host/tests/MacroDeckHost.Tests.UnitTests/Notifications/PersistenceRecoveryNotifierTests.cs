@@ -84,7 +84,7 @@ public class PersistenceRecoveryNotifierTests
 	{
 		var store = new UserNotificationStore();
 		var services = new ServiceCollection();
-		services.AddSingleton<IAppPreferenceService>(new FakeLocalizationPreferences { Culture = "de" });
+		services.AddSingleton<IAppPreferenceService>(new FakeLocalizationPreferences { Culture = "es" });
 		var notifier = new PersistenceRecoveryNotifier(store,
 			services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
 			TestLocalization.Resolver);
@@ -95,8 +95,8 @@ public class PersistenceRecoveryNotifierTests
 		Assert.Multiple(() =>
 		{
 			Assert.That(notification.Title,
-				Is.EqualTo("Dateien nach einem abgebrochenen Schreibvorgang wiederhergestellt"));
-			Assert.That(notification.Message, Does.Contain("1 Datei"));
+				Is.EqualTo("Archivos restaurados tras una escritura interrumpida"));
+			Assert.That(notification.Message, Does.Contain("1 archivo"));
 		});
 	}
 
