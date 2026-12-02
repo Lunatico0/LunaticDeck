@@ -4,7 +4,6 @@
     "licenseFile": null,
     "resources": {
       "host-publish/": "host/",
-      "packaging/macos/Assets.car": "Assets.car",
       "packaging/macos/en.lproj/InfoPlist.strings": "en.lproj/InfoPlist.strings",
       "packaging/macos/es.lproj/InfoPlist.strings": "es.lproj/InfoPlist.strings"
     },

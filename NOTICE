@@ -6,12 +6,6 @@ This product is licensed under the Apache License 2.0 (see LICENSE).
 Third-party components and their licenses are listed in THIRD-PARTY-NOTICES.
 The notices below are reproduced as their licenses require.
 
-Macro Deck name, logo and branding assets
------------------------------------------
-The Macro Deck name, logo and branding assets are not licensed under the Apache License 2.0.
-Copyright (c) 2026 Radioactive.exe, licensed exclusively to the Macro Deck project; all other rights
-reserved. Forks and derived products must not use the Macro Deck name or logo.
-
 SixLabors.ImageSharp
 --------------------
 SixLabors.ImageSharp (https://github.com/SixLabors/ImageSharp)

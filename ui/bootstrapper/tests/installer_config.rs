@@ -529,47 +529,6 @@ fn macos_signs_the_app_and_host_for_apple_events_automation() {
 }
 
 #[test]
-fn macos_ships_the_adaptive_app_icon_and_an_icns_fallback() {
-    let cfg = load("tauri.macos.conf.json");
-    assert_eq!(
-        cfg["bundle"]["resources"]["packaging/macos/Assets.car"].as_str(),
-        Some("Assets.car"),
-        "the compiled icon catalog must be staged as Contents/Resources/Assets.car"
-    );
-    assert!(
-        existing_file("packaging/macos/Assets.car"),
-        "packaging/macos/Assets.car is missing - regenerate it with ci/scripts/generate-brand-assets.sh"
-    );
-    assert!(
-        existing_file("packaging/macos/Macro Deck.icon/icon.json"),
-        "the Icon Composer source the catalog is compiled from must stay checked in"
-    );
-
-    let info_plist = cfg["bundle"]["macOS"]["infoPlist"]
-        .as_str()
-        .expect("bundle.macOS.infoPlist must point at the Info.plist carrying CFBundleIconName");
-    let plist = std::fs::read_to_string(manifest_dir().join(info_plist))
-        .unwrap_or_else(|e| panic!("failed to read {info_plist}: {e}"));
-    assert!(
-        plist.contains("<key>CFBundleIconName</key>")
-            && plist.contains("<string>Macro Deck</string>"),
-        "{info_plist} must set CFBundleIconName to the icon's name inside Assets.car"
-    );
-
-    let base = load("tauri.conf.json");
-    let icons = base["bundle"]["icon"]
-        .as_array()
-        .expect("bundle.icon must be an array")
-        .iter()
-        .filter_map(Value::as_str)
-        .collect::<Vec<_>>();
-    assert!(
-        icons.contains(&"icons/icon.icns") && existing_file("icons/icon.icns"),
-        "bundle.icon must keep icons/icon.icns, which is what CFBundleIconFile ends up pointing at"
-    );
-}
-
-#[test]
 fn host_publish_is_a_single_file_launcher_on_the_staged_runtime() {
     // Issue #316: every Mach-O needs a hardened-runtime signature, so the host is one launcher
     // pinned to the signed runtime/ beside it. Trimming stays off: integrations are reflected.

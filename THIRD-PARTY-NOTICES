@@ -2954,14 +2954,10 @@ Lucide icons
   Note: Lucide 1.47.0 icons (MIT for the icons derived from Feather), used in the configuration UI, the web client, the music player and AdGuard Home widgets, the integration icons and the Included icon pack the host ships, some recoloured or placed in a badge.
   Texts: [275]
 
-Macro Deck name, logo and branding assets
-  License: LicenseRef-MacroDeck-Branding
-  Texts: [276]
-
 Product logos of integrated applications
   License: LicenseRef-Trademark-Identification
   Note: OBS Studio, Streamer.bot, Meld, Streamlabs Desktop, SinusBot, Google Calendar, SoundPad and AutoHotkey logos. Trademarks of their respective owners. The Google Calendar logo is Google's 2026 icon from Wikimedia Commons (File:Google_Calendar_icon_(2026).svg), with editor metadata and inline styles removed and a viewBox added. The SoundPad logo is Leppsoft's own, from leppsoft.com/soundpad/images/logos/main-128.png. The AutoHotkey icon is the branded file_type_autohotkey.svg from vscode-icons (github.com/vscode-icons/vscode-icons), unmodified; vscode-icons licenses branded icons under their owner's copyright.
-  Texts: [277]
+  Texts: [276]
 
 Simple Icons (Discord glyph)
   License: CC0-1.0
@@ -2979,13 +2975,13 @@ Weather icons (Makin-Things/weather-icons)
   License: MIT
   URL: https://github.com/Makin-Things/weather-icons
   Note: Weather widget icons, embedded in the host. Artwork (c) ammap.com.
-  Texts: [278]
+  Texts: [277]
 
 WebNowPlaying icon
   License: MIT
   URL: https://github.com/keifufu/WebNowPlaying
   Note: The WebNowPlaying integration icon is adapted from the WebNowPlaying logo.
-  Texts: [279]
+  Texts: [278]
 
 ================================================================================
 License and notice texts
@@ -19418,26 +19414,13 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-[276] Macro Deck name, logo and branding assets
---------------------------------------------------------------------------------
-Macro Deck name, logo and branding assets
-
-Copyright (c) 2026 Radioactive.exe. All rights reserved.
-
-The Macro Deck name, logo, app and tray icons, favicons and other branding assets are not licensed under
-the Apache License 2.0 that covers Macro Deck's source code. They are licensed exclusively to the Macro Deck
-project and may be used only in connection with the official Macro Deck project and its products.
-
-Forks and other derived products must not use the Macro Deck name or logo and must replace the branding
-assets with their own.
-
-[277] Product logos of integrated applications
+[276] Product logos of integrated applications
 --------------------------------------------------------------------------------
 These logos are trademarks of their respective owners. Macro Deck shows them only to identify the application
 an integration connects to; no endorsement by or affiliation with the owners is implied. They are not licensed
 under the Apache License 2.0.
 
-[278] Weather icons (Makin-Things/weather-icons)
+[277] Weather icons (Makin-Things/weather-icons)
 --------------------------------------------------------------------------------
 MIT License
 
@@ -19461,7 +19444,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-[279] WebNowPlaying icon
+[278] WebNowPlaying icon
 --------------------------------------------------------------------------------
 Copyright holders: keifufu (2024)
 
