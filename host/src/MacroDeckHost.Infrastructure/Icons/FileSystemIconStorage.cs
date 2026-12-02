@@ -107,7 +107,7 @@ public sealed class FileSystemIconStorage : IIconStorage
 		var path = Path.Combine(directory, variant + ".webp");
 		var tempPath = path + ".tmp";
 		await File.WriteAllBytesAsync(tempPath, webpData, cancellationToken);
-		File.Move(tempPath, path, true);
+		ReplaceFile(tempPath, path);
 	}
 
 	public async Task<string> WriteVariant(
@@ -140,7 +140,7 @@ public sealed class FileSystemIconStorage : IIconStorage
 		try
 		{
 			await File.WriteAllBytesAsync(tempPath, webpData, cancellationToken);
-			File.Move(tempPath, path, true);
+			ReplaceFile(tempPath, path);
 			return true;
 		}
 		catch (DirectoryNotFoundException)
@@ -268,13 +268,29 @@ public sealed class FileSystemIconStorage : IIconStorage
 			ArrayPool<byte>.Shared.Return(buffer);
 		}
 
-		File.Move(tempPath, path, true);
+		ReplaceFile(tempPath, path);
 		return hash.Finish();
+	}
+
+	private static void ReplaceFile(string tempPath, string path)
+	{
+		// File.Move with overwrite fails with access denied on Windows while a reader holds the target open,
+		// even with FileShare.Delete. File.Replace swaps the name and the open reader keeps the old bytes.
+		try
+		{
+			File.Replace(tempPath, path, null);
+		}
+		catch (FileNotFoundException) when (File.Exists(tempPath))
+		{
+			// The target does not exist yet (or vanished): a plain move is enough.
+			File.Move(tempPath, path, true);
+		}
 	}
 
 	private static FileStream OpenRead(string path)
 	{
-		return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, true);
+		// FileShare.Delete lets a replacement (File.Replace) land while a reader still streams the old file.
+		return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, 81920, true);
 	}
 
 	private static string SanitizeFileName(string name)

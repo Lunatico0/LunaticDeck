@@ -94,15 +94,14 @@ public class IconImageEndpointTests
 		var unchanged = Controller(firstETag);
 		var unchangedResult = await unchanged.GetImage(icon.Id.ToString(), 128, null, CancellationToken.None);
 
-		// Read the first body now: an open file stream blocks the replacement on Windows.
-		var firstBytes = BytesOf(firstResult);
+		// The first body is still unread: an open stream must not block the replacement.
 		await Replace(icon, _replacement);
 		var replaced = Controller(firstETag);
 		var replacedResult = await replaced.GetImage(icon.Id.ToString(), 128, null, CancellationToken.None);
 
 		Assert.Multiple(() =>
 		{
-			Assert.That(firstBytes, Is.EqualTo(_original));
+			Assert.That(BytesOf(firstResult), Is.EqualTo(_original), "a reader opened before the replacement keeps the old bytes");
 			Assert.That(first.Response.Headers.CacheControl.ToString(), Does.Not.Contain("immutable"));
 			Assert.That(first.Response.Headers.CacheControl.ToString(), Does.Contain("no-cache"));
 			Assert.That(firstETag, Is.Not.Empty);

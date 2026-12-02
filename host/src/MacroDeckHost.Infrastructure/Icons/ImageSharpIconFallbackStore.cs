@@ -161,10 +161,11 @@ public sealed class ImageSharpIconFallbackStore : IIconImageFallbackStore, IDisp
 
 	private static FileStream OpenRead(string path)
 	{
+		// FileShare.Delete lets the cached file be deleted or renamed while a reader still streams it.
 		return new FileStream(path,
 			FileMode.Open,
 			FileAccess.Read,
-			FileShare.Read,
+			FileShare.Read | FileShare.Delete,
 			64 * 1024,
 			FileOptions.Asynchronous | FileOptions.SequentialScan);
 	}
