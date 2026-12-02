@@ -10,7 +10,7 @@ public static class RemotePluginIntegrationFactory
 		LocalizedText displayName,
 		string version,
 		RemotePluginCapabilitySnapshot snapshot,
-		IPluginCapabilityInvoker invoker,
+		IPluginCapabilityInvoker hostInvoker,
 		IRemotePluginConnectionState connectionState,
 		IPluginAssetCache assetCache,
 		bool hasIcon,
@@ -20,7 +20,7 @@ public static class RemotePluginIntegrationFactory
 		ArgumentException.ThrowIfNullOrEmpty(pluginId);
 		ArgumentException.ThrowIfNullOrEmpty(version);
 		ArgumentNullException.ThrowIfNull(snapshot);
-		ArgumentNullException.ThrowIfNull(invoker);
+		ArgumentNullException.ThrowIfNull(hostInvoker);
 		ArgumentNullException.ThrowIfNull(connectionState);
 		ArgumentNullException.ThrowIfNull(assetCache);
 
@@ -28,6 +28,10 @@ public static class RemotePluginIntegrationFactory
 		{
 			throw new ArgumentException("A display name is required.", nameof(displayName));
 		}
+
+		// The adapter invokes through a wrapper that fixes its owner. Today the integration is the plugin's
+		// implicit one, so the integration id is the plugin id and the wire bytes do not change.
+		IPluginCapabilityInvoker invoker = new IntegrationScopedInvoker(hostInvoker, pluginId, pluginId);
 
 		return (hasIcon, hasConfigFlow, hasDynamicEventOptions) switch
 		{

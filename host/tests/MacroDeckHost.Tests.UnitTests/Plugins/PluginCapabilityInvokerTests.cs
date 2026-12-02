@@ -85,6 +85,53 @@ public class PluginCapabilityInvokerTests
 	}
 
 	[Test]
+	public async Task A_distinct_IntegrationId_is_carried_in_the_payload()
+	{
+		var connection = await AttachAsync("com.example.plugin");
+
+		_ = _invoker.InvokeAsync("com.example.plugin",
+			Request() with { IntegrationId = "com.example.plugin.second" },
+			CancellationToken.None);
+
+		var payload = connection.Sent.Single().Payload!.Value;
+
+		Assert.That(payload.GetProperty("integrationId").GetString(), Is.EqualTo("com.example.plugin.second"));
+	}
+
+	[Test]
+	public async Task A_null_IntegrationId_is_left_out_of_the_payload()
+	{
+		var connection = await AttachAsync("com.example.plugin");
+
+		_ = _invoker.InvokeAsync("com.example.plugin", Request(), CancellationToken.None);
+
+		var payload = connection.Sent.Single().Payload!.Value;
+
+		Assert.That(payload.TryGetProperty("integrationId", out _), Is.False);
+	}
+
+	[Test]
+	public async Task An_IntegrationId_equal_to_the_plugin_id_writes_the_same_bytes_as_none()
+	{
+		var connection = await AttachAsync("com.example.plugin");
+
+		_ = _invoker.InvokeAsync("com.example.plugin", Request(), CancellationToken.None);
+		_ = _invoker.InvokeAsync("com.example.plugin",
+			Request() with { IntegrationId = "com.example.plugin" },
+			CancellationToken.None);
+
+		var sent = connection.Sent.ToList();
+		var withoutId = sent[0].Payload!.Value.GetRawText();
+		var withImplicitId = sent[1].Payload!.Value.GetRawText();
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(withImplicitId, Is.EqualTo(withoutId));
+			Assert.That(withImplicitId, Does.Not.Contain("integrationId"));
+		});
+	}
+
+	[Test]
 	public async Task A_successful_round_trip_returns_the_result_payload()
 	{
 		var connection = await AttachAsync("com.example.plugin");

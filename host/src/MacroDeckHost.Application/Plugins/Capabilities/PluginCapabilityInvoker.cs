@@ -72,7 +72,8 @@ public sealed class PluginCapabilityInvoker : IPluginCapabilityInvoker, IDisposa
 					Kind = request.Kind,
 					LocalId = request.LocalId,
 					Operation = request.Operation,
-					Arguments = SerializeArguments(request.Arguments)
+					Arguments = SerializeArguments(request.Arguments),
+					IntegrationId = WireIntegrationId(pluginId, request.IntegrationId)
 				},
 				PluginProtocolJson.Options)
 		};
@@ -365,6 +366,15 @@ public sealed class PluginCapabilityInvoker : IPluginCapabilityInvoker, IDisposa
 		{
 			PluginCapabilityLog.CancelDeliveryFailed(_logger, pluginId, correlationId, exception);
 		}
+	}
+
+	// The implicit integration (id equal to the plugin id) is never named on the wire, so a plugin
+	// that declares a single integration sees the same bytes as before the field existed.
+	private static string? WireIntegrationId(string pluginId, string? integrationId)
+	{
+		return string.IsNullOrEmpty(integrationId) || string.Equals(integrationId, pluginId, StringComparison.Ordinal)
+			? null
+			: integrationId;
 	}
 
 	private static JsonElement? SerializeArguments(object? arguments)
