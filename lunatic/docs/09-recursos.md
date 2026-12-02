@@ -97,7 +97,7 @@ Exe de Release en Production, con el cliente web servido por el host y el A12 vi
 |---|---|---|---|
 | Memoria privada del host | 120 MB o menos | 78 MB promedio (73,1 a 92) | 232 MB de working set. 44 hilos, 1132 handles |
 | CPU promedio del host, 10 minutos | Menos de 0,5 % | 0,22 % del equipo (2,65 % de un núcleo) | Con el teléfono conectado y el deck quieto |
-| Desde iniciar el host hasta listo | Menos de 5 s | 6,2 s | Sigue sin cumplir la meta |
+| Desde iniciar el host hasta listo | Menos de 5 s | 6,2 s | No cumple la meta. Patricio lo aceptó el 02/12/2026 como buen tiempo, y la etapa 4 se cierra así |
 
 | Métrica del teléfono | Meta | Medido | Nota |
 |---|---|---|---|
