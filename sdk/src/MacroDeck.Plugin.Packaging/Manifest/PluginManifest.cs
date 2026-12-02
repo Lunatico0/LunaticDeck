@@ -92,8 +92,9 @@ public sealed record PluginManifest
 	/// <summary>The integrations this plugin hosts, each under its own id. Null or empty means the single
 	/// implicit integration whose id is <see cref="Id"/>, exactly as before this field existed. The reader
 	/// checks each id's shape, that it is owned by <see cref="Id"/> and that none repeats; it does not
-	/// route anything. Declarative only: the session handshake carries the live declaration. Not part of
-	/// <see cref="Artifacts.PluginArtifactDigest"/>, whose layout is a public contract.</summary>
+	/// route anything. Declarative only: the session handshake carries the live declaration. The ids are
+	/// signed: <see cref="Artifacts.PluginArtifactDigest"/> adds one line per id, and none when the list is
+	/// null or empty, so earlier signatures stay valid.</summary>
 	public IReadOnlyList<PluginManifestIntegration>? Integrations { get; init; }
 
 	/// <summary>Per-file digests covering the artifact payload. When present the installer verifies every
