@@ -61,7 +61,7 @@ describe('GitHubStarPromptModalComponent', () => {
     click(fixture, 'Star on GitHub');
     await closed();
 
-    expect(open).toHaveBeenCalledOnceWith('https://github.com/Macro-Deck-App/Macro-Deck');
+    expect(open).toHaveBeenCalledOnceWith('https://github.com/Lunatico0/LunaticDeck');
     expect(dismiss).toHaveBeenCalledTimes(1);
   });
 
@@ -84,7 +84,7 @@ describe('GitHubStarPromptModalComponent', () => {
     click(fixture, 'Give feedback');
     await closed();
 
-    expect(open).toHaveBeenCalledOnceWith('https://github.com/Macro-Deck-App/Macro-Deck/issues');
+    expect(open).toHaveBeenCalledOnceWith('https://github.com/Lunatico0/LunaticDeck/issues');
     expect(dismiss).toHaveBeenCalledTimes(1);
   });
 

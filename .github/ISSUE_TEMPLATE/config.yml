@@ -1,5 +1,5 @@
 blank_issues_enabled: false
 contact_links:
   - name: Questions and support
-    url: https://discord.macro-deck.app
-    about: Use the Macro Deck Discord community for setup help, questions, and general support.
+    url: https://github.com/Lunatico0/LunaticDeck/issues
+    about: Open a GitHub issue for setup help, questions, and general support.

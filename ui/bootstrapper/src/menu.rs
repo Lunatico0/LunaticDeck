@@ -18,10 +18,10 @@ const QUIT_ITEM_ID: &str = "menu-quit";
 
 const SETTINGS_ACTION: &str = "settings";
 
-pub(crate) const DISCORD_URL: &str = "https://discord.macro-deck.app";
+pub(crate) const DISCORD_URL: &str = "https://github.com/Lunatico0/LunaticDeck/issues";
 
 #[cfg(target_os = "macos")]
-const WEBSITE_URL: &str = "https://macro-deck.app";
+const WEBSITE_URL: &str = "https://github.com/Lunatico0/LunaticDeck";
 
 static PENDING_ACTION: Mutex<Option<String>> = Mutex::new(None);
 
@@ -72,7 +72,7 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
         let about = AboutMetadataBuilder::new()
             .version(Some(updater::current_version(app)))
             .website(Some(WEBSITE_URL))
-            .website_label(Some("macro-deck.app"))
+            .website_label(Some("github.com/Lunatico0/LunaticDeck"))
             .build();
 
         let settings =
@@ -324,7 +324,7 @@ mod tests {
     }
 
     #[test]
-    fn the_help_menu_points_at_the_discord_invite() {
-        assert_eq!(DISCORD_URL, "https://discord.macro-deck.app");
+    fn the_help_menu_points_at_the_issue_tracker() {
+        assert_eq!(DISCORD_URL, "https://github.com/Lunatico0/LunaticDeck/issues");
     }
 }

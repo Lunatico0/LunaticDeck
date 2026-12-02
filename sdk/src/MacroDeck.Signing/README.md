@@ -1,6 +1,6 @@
 # MacroDeck.Signing
 
-Package signing for [Macro Deck](https://github.com/Macro-Deck-App/Macro-Deck): the Ed25519
+Package signing for [Macro Deck](https://github.com/Lunatico0/LunaticDeck): the Ed25519
 primitives, the creator certificate chain, and the canonical digest every signable Macro Deck package
 is signed over. One implementation, shared by the `macrodeck-plugin` CLI, the Macro Deck host and the
 Macro Deck Platform, so an artifact signed by one of them verifies in the others.

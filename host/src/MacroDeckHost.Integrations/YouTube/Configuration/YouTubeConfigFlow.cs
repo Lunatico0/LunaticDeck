@@ -17,7 +17,7 @@ public sealed class YouTubeConfigFlow : IConfigFlow
 
 	internal const string CredentialsUrl = "https://console.cloud.google.com/apis/credentials";
 	internal const string ApiLibraryUrl = "https://console.cloud.google.com/apis/library/youtube.googleapis.com";
-	internal const string GuideUrl = "https://docs.macro-deck.app/guide/youtube/";
+	internal const string GuideUrl = "https://github.com/Lunatico0/LunaticDeck#readme";
 
 	private static readonly ILogger _logger = IntegrationLog.For<YouTubeConfigFlow>(YouTubeIntegration.IntegrationId);
 

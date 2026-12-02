@@ -182,7 +182,7 @@ describe('UpdateService', () => {
     expect(service.phase()).toBe('failed');
     expect(service.failure()).toBe('install');
     expect(service.error()).toBeNull();
-    expect(service.manualDownloadUrl()).toBe('https://macro-deck.app/download');
+    expect(service.manualDownloadUrl()).toBe('https://github.com/Lunatico0/LunaticDeck/releases/latest');
   });
 });
 

@@ -1,6 +1,6 @@
 import { MarkdownBlock, MarkdownInline, parseMarkdown } from '../../../util/markdown';
 
-const RELEASE_REPO = 'Macro-Deck-App/Macro-Deck';
+const RELEASE_REPO = 'Lunatico0/LunaticDeck';
 const WHATS_CHANGED = /^what['’]s changed$/i;
 const GITHUB_REFERENCE = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/(?:pull|issues)\/(\d+)\/?$/;
 const GITHUB_COMPARE = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/compare\/([^/?#]+)$/;

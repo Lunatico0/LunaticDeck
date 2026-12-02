@@ -95,9 +95,6 @@ export class UpdateCheckComponent {
           : t(AppStrings.Settings.Update.UpToDateNoVersion);
       }
       case 'available':
-        if (this.updates.aptManaged()) {
-          return t(AppStrings.Settings.Update.AvailableApt, { version: this.updates.version() });
-        }
         if (this.updates.portable()) {
           return t(AppStrings.Settings.Update.AvailablePortable, { version: this.updates.version() });
         }

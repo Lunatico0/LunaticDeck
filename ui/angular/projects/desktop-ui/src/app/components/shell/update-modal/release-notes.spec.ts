@@ -51,18 +51,18 @@ describe('releaseNoteSections', () => {
 
   it('labels bare GitHub links the way the release page does and links @mentions to profiles', () => {
     const [[list]] = releaseNoteSections([
-      '* Fix by @manuelmayer-dev in https://github.com/Macro-Deck-App/Macro-Deck/pull/697',
+      '* Fix by @manuelmayer-dev in https://github.com/Lunatico0/LunaticDeck/pull/697',
       '* Port of https://github.com/Other/Repo/issues/12, mail a@b.example',
-      '* Range https://github.com/Macro-Deck-App/Macro-Deck/compare/v3.0.0-beta.2...v3.0.0-beta.3',
-      '* See [the docs](https://macro-deck.app/docs) and https://macro-deck.app',
+      '* Range https://github.com/Lunatico0/LunaticDeck/compare/v3.0.0-beta.2...v3.0.0-beta.3',
+      '* See [the docs](https://example.com/docs) and https://example.com',
     ].join('\n'));
 
     const items = list.kind === 'list' ? list.items.map(item => item.blocks.flatMap(block => block.kind === 'paragraph' ? [written(block.inlines)] : [])) : [];
     expect(items).toEqual([
-      ['Fix by [@manuelmayer-dev](https://github.com/manuelmayer-dev) in [#697](https://github.com/Macro-Deck-App/Macro-Deck/pull/697)'],
+      ['Fix by [@manuelmayer-dev](https://github.com/manuelmayer-dev) in [#697](https://github.com/Lunatico0/LunaticDeck/pull/697)'],
       ['Port of [Other/Repo#12](https://github.com/Other/Repo/issues/12), mail a@b.example'],
-      ['Range [v3.0.0-beta.2...v3.0.0-beta.3](https://github.com/Macro-Deck-App/Macro-Deck/compare/v3.0.0-beta.2...v3.0.0-beta.3)'],
-      ['See [the docs](https://macro-deck.app/docs) and [https://macro-deck.app](https://macro-deck.app/)'],
+      ['Range [v3.0.0-beta.2...v3.0.0-beta.3](https://github.com/Lunatico0/LunaticDeck/compare/v3.0.0-beta.2...v3.0.0-beta.3)'],
+      ['See [the docs](https://example.com/docs) and [https://example.com](https://example.com/)'],
     ]);
   });
 

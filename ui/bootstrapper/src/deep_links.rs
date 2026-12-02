@@ -603,7 +603,7 @@ mod tests {
             "--autostart",
             "--minimized",
             "/tmp/Default.macroDeckProfile",
-            "https://macro-deck.app",
+            "https://example.com",
             "macrodeck-not-a-link",
             "macrodeck://store/acme.obs",
             "--url=macrodeck://store/acme.other",

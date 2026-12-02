@@ -1,6 +1,6 @@
 # MacroDeck.Plugin.Packaging
 
-The plugin manifest and artifact format for [Macro Deck](https://github.com/Macro-Deck-App/Macro-Deck),
+The plugin manifest and artifact format for [Macro Deck](https://github.com/Lunatico0/LunaticDeck),
 factored out of the host so the same code that validates a manifest and reads a `.macroDeckPlugin`
 archive inside the host can also run in tooling that packs or validates one outside it.
 

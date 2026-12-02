@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import { releaseAnnouncement } from './discord-release-announcement.mjs';
 
-const repository = 'Macro-Deck-App/Macro-Deck';
+const repository = 'Lunatico0/LunaticDeck';
 const releaseUrl = `https://github.com/${repository}/releases/tag/v3.1.0`;
 const pull = (number) => `https://github.com/${repository}/pull/${number}`;
 const notes = [

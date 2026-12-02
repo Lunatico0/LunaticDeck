@@ -100,7 +100,7 @@ internal static class AccessoryProtocol
 			"Macro Deck Companion",
 			Description(hostName),
 			"1",
-			"https://macro-deck.app",
+			"https://github.com/Lunatico0/LunaticDeck",
 			""
 		];
 	}

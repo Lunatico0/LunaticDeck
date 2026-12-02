@@ -96,7 +96,7 @@ declare global {
     notes: string | null;
     notesUrl: string | null;
     error: string | null;
-    installStrategy: 'inApp' | 'externalDownload' | 'apt' | 'portable';
+    installStrategy: 'inApp' | 'externalDownload' | 'portable';
     downloadUrl: string;
     publishedAt: string | null;
     channel: 'stable' | 'beta';
@@ -138,7 +138,7 @@ declare global {
     publishedAt: string | null;
     channel: string | null;
     betaInstalled: boolean;
-    installStrategy: 'inApp' | 'externalDownload' | 'apt' | 'portable';
+    installStrategy: 'inApp' | 'externalDownload' | 'portable';
     downloadUrl: string | null;
     partialCheck: string | null;
     error: string | null;

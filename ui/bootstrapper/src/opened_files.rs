@@ -300,7 +300,7 @@ mod tests {
     #[test]
     fn other_urls_are_never_files() {
         for link in [
-            "https://macro-deck.app/Default.macroDeckProfile",
+            "https://example.com/Default.macroDeckProfile",
             "http://localhost/MyPlugin.macroDeckPlugin",
             "ftp://host/a.macrodeckfolder",
             "custom://x/a.macrodeckiconpack",
@@ -363,7 +363,7 @@ mod tests {
         let urls = [
             profile,
             opened_file("notes.txt").0,
-            url::Url::parse("https://macro-deck.app/Default.macroDeckProfile").unwrap(),
+            url::Url::parse("https://example.com/Default.macroDeckProfile").unwrap(),
         ];
 
         let paths = paths_from_urls(&urls);

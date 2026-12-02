@@ -130,7 +130,7 @@ public class AccessoryCoordinatorTests
 		Assert.That(_usb.SentIdentifications.Single(),
 			Is.EqualTo(new[]
 			{
-				"Macro Deck", "Macro Deck Companion", "Example-Mac", "1", "https://macro-deck.app", ""
+				"Macro Deck", "Macro Deck Companion", "Example-Mac", "1", "https://github.com/Lunatico0/LunaticDeck", ""
 			}));
 	}
 

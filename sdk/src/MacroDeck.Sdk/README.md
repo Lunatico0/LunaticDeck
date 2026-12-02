@@ -1,6 +1,6 @@
 # MacroDeck.Sdk
 
-Capability contracts for [Macro Deck](https://github.com/Macro-Deck-App/Macro-Deck) integrations and
+Capability contracts for [Macro Deck](https://github.com/Lunatico0/LunaticDeck) integrations and
 plugins. This package holds the interfaces and records you implement, plus the small `MacroDeck.Sdk.Input`
 helpers that read the operating system's active keyboard layout. It has no dependency on the host.
 

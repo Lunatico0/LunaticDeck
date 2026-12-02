@@ -12,8 +12,8 @@
     <p>Macro Deck turns any phone, tablet or browser into a customizable control surface for your PC. Buttons run macros, launch applications, control media and OBS, and react to events from plugins.</p>
     <p xml:lang="de">Macro Deck macht aus Handy, Tablet oder Browser ein frei gestaltbares Steuerpult für den PC. Tasten führen Makros aus, starten Anwendungen, steuern Medien und OBS und reagieren auf Ereignisse aus Plugins.</p>
   </description>
-  <url type="homepage">https://macro-deck.app</url>
-  <url type="bugtracker">https://github.com/Macro-Deck-App/Macro-Deck/issues</url>
+  <url type="homepage">https://github.com/Lunatico0/LunaticDeck</url>
+  <url type="bugtracker">https://github.com/Lunatico0/LunaticDeck/issues</url>
   <provides>
     <mediatype>application/vnd.macro-deck.profile</mediatype>
     <mediatype>application/vnd.macro-deck.folder</mediatype>

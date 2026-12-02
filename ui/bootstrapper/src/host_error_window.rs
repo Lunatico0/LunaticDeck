@@ -13,7 +13,7 @@ pub const HOST_ERROR_WINDOW: &str = "host-error";
 
 pub const SCHEME: &str = "macrodeck-error";
 
-pub const ISSUES_URL: &str = "https://github.com/Macro-Deck-App/Macro-Deck/issues";
+pub const ISSUES_URL: &str = "https://github.com/Lunatico0/LunaticDeck/issues";
 
 const TEMPLATE: &str = include_str!("host-error.html");
 
@@ -530,7 +530,7 @@ mod tests {
             NavigationAction::Open(crate::updater::DOWNLOAD_PAGE_URL)
         );
         assert_eq!(
-            navigation_action(&url("https://discord.macro-deck.app")),
+            navigation_action(&url("https://github.com/Lunatico0/LunaticDeck/issues")),
             NavigationAction::Open(crate::menu::DISCORD_URL)
         );
         assert_eq!(
@@ -539,7 +539,7 @@ mod tests {
         );
         assert_eq!(
             navigation_action(&url(
-                "https://github.com/Macro-Deck-App/Macro-Deck/issues/new"
+                "https://github.com/Lunatico0/LunaticDeck/issues/new"
             )),
             NavigationAction::Block
         );
@@ -584,8 +584,8 @@ mod tests {
 
         assert!(html.contains("Macro Deck tried 3 restarts"));
         assert!(html.contains("Exit code: 3\n\nboom"));
-        assert!(html.contains("href=\"https://github.com/Macro-Deck-App/Macro-Deck/issues\""));
-        assert!(html.contains("href=\"https://discord.macro-deck.app\""));
+        assert!(html.contains("href=\"https://github.com/Lunatico0/LunaticDeck/issues\""));
+        assert!(html.contains("href=\"https://github.com/Lunatico0/LunaticDeck/issues\""));
         assert!(html.contains("href=\"action/restart\""));
         assert!(html.contains("href=\"action/quit\""));
         assert!(!html.contains("{{"));

@@ -67,7 +67,7 @@ internal sealed class YouTubeConfigFlowTests
 				{
 					"https://console.cloud.google.com/apis/credentials",
 					"https://console.cloud.google.com/apis/library/youtube.googleapis.com",
-					"https://docs.macro-deck.app/guide/youtube/"
+					"https://github.com/Lunatico0/LunaticDeck#readme"
 				}));
 			Assert.That(step.Instructions.Select(i => TestLocalization.Resolve(i.Text)),
 				Has.Some.Contains("TVs and Limited Input devices"));

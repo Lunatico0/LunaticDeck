@@ -8,9 +8,9 @@ body:
       value: |
         Use this for the Macro Deck account (sign-up, sign-in, two-factor authentication, profile) and for the Creator Portal (Projects, Store listings, builds, versions, reviews and testers). For a problem inside the Macro Deck app itself, use **Bug report** instead.
 
-        This tracker is public. Never post passwords, recovery codes, tokens, license keys or email addresses here. If you are locked out of your account or found a security problem, contact us privately on the [Discord community](https://discord.macro-deck.app) instead.
+        This tracker is public. Never post passwords, recovery codes, tokens, license keys or email addresses here. If you are locked out of your account or found a security problem, report it privately through a [security advisory](https://github.com/Lunatico0/LunaticDeck/security/advisories/new) instead.
 
-        Creator Portal documentation: https://docs.macro-deck.app/creator-portal/
+        Creator Portal documentation: https://github.com/Lunatico0/LunaticDeck#readme
 
   - type: dropdown
     id: area

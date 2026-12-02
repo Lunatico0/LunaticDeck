@@ -89,14 +89,13 @@ pub fn version_comparator(current: Version, remote: RemoteRelease) -> bool {
     )
 }
 
-pub const DOWNLOAD_PAGE_URL: &str = "https://macro-deck.app/download";
+pub const DOWNLOAD_PAGE_URL: &str = "https://github.com/Lunatico0/LunaticDeck/releases/latest";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum UpdateInstallStrategy {
     InApp,
     ExternalDownload,
-    Apt,
     Portable,
 }
 
@@ -106,85 +105,21 @@ impl UpdateInstallStrategy {
     }
 }
 
-const APT_REPOSITORY_HOST: &str = "packages.macro-deck.app";
-
-fn install_strategy_for(
-    target_os: &str,
-    apt_managed: bool,
-    portable: bool,
-) -> UpdateInstallStrategy {
+fn install_strategy_for(target_os: &str, portable: bool) -> UpdateInstallStrategy {
     if portable {
         return UpdateInstallStrategy::Portable;
     }
     match target_os {
-        "linux" if apt_managed => UpdateInstallStrategy::Apt,
         "linux" => UpdateInstallStrategy::ExternalDownload,
         _ => UpdateInstallStrategy::InApp,
     }
 }
 
 pub(crate) fn install_strategy() -> UpdateInstallStrategy {
-    let os = std::env::consts::OS;
     install_strategy_for(
-        os,
-        os == "linux" && installed_from_apt_repository(),
+        std::env::consts::OS,
         crate::portable::data_dir().is_some(),
     )
-}
-
-fn installed_from_apt_repository() -> bool {
-    if std::env::var_os("APPIMAGE").is_some() {
-        return false;
-    }
-    let mut files = vec![std::path::PathBuf::from("/etc/apt/sources.list")];
-    if let Ok(entries) = std::fs::read_dir("/etc/apt/sources.list.d") {
-        files.extend(entries.flatten().map(|entry| entry.path()));
-    }
-    files.iter().any(|path| {
-        std::fs::read_to_string(path).is_ok_and(|text| source_file_uses_repo(path, &text))
-    })
-}
-
-// apt itself reads only these two extensions, so backups such as .list.distUpgrade are not sources.
-fn source_file_uses_repo(path: &std::path::Path, text: &str) -> bool {
-    match path.extension().and_then(|extension| extension.to_str()) {
-        Some("list") => list_uses_repo(text),
-        Some("sources") => sources_uses_repo(text),
-        _ => false,
-    }
-}
-
-fn list_uses_repo(text: &str) -> bool {
-    text.lines().map(str::trim_start).any(|line| {
-        line.split_whitespace().next() == Some("deb") && line.contains(APT_REPOSITORY_HOST)
-    })
-}
-
-fn sources_uses_repo(text: &str) -> bool {
-    let mut stanzas = vec![Vec::new()];
-    for line in text.lines().map(str::trim) {
-        if line.is_empty() {
-            stanzas.push(Vec::new());
-        } else if !line.starts_with('#') {
-            stanzas.last_mut().expect("starts non-empty").push(line);
-        }
-    }
-    stanzas.iter().any(|fields| {
-        fields
-            .iter()
-            .any(|field| field.contains(APT_REPOSITORY_HOST))
-            && !fields.iter().any(|field| disables_stanza(field))
-    })
-}
-
-fn disables_stanza(field: &str) -> bool {
-    field.split_once(':').is_some_and(|(key, value)| {
-        key.trim().eq_ignore_ascii_case("Enabled")
-            && matches!(
-                value.trim().to_ascii_lowercase().as_str(),
-                "no" | "false" | "off" | "disable"
-            )
-    })
 }
 
 // The decision seam for #715: this has to run BEFORE resolve_update, so that
@@ -209,9 +144,7 @@ pub(crate) fn periodic_action(mode: UpdateMode, strategy: UpdateInstallStrategy)
         (UpdateMode::Off, _) => PeriodicAction::Skip,
         (
             UpdateMode::NotifyOnly | UpdateMode::Automatic,
-            UpdateInstallStrategy::ExternalDownload
-            | UpdateInstallStrategy::Apt
-            | UpdateInstallStrategy::Portable,
+            UpdateInstallStrategy::ExternalDownload | UpdateInstallStrategy::Portable,
         ) => PeriodicAction::Check(CheckAction::ExternalNotify),
         (UpdateMode::NotifyOnly, UpdateInstallStrategy::InApp) => {
             PeriodicAction::Check(CheckAction::ConfirmThenInstall)
@@ -229,7 +162,6 @@ fn external_download_refusal(strategy: UpdateInstallStrategy) -> Option<String> 
             keys::UPDATE_LINUX_NOT_SUPPORTED,
             &[("downloadPageUrl", DOWNLOAD_PAGE_URL)],
         )),
-        UpdateInstallStrategy::Apt => Some(localization::t(keys::UPDATE_APT_MANAGED)),
         UpdateInstallStrategy::Portable => Some(localization::t_args(
             keys::UPDATE_PORTABLE_NOT_SUPPORTED,
             &[("downloadPageUrl", DOWNLOAD_PAGE_URL)],
@@ -1362,7 +1294,6 @@ async fn resume_host_after_failure(app: &AppHandle, after: AfterInstall) {
 mod tests {
     use super::*;
     use crate::update_state::UpdatePhase;
-    use std::path::Path;
 
     fn snapshot(
         phase: UpdatePhase,
@@ -1448,12 +1379,12 @@ mod tests {
         let mut snap = snapshot(UpdatePhase::Available, "3.0.0", UpdateChannel::Stable);
         snap.version = Some("3.1.0".to_string());
         snap.notes_url =
-            Some("https://github.com/Macro-Deck-App/Macro-Deck/releases/tag/v3.1.0".to_string());
+            Some("https://github.com/Lunatico0/LunaticDeck/releases/tag/v3.1.0".to_string());
         let result = UpdateCheckResult::from(&snap);
         assert_eq!(result.notes, None);
         assert_eq!(
             result.notes_url.as_deref(),
-            Some("https://github.com/Macro-Deck-App/Macro-Deck/releases/tag/v3.1.0")
+            Some("https://github.com/Lunatico0/LunaticDeck/releases/tag/v3.1.0")
         );
     }
 
@@ -1502,27 +1433,19 @@ mod tests {
     #[test]
     fn install_strategy_is_external_download_on_linux() {
         assert_eq!(
-            install_strategy_for("linux", false, false),
+            install_strategy_for("linux", false),
             UpdateInstallStrategy::ExternalDownload
-        );
-    }
-
-    #[test]
-    fn install_strategy_is_apt_on_linux_installed_from_the_apt_repository() {
-        assert_eq!(
-            install_strategy_for("linux", true, false),
-            UpdateInstallStrategy::Apt
         );
     }
 
     #[test]
     fn install_strategy_is_in_app_on_windows_and_macos() {
         assert_eq!(
-            install_strategy_for("windows", false, false),
+            install_strategy_for("windows", false),
             UpdateInstallStrategy::InApp
         );
         assert_eq!(
-            install_strategy_for("macos", true, false),
+            install_strategy_for("macos", false),
             UpdateInstallStrategy::InApp
         );
     }
@@ -1530,7 +1453,7 @@ mod tests {
     #[test]
     fn an_unknown_target_keeps_the_in_app_strategy() {
         assert_eq!(
-            install_strategy_for("freebsd", false, false),
+            install_strategy_for("freebsd", false),
             UpdateInstallStrategy::InApp
         );
     }
@@ -1539,7 +1462,7 @@ mod tests {
     fn a_portable_copy_never_installs_in_app_on_any_platform() {
         for os in ["windows", "macos", "linux"] {
             assert_eq!(
-                install_strategy_for(os, true, true),
+                install_strategy_for(os, true),
                 UpdateInstallStrategy::Portable
             );
         }
@@ -1549,73 +1472,7 @@ mod tests {
     fn only_the_in_app_strategy_can_install() {
         assert!(UpdateInstallStrategy::InApp.installs_in_app());
         assert!(!UpdateInstallStrategy::ExternalDownload.installs_in_app());
-        assert!(!UpdateInstallStrategy::Apt.installs_in_app());
         assert!(!UpdateInstallStrategy::Portable.installs_in_app());
-    }
-
-    const README_SOURCE: &str = "Types: deb\nURIs: https://packages.macro-deck.app\nSuites: stable\nComponents: main\nArchitectures: amd64\nSigned-By: /etc/apt/keyrings/macro-deck.asc\n";
-
-    #[test]
-    fn the_documented_deb822_source_is_the_apt_repository() {
-        assert!(source_file_uses_repo(
-            Path::new("/etc/apt/sources.list.d/macro-deck.sources"),
-            README_SOURCE
-        ));
-    }
-
-    #[test]
-    fn a_one_line_list_entry_is_the_apt_repository() {
-        assert!(source_file_uses_repo(
-            Path::new("/etc/apt/sources.list.d/macro-deck.list"),
-            "deb\t[signed-by=/etc/apt/keyrings/macro-deck.asc] https://packages.macro-deck.app stable main\n"
-        ));
-    }
-
-    #[test]
-    fn a_commented_out_list_entry_is_not_a_source() {
-        assert!(!list_uses_repo(
-            "# deb https://packages.macro-deck.app stable main # disabled on upgrade\n"
-        ));
-    }
-
-    #[test]
-    fn a_disabled_deb822_stanza_is_not_a_source() {
-        for value in ["no", "False", "off", "disable"] {
-            let text = format!("{README_SOURCE}Enabled: {value}\n");
-            assert!(!sources_uses_repo(&text), "Enabled: {value}");
-        }
-    }
-
-    #[test]
-    fn a_disabled_stanza_does_not_hide_an_enabled_one() {
-        let text = format!("Enabled: no\n{README_SOURCE}\n{README_SOURCE}");
-        assert!(sources_uses_repo(&text));
-    }
-
-    #[test]
-    fn a_release_upgrade_backup_is_not_a_source() {
-        assert!(!source_file_uses_repo(
-            Path::new("/etc/apt/sources.list.d/macro-deck.sources.distUpgrade"),
-            README_SOURCE
-        ));
-    }
-
-    #[test]
-    fn other_repositories_are_not_the_apt_repository() {
-        assert!(!sources_uses_repo(
-            "Types: deb\nURIs: http://deb.debian.org/debian\nSuites: trixie\nComponents: main\n"
-        ));
-        assert!(!list_uses_repo(
-            "deb http://archive.ubuntu.com/ubuntu noble main\n"
-        ));
-    }
-
-    #[test]
-    fn an_apt_install_is_refused_with_the_apt_command_instead_of_the_download_page() {
-        let reason = external_download_refusal(UpdateInstallStrategy::Apt)
-            .expect("an apt install must refuse the in-app install");
-        assert!(reason.contains("sudo apt update && sudo apt upgrade"));
-        assert!(!reason.contains(DOWNLOAD_PAGE_URL));
     }
 
     #[test]
@@ -1672,8 +1529,9 @@ mod tests {
     }
 
     #[test]
-    fn the_download_page_is_an_https_url_on_the_macro_deck_domain() {
-        assert!(DOWNLOAD_PAGE_URL.starts_with("https://macro-deck.app/"));
+    fn the_download_page_is_an_https_url_on_the_github_releases_of_this_repo() {
+        assert!(DOWNLOAD_PAGE_URL
+            .starts_with("https://github.com/Lunatico0/LunaticDeck/releases"));
     }
 
     #[test]
@@ -1685,10 +1543,6 @@ mod tests {
         assert_eq!(
             serde_json::to_value(UpdateInstallStrategy::ExternalDownload).unwrap(),
             "externalDownload"
-        );
-        assert_eq!(
-            serde_json::to_value(UpdateInstallStrategy::Apt).unwrap(),
-            "apt"
         );
         assert_eq!(
             serde_json::to_value(UpdateInstallStrategy::Portable).unwrap(),
@@ -1738,36 +1592,36 @@ mod tests {
 
     #[test]
     fn feed_urls_derive_beta_from_latest() {
-        let feeds = feed_urls_for("https://updater.macro-deck.app/releases/latest-{{target}}.json")
+        let feeds = feed_urls_for("https://github.com/Lunatico0/LunaticDeck/releases/download/updater/latest-{{target}}.json")
             .unwrap();
         assert_eq!(
             feeds.stable,
-            "https://updater.macro-deck.app/releases/latest-{{target}}.json"
+            "https://github.com/Lunatico0/LunaticDeck/releases/download/updater/latest-{{target}}.json"
         );
         assert_eq!(
             feeds.beta,
-            "https://updater.macro-deck.app/releases/beta-{{target}}.json"
+            "https://github.com/Lunatico0/LunaticDeck/releases/download/updater/beta-{{target}}.json"
         );
     }
 
     #[test]
     fn feed_urls_derive_latest_from_beta() {
         let feeds =
-            feed_urls_for("https://updater.macro-deck.app/releases/beta-{{target}}.json").unwrap();
+            feed_urls_for("https://github.com/Lunatico0/LunaticDeck/releases/download/updater/beta-{{target}}.json").unwrap();
         assert_eq!(
             feeds.stable,
-            "https://updater.macro-deck.app/releases/latest-{{target}}.json"
+            "https://github.com/Lunatico0/LunaticDeck/releases/download/updater/latest-{{target}}.json"
         );
         assert_eq!(
             feeds.beta,
-            "https://updater.macro-deck.app/releases/beta-{{target}}.json"
+            "https://github.com/Lunatico0/LunaticDeck/releases/download/updater/beta-{{target}}.json"
         );
     }
 
     #[test]
     fn feed_urls_are_none_for_the_dev_endpoint() {
         assert!(feed_urls_for(
-            "https://updater.macro-deck.app/releases/development-{{target}}.json"
+            "https://github.com/Lunatico0/LunaticDeck/releases/download/updater/development-{{target}}.json"
         )
         .is_none());
     }
@@ -2096,20 +1950,6 @@ mod tests {
                 UpdateInstallStrategy::ExternalDownload
             ),
             PeriodicAction::Check(CheckAction::ExternalNotify)
-        );
-    }
-
-    #[test]
-    fn an_apt_install_is_only_ever_notified_and_off_stays_off() {
-        for mode in [UpdateMode::NotifyOnly, UpdateMode::Automatic] {
-            assert_eq!(
-                periodic_action(mode, UpdateInstallStrategy::Apt),
-                PeriodicAction::Check(CheckAction::ExternalNotify)
-            );
-        }
-        assert_eq!(
-            periodic_action(UpdateMode::Off, UpdateInstallStrategy::Apt),
-            PeriodicAction::Skip
         );
     }
 

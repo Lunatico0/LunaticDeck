@@ -522,7 +522,7 @@ mod tests {
             "3.0.0".to_string(),
             UpdateChannel::Stable,
             UpdateInstallStrategy::InApp,
-            "https://macro-deck.app/download",
+            "https://github.com/Lunatico0/LunaticDeck/releases/latest",
         )
     }
 
@@ -678,7 +678,7 @@ mod tests {
         assert_eq!(snapshot.notes, None);
         assert_eq!(
             snapshot.notes_url.as_deref(),
-            Some("https://github.com/Macro-Deck-App/Macro-Deck/releases/tag/v3.1.0")
+            Some("https://github.com/Lunatico0/LunaticDeck/releases/tag/v3.1.0")
         );
     }
 
@@ -810,7 +810,7 @@ mod tests {
             "3.0.0".to_string(),
             UpdateChannel::Stable,
             UpdateInstallStrategy::InApp,
-            "https://macro-deck.app/download",
+            "https://github.com/Lunatico0/LunaticDeck/releases/latest",
         );
         let snapshot = state.snapshot();
 
@@ -831,7 +831,7 @@ mod tests {
             "3.0.0-beta.5".to_string(),
             UpdateChannel::Beta,
             UpdateInstallStrategy::InApp,
-            "https://macro-deck.app/download",
+            "https://github.com/Lunatico0/LunaticDeck/releases/latest",
         );
         assert!(state.beta_installed);
 
@@ -839,7 +839,7 @@ mod tests {
             "3.0.0".to_string(),
             UpdateChannel::Stable,
             UpdateInstallStrategy::InApp,
-            "https://macro-deck.app/download",
+            "https://github.com/Lunatico0/LunaticDeck/releases/latest",
         );
         assert!(!state.beta_installed);
     }

@@ -23,7 +23,7 @@ public static class ClaudeDesktopExtension
 	public const string DisplayName = "Macro Deck";
 	public const string BridgeArgument = "mcp";
 	public const string TokenIdEnvironmentVariable = "MACRODECK_MCP_TOKEN_ID";
-	private const string Homepage = "https://macro-deck.app";
+	private const string Homepage = "https://github.com/Lunatico0/LunaticDeck";
 	private const string IconResource = "MacroDeckHost.Mcp.ClaudeDesktopExtensionIcon.png";
 
 	private static readonly JsonSerializerOptions _manifestOptions = new() { WriteIndented = true };

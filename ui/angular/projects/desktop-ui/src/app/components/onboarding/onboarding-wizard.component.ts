@@ -12,7 +12,6 @@ import {
   COMPANION_APP_STORE_URL,
   COMPANION_PLAY_STORE_URL,
   MACRO_DECK_DISCORD_URL,
-  MACRO_DECK_DONATE_URL,
   MACRO_DECK_REPOSITORY_URL,
 } from '../../util/macro-deck-links';
 
@@ -26,11 +25,6 @@ const LINK_GROUPS = [
       url: MACRO_DECK_REPOSITORY_URL,
       title: AppStrings.Onboarding.Links.GitHub,
       description: AppStrings.Onboarding.Links.GitHubDescription,
-    },
-    {
-      url: MACRO_DECK_DONATE_URL,
-      title: AppStrings.Shell.Footer.Donate,
-      description: AppStrings.Onboarding.Links.DonateDescription,
     },
     {
       url: MACRO_DECK_DISCORD_URL,

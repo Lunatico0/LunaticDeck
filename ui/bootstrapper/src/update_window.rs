@@ -140,7 +140,6 @@ fn offer_actions(strategy: UpdateInstallStrategy) -> Vec<WindowAction> {
                 true,
             ),
         ],
-        UpdateInstallStrategy::Apt => vec![later],
     }
 }
 
@@ -148,7 +147,6 @@ fn offer_status(strategy: UpdateInstallStrategy, version: Option<&str>) -> Optio
     let key = match strategy {
         UpdateInstallStrategy::InApp => return None,
         UpdateInstallStrategy::ExternalDownload => keys::UPDATE_EXTERNAL_AVAILABLE,
-        UpdateInstallStrategy::Apt => keys::UPDATE_APT_AVAILABLE,
         UpdateInstallStrategy::Portable => keys::UPDATE_PORTABLE_AVAILABLE,
     };
     version
@@ -642,7 +640,7 @@ mod tests {
             "3.0.0".to_string(),
             UpdateChannel::Stable,
             strategy,
-            "https://macro-deck.app/download",
+            "https://github.com/Lunatico0/LunaticDeck/releases/latest",
         );
         state.record_available(
             1,
@@ -693,7 +691,7 @@ mod tests {
         assert_eq!(view.notes, None);
         assert_eq!(
             view.notes_url.as_deref(),
-            Some("https://github.com/Macro-Deck-App/Macro-Deck/releases/tag/v3.1.0")
+            Some("https://github.com/Lunatico0/LunaticDeck/releases/tag/v3.1.0")
         );
         assert!(!view.notes_link.is_empty());
     }
@@ -910,10 +908,6 @@ mod tests {
             action_ids(&external),
             [ActionId::Later, ActionId::DownloadPage]
         );
-
-        let apt = view(&state(UpdateInstallStrategy::Apt).snapshot(), None);
-        assert_eq!(action_ids(&apt), [ActionId::Later]);
-        assert!(apt.status.unwrap().text.contains("apt"));
     }
 
     #[test]
@@ -958,7 +952,7 @@ mod tests {
             "3.0.0".to_string(),
             UpdateChannel::Stable,
             UpdateInstallStrategy::InApp,
-            "https://macro-deck.app/download",
+            "https://github.com/Lunatico0/LunaticDeck/releases/latest",
         );
         state.version = Some("3.1.0".to_string());
         assert_eq!(offered_version(&state.snapshot()), None);
@@ -984,7 +978,7 @@ mod tests {
         assert!(is_own_page(&page_url()));
         assert!(is_own_page(&page_url().join("state").unwrap()));
         assert!(!is_own_page(
-            &"https://github.com/Macro-Deck-App/Macro-Deck/pull/1"
+            &"https://github.com/Lunatico0/LunaticDeck/pull/1"
                 .parse()
                 .unwrap()
         ));

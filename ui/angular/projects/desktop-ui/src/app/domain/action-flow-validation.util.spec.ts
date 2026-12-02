@@ -64,14 +64,14 @@ describe('validateActionFlows URL validation', () => {
   }
 
   it('rejects an HTTP(S) URL with only one slash after its protocol', () => {
-    const result = validateActionFlows([urlFlow('https:/macro-deck.app')]);
+    const result = validateActionFlows([urlFlow('https:/example.com')]);
 
     expect(result.valid).toBeFalse();
     expect(result.errors[0].message).toBe('Website URL is not a valid URL');
   });
 
   it('accepts a correctly formed HTTPS URL', () => {
-    expect(validateActionFlows([urlFlow('https://macro-deck.app')]).valid).toBeTrue();
+    expect(validateActionFlows([urlFlow('https://example.com')]).valid).toBeTrue();
   });
 });
 

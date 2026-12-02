@@ -47,7 +47,7 @@ describe('WhatsNewModalComponent', () => {
     const fixture = await createFixture({
       version: '3.2.0',
       notes: null,
-      notesUrl: 'https://github.com/Macro-Deck-App/Macro-Deck/releases/tag/v3.2.0',
+      notesUrl: 'https://github.com/Lunatico0/LunaticDeck/releases/tag/v3.2.0',
       publishedAt: null,
     });
     const openExternal = jasmine.createSpy('openExternal').and.resolveTo(true);
@@ -58,7 +58,7 @@ describe('WhatsNewModalComponent', () => {
     link!.click();
 
     expect(fixture.nativeElement.textContent).not.toContain('No release notes were published for this version.');
-    expect(openExternal).toHaveBeenCalledOnceWith('https://github.com/Macro-Deck-App/Macro-Deck/releases/tag/v3.2.0');
+    expect(openExternal).toHaveBeenCalledOnceWith('https://github.com/Lunatico0/LunaticDeck/releases/tag/v3.2.0');
   });
 
   it('is dismissed for good when the user closes it', async () => {

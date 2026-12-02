@@ -566,15 +566,15 @@ describe('ParamRowComponent host-backed option labels', () => {
 
   it('adds https to a configured URL field when it loses focus without a protocol', () => {
     component.param = {
-      name: 'url', type: 'url', label: 'Website URL', value: 'macro-deck.app', autoPrefixHttps: true,
+      name: 'url', type: 'url', label: 'Website URL', value: 'example.com', autoPrefixHttps: true,
     };
 
-    component.onUrlBlur('macro-deck.app');
+    component.onUrlBlur('example.com');
 
     const args = store.updateParam.calls.mostRecent().args;
     expect(args[0]).toBe('block-1');
     expect(args[1]).toBe('url');
-    expect(args[2] as string).toBe('https://macro-deck.app');
+    expect(args[2] as string).toBe('https://example.com');
   });
 
   it('does not rewrite URL fields that have not opted into HTTPS prefixing', () => {

@@ -4,8 +4,8 @@ use serde::Deserialize;
 
 use crate::logging;
 
-const RELEASES_API: &str = "https://api.github.com/repos/Macro-Deck-App/Macro-Deck/releases/tags/v";
-const RELEASE_PAGE: &str = "https://github.com/Macro-Deck-App/Macro-Deck/releases/tag/v";
+const RELEASES_API: &str = "https://api.github.com/repos/Lunatico0/LunaticDeck/releases/tags/v";
+const RELEASE_PAGE: &str = "https://github.com/Lunatico0/LunaticDeck/releases/tag/v";
 const FETCH_TIMEOUT: Duration = Duration::from_secs(5);
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -163,7 +163,7 @@ mod tests {
     fn the_release_page_is_the_tag_of_the_version() {
         assert_eq!(
             release_page_url("3.0.0-beta.12"),
-            "https://github.com/Macro-Deck-App/Macro-Deck/releases/tag/v3.0.0-beta.12"
+            "https://github.com/Lunatico0/LunaticDeck/releases/tag/v3.0.0-beta.12"
         );
     }
 }

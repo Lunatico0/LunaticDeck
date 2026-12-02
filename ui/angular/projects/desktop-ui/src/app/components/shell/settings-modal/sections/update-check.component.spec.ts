@@ -182,20 +182,6 @@ describe('UpdateCheckComponent', () => {
     expect(text).toContain('View details');
   });
 
-  it('tells an APT install to update through apt rather than the website', async () => {
-    setShell({
-      getUpdateState: () => Promise.resolve(makeState({ phase: 'available', version: '3.1.0', installStrategy: 'apt' })),
-      onUpdateState: () => Promise.resolve(() => {}),
-    });
-
-    const fixture = await createFixture();
-
-    const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('Version 3.1.0 is available');
-    expect(text).toContain('sudo apt update && sudo apt upgrade');
-    expect(text).not.toContain('website');
-  });
-
   it('tells a portable copy to replace its program files and keep its Data folder', async () => {
     setShell({
       getUpdateState: () => Promise.resolve(makeState({ phase: 'available', version: '3.1.0', installStrategy: 'portable' })),
@@ -248,7 +234,7 @@ describe('UpdateCheckComponent', () => {
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('disk full');
     expect(text).not.toContain('The download failed.');
-    expect(text).toContain('https://macro-deck.app/download');
+    expect(text).toContain('https://github.com/Lunatico0/LunaticDeck/releases/latest');
     expect(text).not.toContain("Couldn't check for updates");
   });
 
@@ -262,7 +248,7 @@ describe('UpdateCheckComponent', () => {
 
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('The download failed.');
-    expect(text).toContain('https://macro-deck.app/download');
+    expect(text).toContain('https://github.com/Lunatico0/LunaticDeck/releases/latest');
     expect(text).not.toContain("Couldn't check for updates");
   });
 

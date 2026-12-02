@@ -10,7 +10,7 @@ body:
 
         This tracker is public. Never post license keys, receipts, order numbers or email addresses here.
 
-        For setup help or general support, please use the [Discord community](https://discord.macro-deck.app).
+        For setup help or general support, please use the [GitHub issues](https://github.com/Lunatico0/LunaticDeck/issues).
 
   - type: dropdown
     id: kind

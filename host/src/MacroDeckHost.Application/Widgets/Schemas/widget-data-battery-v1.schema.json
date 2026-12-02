@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.macro-deck.app/widget-data-battery-v1.schema.json",
+  "$id": "https://github.com/Lunatico0/LunaticDeck/schemas/widget-data-battery-v1.schema.json",
   "title": "Macro Deck Battery widget data (v1)",
   "description": "Describes the JSON stored in WidgetEntity.Data for a Battery widget (WidgetType.Battery).",
   "$comment": "No top-level 'required' and additionalProperties left unset on every object, for the same reasons as the other widget schemas: a fresh widget's data is near-empty, and older or newer clients may write keys this schema does not know. Device ids are the host's qualified battery ids ('<provider>:<device>'); the widget draws at most eight devices.",

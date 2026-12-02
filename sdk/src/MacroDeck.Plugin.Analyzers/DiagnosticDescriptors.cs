@@ -9,11 +9,9 @@ namespace MacroDeck.Plugin.Analyzers;
 /// </summary>
 internal static class DiagnosticDescriptors
 {
-	// The docs site publishes this page; the anchors are the contract that page has to honour, fixed
-	// now so a rule's help link never has to change later. The trailing slash is required: Create()
-	// appends "#{id}" directly, and without it the anchor would run into the last path segment.
+	// The analyzers README is the help page. Create() appends "#{id}" directly to this URL.
 	private const string HelpBaseUrl =
-		"https://docs.macro-deck.app/reference/analyzers/";
+		"https://github.com/Lunatico0/LunaticDeck/blob/lunatic/main/sdk/src/MacroDeck.Plugin.Analyzers/README.md";
 
 	public static readonly DiagnosticDescriptor InvalidManifestIdentity = Create(DiagnosticIds.InvalidManifestIdentity,
 		"manifest.json declares an invalid or missing identity",

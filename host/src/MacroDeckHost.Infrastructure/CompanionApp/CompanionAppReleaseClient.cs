@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -10,14 +11,26 @@ namespace MacroDeckHost.Infrastructure.CompanionApp;
 public sealed partial class CompanionAppReleaseClient : ICompanionAppReleaseClient, IDisposable
 {
 	public const string HttpClientName = "companion-app-releases";
-	public const string ReleaseHost = "packages.macro-deck.app";
+	public const string ReleaseHost = "github.com";
+	public const string ReleasePathPrefix = "/Lunatico0/LunaticDeck/releases/download/";
 	public const long MaxApkBytes = 64 * 1024 * 1024;
+	public const int MaxRedirects = 5;
 
 	// The signer is pinned here rather than read from the manifest, so a tampered bucket cannot
 	// ship an APK from a different key. Android then verifies the signature against it at install.
 	public const string SigningCertificateSha256 = "234a32a93375414d115cf41fb9e7f62d6ed2cbb882cf5b49ce3d1c4f704a27e4";
 
-	public static readonly Uri ManifestUrl = new($"https://{ReleaseHost}/companion/android/latest.json");
+	public static readonly Uri ManifestUrl =
+		new($"https://{ReleaseHost}{ReleasePathPrefix}updater/companion-android-latest.json");
+
+	// GitHub answers release downloads with a redirect to its asset storage. Redirects are followed
+	// here by hand, and every hop must stay on https and on one of these hosts.
+	private static readonly HashSet<string> _allowedHosts = new(StringComparer.OrdinalIgnoreCase)
+	{
+		ReleaseHost,
+		"release-assets.githubusercontent.com",
+		"objects.githubusercontent.com"
+	};
 
 	private static readonly TimeSpan _manifestTimeout = TimeSpan.FromSeconds(30);
 	private static readonly TimeSpan _downloadTimeout = TimeSpan.FromMinutes(5);
@@ -53,7 +66,14 @@ public sealed partial class CompanionAppReleaseClient : ICompanionAppReleaseClie
 		Manifest? manifest;
 		try
 		{
-			using var response = await _http.GetAsync(ManifestUrl, timeout.Token);
+			using var response = await GetFollowingRedirectsAsync(ManifestUrl,
+				HttpCompletionOption.ResponseContentRead,
+				timeout.Token);
+			if (response is null)
+			{
+				return null;
+			}
+
 			if (!response.IsSuccessStatusCode)
 			{
 				_logger.Warning("The Companion app release manifest answered {StatusCode}", (int)response.StatusCode);
@@ -147,7 +167,9 @@ public sealed partial class CompanionAppReleaseClient : ICompanionAppReleaseClie
 			|| !Uri.TryCreate(manifest.Url, UriKind.Absolute, out var url)
 			|| url.Scheme != Uri.UriSchemeHttps
 			|| !string.Equals(url.Host, ReleaseHost, StringComparison.OrdinalIgnoreCase)
-			|| !url.IsDefaultPort)
+			|| !url.IsDefaultPort
+			|| url.UserInfo.Length > 0
+			|| !url.AbsolutePath.StartsWith(ReleasePathPrefix, StringComparison.Ordinal))
 		{
 			return null;
 		}
@@ -165,7 +187,14 @@ public sealed partial class CompanionAppReleaseClient : ICompanionAppReleaseClie
 		timeout.CancelAfter(_downloadTimeout);
 		try
 		{
-			using var response = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+			using var response = await GetFollowingRedirectsAsync(url,
+				HttpCompletionOption.ResponseHeadersRead,
+				timeout.Token);
+			if (response is null)
+			{
+				return null;
+			}
+
 			if (!response.IsSuccessStatusCode || response.Content.Headers.ContentLength > MaxApkBytes)
 			{
 				_logger.Warning("The Companion app APK download answered {StatusCode} with {Length} bytes",
@@ -201,6 +230,64 @@ public sealed partial class CompanionAppReleaseClient : ICompanionAppReleaseClie
 			_logger.Warning(ex, "Could not download the Companion app APK");
 			return null;
 		}
+	}
+
+	// Returns null, after logging why, when a hop leaves the allowed https hosts or there are too many.
+	private async Task<HttpResponseMessage?> GetFollowingRedirectsAsync(
+		Uri url,
+		HttpCompletionOption completionOption,
+		CancellationToken cancellationToken)
+	{
+		var current = url;
+		for (var redirects = 0;; redirects++)
+		{
+			if (!IsAllowedHop(current))
+			{
+				_logger.Warning("Refused to request {Url} for the Companion app: not an allowed https host",
+					current.GetLeftPart(UriPartial.Path));
+				return null;
+			}
+
+			var response = await _http.GetAsync(current, completionOption, cancellationToken);
+			if (!IsRedirect(response.StatusCode))
+			{
+				return response;
+			}
+
+			var location = response.Headers.Location;
+			response.Dispose();
+			if (location is null)
+			{
+				_logger.Warning("A Companion app download answered a redirect without a location");
+				return null;
+			}
+
+			if (redirects >= MaxRedirects)
+			{
+				_logger.Warning("A Companion app download redirected more than {Limit} times", MaxRedirects);
+				return null;
+			}
+
+			current = location.IsAbsoluteUri ? location : new Uri(current, location);
+		}
+	}
+
+	private static bool IsAllowedHop(Uri url)
+	{
+		return url.IsAbsoluteUri
+			&& url.Scheme == Uri.UriSchemeHttps
+			&& url.IsDefaultPort
+			&& url.UserInfo.Length == 0
+			&& _allowedHosts.Contains(url.Host);
+	}
+
+	private static bool IsRedirect(HttpStatusCode status)
+	{
+		return status is HttpStatusCode.MovedPermanently
+			or HttpStatusCode.Found
+			or HttpStatusCode.SeeOther
+			or HttpStatusCode.TemporaryRedirect
+			or HttpStatusCode.PermanentRedirect;
 	}
 
 	private static void TryDelete(string path)

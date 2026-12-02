@@ -1,6 +1,6 @@
 # MacroDeck.Plugin.Hosting
 
-Write a [Macro Deck](https://github.com/Macro-Deck-App/Macro-Deck) plugin the way you would write an
+Write a [Macro Deck](https://github.com/Lunatico0/LunaticDeck) plugin the way you would write an
 ASP.NET Core application. Registration, protocol framing, heartbeats, backpressure and reconnection are
 handled for you; you write integrations and let dependency injection build them.
 
@@ -40,7 +40,7 @@ Every capability kind an in-process integration can implement - actions, events,
 config flow and its configuration entries, music players, weather, calendars, email inboxes, virtual profiles and issues -
 has a working remote adapter, and `IIntegrationContext` is a real, working call back into the host. **Status:** the host endpoints a
 plugin connects to are not in a released Macro Deck yet
-([#411](https://github.com/Macro-Deck-App/Macro-Deck/issues/411)).
+([#411](https://github.com/Lunatico0/LunaticDeck/issues/411)).
 
 Three behaviors changed recently, worth knowing if you built against an earlier version:
 

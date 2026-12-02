@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.macro-deck.app/widget-data-slider-v1.schema.json",
+  "$id": "https://github.com/Lunatico0/LunaticDeck/schemas/widget-data-slider-v1.schema.json",
   "title": "Macro Deck Slider widget data (v1)",
   "description": "Describes the JSON stored in WidgetEntity.Data for a Slider widget (WidgetType.Slider).",
   "$comment": "No top-level 'required': a freshly created widget's data is a near-empty JSON object, and every property here has to stay optional so it keeps validating. additionalProperties is deliberately left unset (defaults to true) on this schema and on every nested object - an older or newer client, or a plugin-driven flow, may write extension keys this schema does not know about, and rejecting them would make the widget unsavable. A slider two-way binds to a writable numeric variable through 'valueVariable' and runs no press-trigger flows; its only flows are the optional double-tap and event-trigger ones under 'flows'. Profiles written before that binding existed still carry 'action'; it validates and is simply no longer read.",

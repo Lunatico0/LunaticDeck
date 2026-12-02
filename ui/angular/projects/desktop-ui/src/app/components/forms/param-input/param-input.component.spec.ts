@@ -105,11 +105,11 @@ describe('ParamInputComponent', () => {
   it('emits the current value when the field loses focus', () => {
     const received: string[] = [];
     paramInput().valueBlur.subscribe(value => received.push(value));
-    paramInput().onInput('macro-deck.app');
+    paramInput().onInput('example.com');
 
     paramInput().onBlur();
 
-    expect(received).toEqual(['macro-deck.app']);
+    expect(received).toEqual(['example.com']);
   });
 
   it('keeps the plain input while references are disabled', () => {

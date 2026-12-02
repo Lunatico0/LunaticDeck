@@ -190,7 +190,7 @@ pub fn dismiss_post_update_changelog(app: AppHandle) {
 mod tests {
     use super::*;
 
-    const RELEASE_PAGE: &str = "https://github.com/Macro-Deck-App/Macro-Deck/releases/tag/v3.2.0";
+    const RELEASE_PAGE: &str = "https://github.com/Lunatico0/LunaticDeck/releases/tag/v3.2.0";
 
     fn temp_dir(line: u32) -> PathBuf {
         std::env::temp_dir().join(format!(

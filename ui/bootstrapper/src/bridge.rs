@@ -496,9 +496,9 @@ mod tests {
 
     #[test]
     fn web_and_mail_links_open_externally_and_nothing_else_does() {
-        assert!(is_external_url("https://macro-deck.app/notes"));
+        assert!(is_external_url("https://example.com/notes"));
         assert!(is_external_url("http://example.com"));
-        assert!(is_external_url("mailto:support@macro-deck.app"));
+        assert!(is_external_url("mailto:support@example.com"));
         assert!(!is_external_url("file:///etc/passwd"));
         assert!(!is_external_url("javascript:alert(1)"));
         assert!(!is_external_url("data:text/html,hi"));

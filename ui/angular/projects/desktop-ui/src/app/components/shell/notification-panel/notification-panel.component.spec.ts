@@ -392,7 +392,7 @@ describe('NotificationPanelComponent', () => {
   it('opens the download page in the browser for a damaged installation', () => {
     fireAction(notification(), { kind: 'OpenDownloadPage' });
 
-    expect(openExternalSpy).toHaveBeenCalledOnceWith('https://macro-deck.app/download');
+    expect(openExternalSpy).toHaveBeenCalledOnceWith('https://github.com/Lunatico0/LunaticDeck/releases/latest');
     expect(navigateSpy).not.toHaveBeenCalled();
   });
 
@@ -403,7 +403,7 @@ describe('NotificationPanelComponent', () => {
     });
 
     expect(openExternalSpy).toHaveBeenCalledOnceWith(
-      'https://docs.macro-deck.app/guide/troubleshooting/#macro-deck-was-not-updated-completely',
+      'https://github.com/Lunatico0/LunaticDeck#macro-deck-was-not-updated-completely',
     );
   });
 

@@ -20,7 +20,7 @@
     "createUpdaterArtifacts": true,
     "category": "Utility",
     "publisher": "Manuel Mayer",
-    "homepage": "https://macro-deck.app",
+    "homepage": "https://github.com/Lunatico0/LunaticDeck",
     "license": "Apache-2.0",
     "copyright": "Copyright © 2026 Manuel Mayer",
     "shortDescription": "Turn a phone, tablet or browser into a control surface for your PC",
@@ -38,7 +38,7 @@
   "plugins": {
     "updater": {
       "endpoints": [
-        "https://updater.macro-deck.app/releases/development-{{target}}.json"
+        "https://github.com/Lunatico0/LunaticDeck/releases/download/updater/development-{{target}}.json"
       ],
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDY1MUI3NjU5QTFBMzkyNzQKUldSMGtxT2hXWFliWlRjK2pUbkI2Q2IrZWlHK0Y4SG5BMUloS0tQb0R3cDBwdVYxTGhFUG5Ub1oK"
     }

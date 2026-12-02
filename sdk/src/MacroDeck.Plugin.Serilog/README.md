@@ -1,6 +1,6 @@
 # MacroDeck.Plugin.Serilog
 
-Forwards a [Macro Deck](https://github.com/Macro-Deck-App/Macro-Deck) plugin's own logs to the host,
+Forwards a [Macro Deck](https://github.com/Lunatico0/LunaticDeck) plugin's own logs to the host,
 so they show up next to the host's own entries in its log viewer - without changing how you log.
 
 ```csharp

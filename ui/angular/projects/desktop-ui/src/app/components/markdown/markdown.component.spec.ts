@@ -133,7 +133,7 @@ describe('MarkdownComponent', () => {
   });
 
   describe('the Open in the Macro Deck Store badge', () => {
-    const store = 'https://macro-deck.app/store/com.example.plugin';
+    const store = 'https://example.com/store/com.example.plugin';
     const light = 'https://badges.example.invalid/light.png';
     const dark = 'https://badges.example.invalid/dark.png';
     const readme = [

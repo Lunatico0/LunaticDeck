@@ -18,7 +18,7 @@ import {
 const scriptPath = fileURLToPath(new URL('./point-manifests-at-release.mjs', import.meta.url));
 const SETUP_EXE = 'Macro Deck_3.0.0-beta.42_x64-setup.exe';
 const UPLOADED_EXE = 'Macro.Deck_3.0.0-beta.42_x64-setup.exe';
-const DOWNLOAD_URL = `https://github.com/Macro-Deck-App/Macro-Deck/releases/download/v3.0.0-beta.42/${UPLOADED_EXE}`;
+const DOWNLOAD_URL = `https://github.com/Lunatico0/LunaticDeck/releases/download/v3.0.0-beta.42/${UPLOADED_EXE}`;
 
 function windowsManifest() {
   return buildManifest('windows', '3.0.0-beta.42', SETUP_EXE, 'dGVzdA==', '2026-07-21T00:00:00.000Z');

@@ -16,7 +16,7 @@ function makeState(overrides: Partial<ShellUpdateState> = {}): ShellUpdateState 
     channel: 'stable',
     betaInstalled: false,
     installStrategy: 'inApp',
-    downloadUrl: 'https://macro-deck.app/download',
+    downloadUrl: 'https://github.com/Lunatico0/LunaticDeck/releases/latest',
     partialCheck: null,
     error: null,
     failure: null,
@@ -164,16 +164,16 @@ describe('UpdateModalComponent', () => {
       '',
       "## What's Changed",
       '### 🛠 Breaking Changes',
-      '* Detect GPUs by @a in https://github.com/Macro-Deck-App/Macro-Deck/pull/697',
+      '* Detect GPUs by @a in https://github.com/Lunatico0/LunaticDeck/pull/697',
       '### 🐞 Bug Fixes',
-      '* Run a button press by @a in https://github.com/Macro-Deck-App/Macro-Deck/pull/689',
-      '* Keep widget border animating by @a in https://github.com/Macro-Deck-App/Macro-Deck/pull/691',
+      '* Run a button press by @a in https://github.com/Lunatico0/LunaticDeck/pull/689',
+      '* Keep widget border animating by @a in https://github.com/Lunatico0/LunaticDeck/pull/691',
       '',
       '## New Contributors',
-      '* @b made their first contribution in https://github.com/Macro-Deck-App/Macro-Deck/pull/700',
+      '* @b made their first contribution in https://github.com/Lunatico0/LunaticDeck/pull/700',
       '',
       '',
-      '**Full Changelog**: https://github.com/Macro-Deck-App/Macro-Deck/compare/v3.0.0-beta.2...v3.0.0-beta.3',
+      '**Full Changelog**: https://github.com/Lunatico0/LunaticDeck/compare/v3.0.0-beta.2...v3.0.0-beta.3',
     ].join('\n');
     setShell({
       getUpdateState: () => Promise.resolve(makeState({ notes })),
@@ -222,7 +222,7 @@ describe('UpdateModalComponent', () => {
   it('links to the release on GitHub when its notes could not be loaded', async () => {
     const openExternal = jasmine.createSpy('openExternal').and.resolveTo(true);
     setShell({
-      getUpdateState: () => Promise.resolve(makeState({ notes: null, notesUrl: 'https://github.com/Macro-Deck-App/Macro-Deck/releases/tag/v3.1.0' })),
+      getUpdateState: () => Promise.resolve(makeState({ notes: null, notesUrl: 'https://github.com/Lunatico0/LunaticDeck/releases/tag/v3.1.0' })),
       onUpdateState: () => Promise.resolve(() => {}),
       openExternal,
     });
@@ -233,7 +233,7 @@ describe('UpdateModalComponent', () => {
     link!.click();
 
     expect(fixture.nativeElement.textContent).not.toContain('No release notes were published for this version.');
-    expect(openExternal).toHaveBeenCalledOnceWith('https://github.com/Macro-Deck-App/Macro-Deck/releases/tag/v3.1.0');
+    expect(openExternal).toHaveBeenCalledOnceWith('https://github.com/Lunatico0/LunaticDeck/releases/tag/v3.1.0');
   });
 
   it('shows the no-changelog fallback for whitespace-only notes', async () => {
@@ -250,7 +250,7 @@ describe('UpdateModalComponent', () => {
   it('hides Install and offers the download page for an external-download strategy', async () => {
     const openExternal = jasmine.createSpy('openExternal').and.resolveTo(true);
     setShell({
-      getUpdateState: () => Promise.resolve(makeState({ installStrategy: 'externalDownload', downloadUrl: 'https://macro-deck.app/download' })),
+      getUpdateState: () => Promise.resolve(makeState({ installStrategy: 'externalDownload', downloadUrl: 'https://github.com/Lunatico0/LunaticDeck/releases/latest' })),
       onUpdateState: () => Promise.resolve(() => {}),
       openExternal,
     });
@@ -264,13 +264,13 @@ describe('UpdateModalComponent', () => {
     const buttons = Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[];
     buttons.find(b => b.textContent?.includes('Open download page'))?.click();
 
-    expect(openExternal).toHaveBeenCalledWith('https://macro-deck.app/download');
+    expect(openExternal).toHaveBeenCalledWith('https://github.com/Lunatico0/LunaticDeck/releases/latest');
   });
 
   it('offers a portable copy the download page instead of installing over another copy', async () => {
     const openExternal = jasmine.createSpy('openExternal').and.resolveTo(true);
     setShell({
-      getUpdateState: () => Promise.resolve(makeState({ installStrategy: 'portable', downloadUrl: 'https://macro-deck.app/download' })),
+      getUpdateState: () => Promise.resolve(makeState({ installStrategy: 'portable', downloadUrl: 'https://github.com/Lunatico0/LunaticDeck/releases/latest' })),
       onUpdateState: () => Promise.resolve(() => {}),
       openExternal,
     });
@@ -283,21 +283,7 @@ describe('UpdateModalComponent', () => {
     const buttons = Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[];
     buttons.find(b => b.textContent?.includes('Open download page'))?.click();
 
-    expect(openExternal).toHaveBeenCalledWith('https://macro-deck.app/download');
-  });
-
-  it('points an APT install to apt, with neither Install nor the download page', async () => {
-    setShell({
-      getUpdateState: () => Promise.resolve(makeState({ installStrategy: 'apt' })),
-      onUpdateState: () => Promise.resolve(() => {}),
-    });
-
-    const fixture = await createFixture();
-
-    const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('sudo apt update && sudo apt upgrade');
-    expect(text).not.toContain('Open download page');
-    expect(text).not.toContain('Download & install');
+    expect(openExternal).toHaveBeenCalledWith('https://github.com/Lunatico0/LunaticDeck/releases/latest');
   });
 
   it('shows the cancel action and the keep-in-background note while downloading', async () => {
@@ -349,7 +335,7 @@ describe('UpdateModalComponent', () => {
     await settle(fixture);
 
     const element = fixture.nativeElement as HTMLElement;
-    expect(element.textContent).toContain('https://macro-deck.app/download');
+    expect(element.textContent).toContain('https://github.com/Lunatico0/LunaticDeck/releases/latest');
     expect(element.textContent).not.toContain('missing Origin header');
     expect(element.querySelector('.update-modal__current')).toBeNull();
     const buttons = Array.from(element.querySelectorAll('button')).map(button => button.textContent);
@@ -368,11 +354,11 @@ describe('UpdateModalComponent', () => {
 
     const element = fixture.nativeElement as HTMLElement;
     expect(element.textContent).toContain('disk full');
-    expect(element.textContent).toContain('https://macro-deck.app/download');
+    expect(element.textContent).toContain('https://github.com/Lunatico0/LunaticDeck/releases/latest');
     expect(element.querySelector('.update-modal__current')).not.toBeNull();
     const buttons = Array.from(element.querySelectorAll('button')) as HTMLButtonElement[];
     buttons.find(button => button.textContent?.includes('Open download page'))?.click();
-    expect(openExternal).toHaveBeenCalledWith('https://macro-deck.app/download');
+    expect(openExternal).toHaveBeenCalledWith('https://github.com/Lunatico0/LunaticDeck/releases/latest');
   });
 
   it('does not offer the manual download for a failed check', async () => {
@@ -383,7 +369,7 @@ describe('UpdateModalComponent', () => {
 
     const fixture = await createFixture();
 
-    expect(fixture.nativeElement.textContent).not.toContain('https://macro-deck.app/download');
+    expect(fixture.nativeElement.textContent).not.toContain('https://github.com/Lunatico0/LunaticDeck/releases/latest');
   });
 
   it('shows the download error, not an up-to-date message, on a failed phase', async () => {

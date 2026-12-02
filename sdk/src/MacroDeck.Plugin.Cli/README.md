@@ -1,6 +1,6 @@
 # MacroDeck.Plugin.Cli
 
-`macrodeck-plugin`, the developer CLI for [Macro Deck](https://github.com/Macro-Deck-App/Macro-Deck)
+`macrodeck-plugin`, the developer CLI for [Macro Deck](https://github.com/Lunatico0/LunaticDeck)
 plugins: validate a manifest, inspect or pack a `.macroDeckPlugin` artifact, run a plugin against the
 running host (or a disposable stub) with production-shaped shutdown, and run the plugin conformance
 suite - all without installing Macro Deck itself.

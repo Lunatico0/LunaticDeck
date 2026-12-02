@@ -2416,7 +2416,7 @@ mod tests {
             "3.0.0".to_string(),
             UpdateChannel::Stable,
             UpdateInstallStrategy::InApp,
-            "https://macro-deck.app/download",
+            "https://github.com/Lunatico0/LunaticDeck/releases/latest",
         )
     }
 

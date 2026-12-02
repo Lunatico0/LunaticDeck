@@ -11,10 +11,10 @@ const appTokens = readFileSync(new URL('../../runtime/styles/tokens.css', import
 const NOTES = [
   "## What's Changed",
   '### Fixes',
-  '* Reconnect plugins by @suchbyte in https://github.com/Macro-Deck-App/Macro-Deck/pull/951',
+  '* Reconnect plugins by @suchbyte in https://github.com/Lunatico0/LunaticDeck/pull/951',
   '* Fix a crash in https://github.com/other/repo/issues/12',
   '',
-  '**Full Changelog**: https://github.com/Macro-Deck-App/Macro-Deck/compare/v3.0.0...v3.1.0',
+  '**Full Changelog**: https://github.com/Lunatico0/LunaticDeck/compare/v3.0.0...v3.1.0',
 ].join('\n');
 
 const windows = [];
@@ -91,9 +91,9 @@ test('shortens GitHub references and links mentions', async () => {
 
   assert.deepEqual(links, [
     ['@suchbyte', 'https://github.com/suchbyte'],
-    ['#951', 'https://github.com/Macro-Deck-App/Macro-Deck/pull/951'],
+    ['#951', 'https://github.com/Lunatico0/LunaticDeck/pull/951'],
     ['other/repo#12', 'https://github.com/other/repo/issues/12'],
-    ['v3.0.0...v3.1.0', 'https://github.com/Macro-Deck-App/Macro-Deck/compare/v3.0.0...v3.1.0'],
+    ['v3.0.0...v3.1.0', 'https://github.com/Lunatico0/LunaticDeck/compare/v3.0.0...v3.1.0'],
   ]);
 });
 
@@ -117,7 +117,7 @@ test('a version without release notes says so', async () => {
 });
 
 test('notes that could not be loaded leave a link to the release instead', async () => {
-  const url = 'https://github.com/Macro-Deck-App/Macro-Deck/releases/tag/v3.1.0';
+  const url = 'https://github.com/Lunatico0/LunaticDeck/releases/tag/v3.1.0';
   const { document } = await load(baseView({
     notes: null,
     notesUrl: url,

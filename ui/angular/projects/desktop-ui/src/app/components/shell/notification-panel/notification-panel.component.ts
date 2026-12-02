@@ -17,7 +17,7 @@ import { DOWNLOAD_PAGE_URL, RestartNoticeService, SettingsModalService, UpdateMo
 import { BACKUP_CANCEL_KEY_PREFIX } from '../../../util/backup-progress-display';
 import { NotificationActionEvent, NotificationItemComponent, requiresAttention } from './notification-item.component';
 
-const TROUBLESHOOTING_GUIDE_URL = 'https://docs.macro-deck.app/guide/troubleshooting/';
+const TROUBLESHOOTING_GUIDE_URL = 'https://github.com/Lunatico0/LunaticDeck';
 
 @Component({
   selector: 'app-notification-panel',

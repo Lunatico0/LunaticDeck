@@ -119,13 +119,13 @@ test('writes the manifest when invoked as a CLI', () => {
 // url has to address the tag publish-release.yml creates for this version.
 test('the payload url addresses the release tag of the version', () => {
   assert.equal(
-    releaseAssetBaseUrl('3.0.0-beta.42', 'Macro-Deck-App/Macro-Deck'),
-    'https://github.com/Macro-Deck-App/Macro-Deck/releases/download/v3.0.0-beta.42/'
+    releaseAssetBaseUrl('3.0.0-beta.42', 'Lunatico0/LunaticDeck'),
+    'https://github.com/Lunatico0/LunaticDeck/releases/download/v3.0.0-beta.42/'
   );
 
   const manifest = buildManifest('linux', '3.0.0', 'Macro Deck_3.0.0_amd64.AppImage', 'sig', '2026-07-21T00:00:00.000Z');
   assert.equal(
     manifest.platforms['linux-x86_64'].url,
-    'https://github.com/Macro-Deck-App/Macro-Deck/releases/download/v3.0.0/Macro%20Deck_3.0.0_amd64.AppImage'
+    'https://github.com/Lunatico0/LunaticDeck/releases/download/v3.0.0/Macro%20Deck_3.0.0_amd64.AppImage'
   );
 });

@@ -37,9 +37,8 @@ describe('FooterBarComponent', () => {
   }
 
   const cases: Array<[string, string]> = [
-    ['Donate', 'https://macro-deck.app/donate'],
-    ['Join Discord', 'https://discord.macro-deck.app'],
-    ['Report Bug', 'https://github.com/Macro-Deck-App/Macro-Deck/issues'],
+    ['Join Discord', 'https://github.com/Lunatico0/LunaticDeck/issues'],
+    ['Report Bug', 'https://github.com/Lunatico0/LunaticDeck/issues'],
   ];
 
   for (const [label, url] of cases) {

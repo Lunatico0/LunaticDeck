@@ -1,7 +1,7 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { ApiService } from '@shared';
 
-export const DOWNLOAD_PAGE_URL = 'https://macro-deck.app/download';
+export const DOWNLOAD_PAGE_URL = 'https://github.com/Lunatico0/LunaticDeck/releases/latest';
 
 // A Tauri command rejects with whatever string the Rust side returned, so an install failure can carry
 // an explanation worth showing verbatim; anything else has no user-facing text.
@@ -66,7 +66,6 @@ export class UpdateService {
   readonly isDownloading = computed(() => this.phase() === 'downloading' || this.installRequested());
   readonly canInstall = computed(() => this.phase() === 'available' || this.phase() === 'downloaded');
   readonly externalDownload = computed(() => this.installStrategy() === 'externalDownload');
-  readonly aptManaged = computed(() => this.installStrategy() === 'apt');
   readonly portable = computed(() => this.installStrategy() === 'portable');
   readonly manualDownload = computed(() => this.externalDownload() || this.portable());
   readonly installFailed = computed(() => this.phase() === 'failed' && this.installAttempted());

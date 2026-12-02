@@ -1,6 +1,6 @@
 # MacroDeck.Plugin.Analyzers
 
-Roslyn analyzers for [Macro Deck](https://github.com/Macro-Deck-App/Macro-Deck) plugin authors. Add
+Roslyn analyzers for [Macro Deck](https://github.com/Lunatico0/LunaticDeck) plugin authors. Add
 the package and mistakes that would otherwise only surface at startup, or only inside a real host
 session, are caught while you type:
 

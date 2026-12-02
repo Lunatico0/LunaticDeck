@@ -333,9 +333,9 @@ describe('parseMarkdown', () => {
 
   describe('raw HTML around images', () => {
     const inlines = (source: string) => parseMarkdown(source).flatMap(block => (block.kind === 'paragraph' ? block.inlines : []));
-    const store = 'https://macro-deck.app/store/com.example.plugin';
-    const light = 'https://assets.macro-deck.app/branding/Badge%20Light.png';
-    const dark = 'https://assets.macro-deck.app/branding/Badge%20Dark.png';
+    const store = 'https://example.com/store/com.example.plugin';
+    const light = 'https://assets.example.com/branding/Badge%20Light.png';
+    const dark = 'https://assets.example.com/branding/Badge%20Dark.png';
 
     it('shows a store badge in a picture as one linked image with its dark variant', () => {
       const readme = [

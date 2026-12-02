@@ -70,13 +70,6 @@
           <p class="update-modal__note">{{ appStrings.Update.Details.ManualDownloadHint | translate:{ url: updates.manualDownloadUrl() } }}</p>
         }
       }
-      @case ('available') {
-        @if (updates.aptManaged()) {
-          <p class="update-modal__status">
-            {{ appStrings.Settings.Update.AvailableApt | translate:{ version: updates.version() } }}
-          </p>
-        }
-      }
     }
   </div>
 
@@ -104,7 +97,7 @@
         <shared-button variant="secondary" (click)="later()">
           {{ appStrings.Update.Details.LaterAction | translate }}
         </shared-button>
-        @if (updates.canInstall() && !updates.aptManaged()) {
+        @if (updates.canInstall()) {
           @if (updates.manualDownload()) {
             <shared-button variant="primary" (click)="openDownloadPage()">
               {{ appStrings.Settings.Update.OpenDownloadPageAction | translate }}
