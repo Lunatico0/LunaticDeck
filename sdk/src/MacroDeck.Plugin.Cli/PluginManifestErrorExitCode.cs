@@ -39,6 +39,7 @@ internal static class PluginManifestErrorExitCode
 			PluginManifestError.InvalidLanguage => ExitCode.SubjectInvalid,
 			PluginManifestError.InvalidIcon => ExitCode.SubjectInvalid,
 			PluginManifestError.InvalidBundledIconPack => ExitCode.SubjectInvalid,
+			PluginManifestError.InvalidIntegration => ExitCode.SubjectInvalid,
 
 			_ => ExitCode.InternalError
 		};

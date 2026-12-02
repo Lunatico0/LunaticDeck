@@ -67,6 +67,7 @@ Requirement is the [category](#requirement-categories) that decides when a field
 | `conflicts` | object[] | recommended | Plugins this one cannot run beside. |
 | `iconPacks` | object[] | recommended | Icon packs this one references. |
 | `bundledIconPacks` | object[] | recommended | Icon packs shipped inside the plugin's own package. See [Bundled icon packs](#bundled-icon-packs). |
+| `integrations` | object[] | recommended | Integrations this plugin hosts, each under its own id. See [Integrations](#integrations). |
 | `files` | object[] | generated | Per-file digests of the payload. Written by `pack`. |
 | `signature` | object | generated | Creator signature. Written by the signer. |
 
@@ -438,6 +439,32 @@ A duplicate `id` within one array, or an `id` in both `dependencies` and `confli
 | icon pack | Always | Advisory | Parsed and exposed only - icon packs have database ids minted on import, so resolution cannot succeed today. |
 
 Blocking never fails install or activation; it only withholds the automatic start.
+
+## Integrations
+
+```json
+"integrations": [
+  { "id": "com.example.hue-lights", "displayName": "Hue Lights" },
+  { "id": "com.example.hue-lights.entertainment", "displayName": "Hue Entertainment" }
+]
+```
+
+A plugin that hosts more than one integration lists them here. Omitted or empty means one implicit
+integration whose id is the plugin's own `id`, exactly as before.
+
+| Field | Type | Requirement | Rules |
+| --- | --- | --- | --- |
+| `id` | string | runtime | The plugin's own `id`, or a dotted child of it: `com.example.hue-lights.entertainment` for the plugin `com.example.hue-lights`. A valid reverse-domain id. |
+| `displayName` | string | recommended | Human-readable name. Omitted means the host shows the id. |
+
+- Ownership is by whole segments, compared ordinally: `com.a.bc` is not owned by `com.a.b`.
+- A repeated `id`, an `id` the plugin does not own, or an invalid `id` is rejected by the reader
+  (`invalid-integration`). An `id` in the inherited `app.macro-deck.` namespace is not rejected by the
+  reader; whether the plugin may claim it is the host's decision.
+- Declarative only: the reader validates the list and nothing routes by it yet. The session handshake carries
+  the live declaration.
+- **Compatibility:** a host that predates this field ignores it and treats the plugin as a single
+  integration.
 
 ## Bundled icon packs
 

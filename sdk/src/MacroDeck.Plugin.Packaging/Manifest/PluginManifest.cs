@@ -89,6 +89,13 @@ public sealed record PluginManifest
 	/// without them. Each path must also be listed in <see cref="Files"/>, or the host skips that pack.</summary>
 	public IReadOnlyList<PluginBundledIconPack>? BundledIconPacks { get; init; }
 
+	/// <summary>The integrations this plugin hosts, each under its own id. Null or empty means the single
+	/// implicit integration whose id is <see cref="Id"/>, exactly as before this field existed. The reader
+	/// checks each id's shape, that it is owned by <see cref="Id"/> and that none repeats; it does not
+	/// route anything. Declarative only: the session handshake carries the live declaration. Not part of
+	/// <see cref="Artifacts.PluginArtifactDigest"/>, whose layout is a public contract.</summary>
+	public IReadOnlyList<PluginManifestIntegration>? Integrations { get; init; }
+
 	/// <summary>Per-file digests covering the artifact payload. When present the installer verifies every
 	/// entry and rejects undeclared files; when absent it records an advisory warning.</summary>
 	public IReadOnlyList<PluginFileDigest>? Files { get; init; }
@@ -207,6 +214,18 @@ public sealed record PluginBundledIconPack
 	/// <summary>Forward-slash separated path to a <c>.macroDeckIconPack</c> file, relative to the version
 	/// directory. Shape-validated by the reader, never checked to exist.</summary>
 	public required string Path { get; init; }
+}
+
+/// <summary>One entry of <see cref="PluginManifest.Integrations"/>.</summary>
+public sealed record PluginManifestIntegration
+{
+	/// <summary>The plugin's own id or a dotted child of it (<c>com.example.app.audio</c> for plugin
+	/// <c>com.example.app</c>). Validated by the reader, not this record.</summary>
+	public required string Id { get; init; }
+
+	/// <summary>Human-readable name for the integration. Carried verbatim; null means the host falls back
+	/// to the id.</summary>
+	public string? DisplayName { get; init; }
 }
 
 /// <summary>One payload file's expected identity.</summary>

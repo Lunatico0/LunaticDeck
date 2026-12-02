@@ -4,6 +4,7 @@ using MacroDeck.Plugin.Packaging.Artifacts;
 using MacroDeck.Plugin.Packaging.Versioning;
 using MacroDeck.Plugin.Protocol.Assets;
 using MacroDeck.Plugin.Protocol.Handshake;
+using MacroDeck.Sdk.Identity;
 
 namespace MacroDeck.Plugin.Packaging.Manifest;
 
@@ -199,6 +200,11 @@ public sealed class PluginManifestReader : IPluginManifestReader
 		if (ValidateBundledIconPacks(manifest) is { } bundledIconPackError)
 		{
 			return bundledIconPackError;
+		}
+
+		if (ValidateIntegrations(manifest) is { } integrationError)
+		{
+			return integrationError;
 		}
 
 		if (ValidatePermissions(manifest) is { } permissionError)
@@ -514,6 +520,53 @@ public sealed class PluginManifestReader : IPluginManifestReader
 			{
 				return PluginManifestReadResult.Fail(PluginManifestError.InvalidBundledIconPack,
 					$"Bundled icon pack path '{pack.Path}' is declared more than once.");
+			}
+		}
+
+		return null;
+	}
+
+	/// <summary>Each declared integration id must be a valid package owner id, owned by the plugin
+	/// (<see cref="MacroDeckId.IsOwnedBy"/>) and unique (ordinal). An id in the reserved legacy namespace is
+	/// never rejected here: whether this plugin may claim one depends on trust, which the reader does not
+	/// know, so the host decides in a later step. An absent or empty list means the single implicit
+	/// integration, exactly as before.</summary>
+	private static PluginManifestReadResult? ValidateIntegrations(PluginManifest manifest)
+	{
+		if (manifest.Integrations is not { } integrations)
+		{
+			return null;
+		}
+
+		var seen = new HashSet<string>(StringComparer.Ordinal);
+		foreach (var integration in integrations)
+		{
+			if (integration is null)
+			{
+				return PluginManifestReadResult.Fail(PluginManifestError.InvalidIntegration,
+					"Integrations must not contain a null entry.");
+			}
+
+			if (!MacroDeckId.TryValidateOwnerId(integration.Id, OwnerIdKind.Package, out var idError))
+			{
+				return PluginManifestReadResult.Fail(PluginManifestError.InvalidIntegration,
+					$"Integration id '{integration.Id}' is not valid. {idError}");
+			}
+
+			// Trust and the allowlist for reserved legacy ids are the host registrar's call in a later step;
+			// the manifest only carries the declaration, so such an id passes the ownership check here.
+			if (!MacroDeckId.IsReservedLegacyId(integration.Id)
+				&& !MacroDeckId.IsOwnedBy(integration.Id, manifest.Id))
+			{
+				return PluginManifestReadResult.Fail(PluginManifestError.InvalidIntegration,
+					$"Integration id '{integration.Id}' is not owned by plugin '{manifest.Id}': it must be "
+					+ "the plugin id or a dotted child of it.");
+			}
+
+			if (!seen.Add(integration.Id))
+			{
+				return PluginManifestReadResult.Fail(PluginManifestError.InvalidIntegration,
+					$"Integration id '{integration.Id}' is declared more than once.");
 			}
 		}
 

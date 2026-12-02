@@ -318,6 +318,7 @@ internal static class ManifestValidator
 			PluginManifestError.InvalidCompatibility => "/compatibility",
 			PluginManifestError.InvalidPublisher => "/publisher",
 			PluginManifestError.InvalidBundledIconPack => "/bundledIconPacks",
+			PluginManifestError.InvalidIntegration => "/integrations",
 			_ => null
 		};
 	}

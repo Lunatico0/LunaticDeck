@@ -39,7 +39,12 @@ public enum PluginManifestError
 	/// <summary>An entry of <see cref="PluginManifest.BundledIconPacks"/> has an invalid key or path, or
 	/// repeats a key or path. Existence on disk is never checked. Appended at the end for the same
 	/// ordinal-stability reason as <see cref="InvalidName"/>.</summary>
-	InvalidBundledIconPack
+	InvalidBundledIconPack,
+
+	/// <summary>An entry of <see cref="PluginManifest.Integrations"/> has an invalid id, an id the plugin
+	/// does not own, or repeats an id. Appended at the end for the same ordinal-stability reason as
+	/// <see cref="InvalidName"/>.</summary>
+	InvalidIntegration
 }
 
 /// <summary>Either a validated <see cref="Manifest"/>, or the <see cref="Error"/> that stopped it from

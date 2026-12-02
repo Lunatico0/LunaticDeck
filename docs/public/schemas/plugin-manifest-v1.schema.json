@@ -165,6 +165,15 @@
       "x-macrodeck-requirement": "recommended",
       "description": "Icon packs this plugin ships inside its own artifact. The host imports each one as a read-only pack owned by the plugin, identified by the plugin id and the entry's key, and keeps it in step with the plugin on install, update and uninstall. Separate from iconPacks. A host that does not know this field installs the plugin without the packs."
     },
+    "integrations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/integration"
+      },
+      "$comment": "The reader rejects an id that is not a valid reverse-domain id, an id that is neither the plugin's own 'id' nor a dotted child of it (compared on whole segments, ordinally, so 'com.a.bc' is not owned by 'com.a.b'), and a duplicated 'id'. An id in the inherited 'app.macro-deck.' namespace is not rejected here: whether a plugin may claim one is the host's decision. Uniqueness is by id alone, so uniqueItems cannot express it here.",
+      "x-macrodeck-requirement": "recommended",
+      "description": "The integrations this plugin hosts, each under its own id. Omitted or empty means one implicit integration whose id is the plugin's own id, exactly as before. Declarative only: this list is read and validated, and the live declaration still arrives in the session handshake."
+    },
     "files": {
       "type": "array",
       "items": {
@@ -522,6 +531,23 @@
           "$comment": "The reader applies the same path rule as files[].path: forward slashes only, relative, no '..' segment. Existence on disk is not checked by the reader.",
           "x-macrodeck-requirement": "runtime",
           "description": "Forward-slash path to the .macroDeckIconPack file, relative to the artifact root. Must also be listed in files, or the host skips the pack."
+        }
+      }
+    },
+    "integration": {
+      "type": "object",
+      "required": ["id"],
+      "description": "One integration the plugin hosts.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/reverseDomainId",
+          "x-macrodeck-requirement": "runtime",
+          "description": "The plugin's own id, or a dotted child of it such as 'com.example.app.audio' for the plugin 'com.example.app'."
+        },
+        "displayName": {
+          "type": "string",
+          "x-macrodeck-requirement": "recommended",
+          "description": "Human-readable name for the integration. Omitted means the host shows the id."
         }
       }
     },

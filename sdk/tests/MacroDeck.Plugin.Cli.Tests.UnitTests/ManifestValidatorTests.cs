@@ -67,6 +67,69 @@ public class ManifestValidatorTests
 	}
 
 	[Test]
+	public async Task An_integration_the_plugin_does_not_own_fails_validation_with_invalid_integration()
+	{
+		var directory = ManifestFixtures.WriteValidManifestDirectory();
+
+		try
+		{
+			var manifestPath = Path.Combine(directory, "manifest.json");
+			File.WriteAllText(manifestPath,
+				ManifestFixtures.ValidManifestJson()
+					.Replace("\"entrypoints\"",
+						"\"integrations\": [ { \"id\": \"com.example.test-plugins.audio\" } ], \"entrypoints\"",
+						StringComparison.Ordinal));
+
+			var result = await ManifestValidator.ValidateManifestFileAsync(manifestPath);
+
+			Assert.Multiple(() =>
+			{
+				Assert.That(result.Valid, Is.False);
+				Assert.That(result.ExitCode, Is.EqualTo(ExitCode.SubjectInvalid));
+				Assert.That(result.Problems,
+					Has.Some.Matches<ManifestProblem>(problem =>
+						problem.Severity == ManifestProblemSeverity.Error
+						&& problem.Code == "invalid-integration"));
+			});
+		}
+		finally
+		{
+			Directory.Delete(directory, true);
+		}
+	}
+
+	[Test]
+	public async Task A_manifest_declaring_its_own_id_and_a_child_as_integrations_validates_clean()
+	{
+		var directory = ManifestFixtures.WriteValidManifestDirectory();
+
+		try
+		{
+			var manifestPath = Path.Combine(directory, "manifest.json");
+			File.WriteAllText(manifestPath,
+				ManifestFixtures.ValidManifestJson()
+					.Replace("\"entrypoints\"",
+						"\"integrations\": [ { \"id\": \"com.example.test-plugin\" }, "
+						+ "{ \"id\": \"com.example.test-plugin.audio\", \"displayName\": \"Audio\" } ], "
+						+ "\"entrypoints\"",
+						StringComparison.Ordinal));
+
+			var result = await ManifestValidator.ValidateManifestFileAsync(manifestPath);
+
+			Assert.Multiple(() =>
+			{
+				Assert.That(result.Valid, Is.True);
+				Assert.That(result.Problems.Any(problem => problem.Severity == ManifestProblemSeverity.Error),
+					Is.False);
+			});
+		}
+		finally
+		{
+			Directory.Delete(directory, true);
+		}
+	}
+
+	[Test]
 	public async Task A_missing_manifest_file_exits_input_unreadable_not_subject_invalid()
 	{
 		var missingPath = Path.Combine(Path.GetTempPath(),
