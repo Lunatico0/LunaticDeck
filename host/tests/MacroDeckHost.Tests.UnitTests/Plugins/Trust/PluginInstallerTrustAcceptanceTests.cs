@@ -14,8 +14,6 @@ using MacroDeckHost.Tests.UnitTests.Plugins.Installation;
 using MacroDeckHost.Tests.UnitTests.TestSupport;
 using Microsoft.Extensions.DependencyInjection;
 using MacroDeckHost.Application.Plugins.Runtime;
-using MacroDeckHost.Application.Store;
-using MacroDeckHost.Application.Store.Model;
 
 namespace MacroDeckHost.Tests.UnitTests.Plugins.Trust;
 
@@ -45,7 +43,7 @@ internal sealed class PluginInstallerTrustAcceptanceTests
 	private FakeDeveloperModePreferences _preferences = null!;
 	private PluginInstaller _installer = null!;
 	private string _sourceDirectory = null!;
-	private StoreCatalog _storeCatalog = null!;
+	private FakeRevocationSource _revocations = null!;
 
 	[SetUp]
 	public void SetUp()
@@ -64,7 +62,7 @@ internal sealed class PluginInstallerTrustAcceptanceTests
 		_integrationRegistrar = new FakeIntegrationRegistrar();
 		_httpClientFactory = new FakeUrlHttpClientFactory();
 		_trustRecords = new InMemoryPluginTrustRecordRepository();
-		_storeCatalog = new StoreCatalog();
+		_revocations = new FakeRevocationSource();
 		_preferences = new FakeDeveloperModePreferences();
 
 		var manifestReader = new PluginManifestReader();
@@ -79,7 +77,7 @@ internal sealed class PluginInstallerTrustAcceptanceTests
 		var provider = services.BuildServiceProvider();
 
 		var trustEvaluator = new PluginTrustEvaluator(manifestReader,
-			new StoreRegistryRevocationSource(_storeCatalog),
+			_revocations,
 			new PluginTrustOptions { RootPublicKeyOverride = TestPki.Root.PublicKey },
 			Serilog.Core.Logger.None);
 
@@ -701,7 +699,7 @@ internal sealed class PluginInstallerTrustAcceptanceTests
 
 	private void LoadRegistry(params string[] revokedKeyIds)
 	{
-		_storeCatalog.Swap(new StoreCatalogSnapshot { Sequence = 1, Entries = [], RevokedKeyIds = revokedKeyIds });
+		_revocations.Set(revokedKeyIds);
 	}
 
 	private Task<string> IssuerSignedArtifact(TestPki.IssuedCertificate issuer, string version = "1.0.0")
@@ -810,4 +808,30 @@ internal sealed class PluginInstallerTrustAcceptanceTests
 		});
 	}
 
+	private sealed class FakeRevocationSource : IPluginRevocationSource
+	{
+		private string[]? _revoked;
+
+		public void Set(string[] revokedKeyIds)
+		{
+			_revoked = revokedKeyIds;
+		}
+
+		public Task<PluginRevocationResult> CheckAsync(
+			string certificateId,
+			string? issuerCertificateId,
+			CancellationToken cancellationToken = default)
+		{
+			if (_revoked is null)
+			{
+				return Task.FromResult(new PluginRevocationResult(PluginRevocationStatus.Unavailable, null));
+			}
+
+			var revoked = _revoked.Contains(certificateId) ||
+			              (issuerCertificateId is not null && _revoked.Contains(issuerCertificateId));
+			return Task.FromResult(revoked
+				? new PluginRevocationResult(PluginRevocationStatus.Revoked, "revoked")
+				: new PluginRevocationResult(PluginRevocationStatus.NotRevoked, null));
+		}
+	}
 }

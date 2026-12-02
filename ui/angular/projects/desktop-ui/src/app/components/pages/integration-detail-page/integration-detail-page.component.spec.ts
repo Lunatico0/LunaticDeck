@@ -1,7 +1,6 @@
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { Location } from '@angular/common';
 import { ActivatedRoute, Navigation, Router } from '@angular/router';
 import { Subject, EMPTY } from 'rxjs';
 
@@ -37,8 +36,6 @@ describe('IntegrationDetailPageComponent', () => {
   let deleteConfigEntry: jasmine.Spy;
   let startConfigFlow: jasmine.Spy;
   let routerSpy: jasmine.SpyObj<Router>;
-  let locationSpy: jasmine.SpyObj<Location>;
-  let previousUrl: string | null;
   let routeIntegrationId: string;
   let queryTab: string | null;
   let pageSessions: { request: unknown; close: jasmine.Spy }[];
@@ -204,7 +201,6 @@ describe('IntegrationDetailPageComponent', () => {
     discoverCatalogVariables = jasmine.createSpy('discoverCatalogVariables')
       .and.resolveTo({ nodes: [], hasMore: false, available: true });
     deleteConfigEntry = jasmine.createSpy('deleteConfigEntry').and.resolveTo({ success: true });
-    getStoreExtension = jasmine.createSpy('getStoreExtension').and.resolveTo({ extension: null });
     uninstallPlugin = jasmine.createSpy('uninstallPlugin').and.resolveTo({ success: true });
     startConfigFlow = jasmine.createSpy('startConfigFlow').and.resolveTo({
       supported: true,
@@ -223,11 +219,7 @@ describe('IntegrationDetailPageComponent', () => {
     });
     routerSpy = jasmine.createSpyObj<Router>('Router', ['navigate', 'currentNavigation', 'lastSuccessfulNavigation']);
     routerSpy.navigate.and.resolveTo(true);
-    previousUrl = null;
-    routerSpy.currentNavigation.and.callFake((() => (previousUrl === null ? null
-      : { previousNavigation: { finalUrl: previousUrl } } as unknown as Navigation)) as never);
     routerSpy.lastSuccessfulNavigation.and.returnValue(null);
-    locationSpy = jasmine.createSpyObj<Location>('Location', ['back']);
 
     TestBed.configureTestingModule({
       providers: [
@@ -254,7 +246,6 @@ describe('IntegrationDetailPageComponent', () => {
             getVariableCatalogProviders: (...args: unknown[]) => getVariableCatalogProviders(...args),
             discoverCatalogVariables: (...args: unknown[]) => discoverCatalogVariables(...args),
             getIntegrationIconUrl: () => null,
-            getStoreExtension: (...args: unknown[]) => getStoreExtension(...args),
             // Keyed by name, the way the real transport is: handing every subscriber the issues
             // stream means any component that also listens for another event receives an
             // issues payload shaped as that event, which fails inside the wrong consumer.
@@ -324,7 +315,6 @@ describe('IntegrationDetailPageComponent', () => {
           },
         },
         { provide: Router, useValue: routerSpy },
-        { provide: Location, useValue: locationSpy },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -1259,40 +1249,6 @@ describe('IntegrationDetailPageComponent', () => {
     });
   });
 
-  describe('store listing', () => {
-    function storeButton(fixture: ComponentFixture<IntegrationDetailPageComponent>): HTMLElement | null {
-      return (fixture.nativeElement as HTMLElement).querySelector('.detail-store-link button');
-    }
-
-    it('links a plugin the Store lists to its Store page, where its readme and versions are', async () => {
-      integrations.set([integration({ isInternal: false })]);
-      getStoreExtension.and.resolveTo({ extension: { id: 'app.macro-deck.spotify' } });
-      const fixture = await createFixture();
-      await fixture.whenStable();
-      fixture.detectChanges();
-
-      expect(getStoreExtension).toHaveBeenCalledWith('Plugin', 'app.macro-deck.spotify');
-      storeButton(fixture)!.click();
-      expect(routerSpy.navigate).toHaveBeenCalledWith(['/store', 'Plugin', 'app.macro-deck.spotify']);
-    });
-
-    it('offers no Store link for a plugin the Store does not list', async () => {
-      integrations.set([integration({ isInternal: false })]);
-      const fixture = await createFixture();
-      await fixture.whenStable();
-      fixture.detectChanges();
-
-      expect(storeButton(fixture)).toBeNull();
-    });
-
-    it('does not ask the Store about a built-in integration', async () => {
-      const fixture = await createFixture();
-      await fixture.whenStable();
-
-      expect(getStoreExtension).not.toHaveBeenCalled();
-      expect(storeButton(fixture)).toBeNull();
-    });
-  });
 
   describe('uninstall', () => {
     function uninstallButton(fixture: ComponentFixture<IntegrationDetailPageComponent>): HTMLElement | null {
@@ -1394,26 +1350,13 @@ describe('IntegrationDetailPageComponent', () => {
       (fixture.debugElement.query(By.directive(DetailPageComponent)).componentInstance as DetailPageComponent).close.emit();
     }
 
-    it('returns to the Store page it was opened from, and says so', async () => {
-      previousUrl = '/store/Plugin/app.macro-deck.spotify';
-      const fixture = await createFixture();
-
-      expect(backButton(fixture).getAttribute('aria-label')).toBe('Back to the store');
-      leave(fixture);
-
-      expect(locationSpy.back).toHaveBeenCalledTimes(1);
-      expect(routerSpy.navigate).not.toHaveBeenCalledWith(['/integrations']);
-    });
-
-    it('returns to the integrations list when it was not opened from the Store', async () => {
-      previousUrl = '/integrations';
+    it('returns to the integrations list from the detail page', async () => {
       const fixture = await createFixture();
 
       expect(backButton(fixture).getAttribute('aria-label')).not.toBe('Back to the store');
       leave(fixture);
 
       expect(routerSpy.navigate).toHaveBeenCalledWith(['/integrations']);
-      expect(locationSpy.back).not.toHaveBeenCalled();
     });
   });
 

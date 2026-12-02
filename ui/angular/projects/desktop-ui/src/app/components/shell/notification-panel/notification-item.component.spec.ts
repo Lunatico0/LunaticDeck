@@ -44,7 +44,6 @@ describe('NotificationItemComponent', () => {
       OpenLogs: 'Open logs',
       OpenIconPacks: 'Open icon packs',
       OpenUpdateSettings: 'View update',
-      OpenExtensionStore: 'Open the store',
       RestartApplication: 'Restart now',
     };
 

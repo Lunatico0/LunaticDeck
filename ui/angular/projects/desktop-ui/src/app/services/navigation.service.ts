@@ -88,9 +88,6 @@ export class NavigationService {
         { id: 'integrations', label: text(AppStrings.Nav.Integrations), icon: 'puzzle', route: '/integrations' },
         { id: 'library', label: text(AppStrings.Nav.Library), icon: 'layers', route: '/library' },
       ],
-      [
-        { id: 'store', label: text(AppStrings.Nav.Store), icon: 'store', route: '/store' },
-      ],
     ];
   });
 

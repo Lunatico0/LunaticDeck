@@ -13,8 +13,6 @@ public enum UserNotificationActionKind
 
 	RestartApplication,
 
-	OpenExtensionStore,
-
 	OpenUpdateDetails,
 	InstallUpdate,
 	DismissNotification,

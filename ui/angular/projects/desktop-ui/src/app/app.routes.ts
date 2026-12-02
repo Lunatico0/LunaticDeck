@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 
 import { unsavedChangesGuard } from './guards';
-import { recreateOnParamChange } from './util/recreate-on-param-change.strategy';
 
 export const routes: Routes = [
   {
@@ -65,23 +64,6 @@ export const routes: Routes = [
         path: 'icon-packs',
         redirectTo: 'library/icon-packs',
         pathMatch: 'full'
-      },
-      {
-        path: 'store',
-        loadComponent: () => import('./components/pages').then(m => m.StorePageComponent)
-      },
-      {
-        path: 'store/installed',
-        loadComponent: () => import('./components/pages').then(m => m.StoreInstalledPageComponent)
-      },
-      {
-        path: 'store/tests',
-        loadComponent: () => import('./components/pages').then(m => m.StoreTestsPageComponent)
-      },
-      {
-        path: 'store/:kind/:extensionId',
-        data: recreateOnParamChange(),
-        loadComponent: () => import('./components/pages').then(m => m.StoreDetailPageComponent)
       },
       {
         path: 'variables',

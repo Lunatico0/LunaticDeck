@@ -1,4 +1,3 @@
-using MacroDeckHost.Application.Store.Updates;
 using MacroDeckHost.Application.Services;
 using MacroDeckHost.Application.Ui.Transport;
 using MacroDeckHost.Application.Ui.Transport.Messages.Settings;
@@ -9,14 +8,11 @@ public class UpdateExtensionSettingsRequestMessageHandler
 	: IUiTransportMessageHandler<UpdateExtensionSettingsRequest, UpdateExtensionSettingsResponse>
 {
 	private readonly IAppPreferenceService _service;
-	private readonly IStoreUpdateDetector _updateDetector;
 
 	public UpdateExtensionSettingsRequestMessageHandler(
-		IAppPreferenceService service,
-		IStoreUpdateDetector updateDetector)
+		IAppPreferenceService service)
 	{
 		_service = service;
-		_updateDetector = updateDetector;
 	}
 
 	public async ValueTask<UpdateExtensionSettingsResponse> Handle(
@@ -29,7 +25,6 @@ public class UpdateExtensionSettingsRequestMessageHandler
 			request.RefreshIntervalMinutes,
 			request.AutoUpdate,
 			request.AskForRatings);
-		_updateDetector.Check();
 
 		return new UpdateExtensionSettingsResponse
 		{

@@ -1,6 +1,5 @@
-import { BackupOperationStage, BackupTrigger, GetBackupStatusResponse, StoreOperationBody } from '@macro-deck/runtime';
+import { AppStrings, BackupOperationStage, BackupTrigger, GetBackupStatusResponse } from '@macro-deck/runtime';
 import { LocalizationService } from '@shared';
-import { formatEta } from './store-operation-display';
 
 export const BACKUP_CANCEL_KEY_PREFIX = 'backup:';
 
@@ -45,11 +44,20 @@ export function isActiveBackupFor(operation: GetBackupStatusResponse | null | un
     && isActiveBackupStage(operation.stage);
 }
 
-export function storeOperationBackup(storeOperation: StoreOperationBody | null | undefined,
-  backup: GetBackupStatusResponse | null | undefined): GetBackupStatusResponse | null {
-  return storeOperation?.state === 'BackingUp' && isActiveBackupFor(backup, 'BeforePluginUpdate') ? backup : null;
-}
 
 function clampPercent(value: number): number {
   return Math.min(100, Math.max(0, Math.round(value)));
+}
+
+function formatEta(etaSeconds: number | null | undefined, localization: LocalizationService): string | null {
+  if (etaSeconds === null || etaSeconds === undefined || etaSeconds < 0 || !Number.isFinite(etaSeconds)) {
+    return null;
+  }
+
+  if (etaSeconds < 60) {
+    return localization.translateKey(AppStrings.Store.EtaSecondsLeft,
+      { count: Math.max(1, Math.round(etaSeconds)) });
+  }
+
+  return localization.translateKey(AppStrings.Store.EtaMinutesLeft, { count: Math.round(etaSeconds / 60) });
 }

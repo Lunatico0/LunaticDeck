@@ -2,7 +2,6 @@ import { AfterViewInit, Component, DestroyRef, ElementRef, ViewChild, computed, 
 import { ModalComponent } from '@shared';
 
 import { RouterOutlet } from '@angular/router';
-import { SharedStoreProgressComponent } from '../store/shared-store-progress.component';
 import {
   NavigationService,
   PostUpdateChangelogService,
@@ -16,9 +15,7 @@ import { SidebarComponent } from './sidebar/sidebar.component';
 import { SettingsModalComponent } from './settings-modal/settings-modal.component';
 import { UpdateModalComponent } from './update-modal/update-modal.component';
 import { WhatsNewModalComponent } from './whats-new-modal/whats-new-modal.component';
-import { StoreRatingPromptModalComponent } from './store-rating-prompt-modal/store-rating-prompt-modal.component';
 import { GitHubStarPromptModalComponent } from './github-star-prompt-modal/github-star-prompt-modal.component';
-import { StoreRatingPromptService } from '../../services/store-rating-prompt.service';
 import { GitHubStarPromptService } from '../../services/github-star-prompt.service';
 import { MigrationOfferService } from '../../services/migration-offer.service';
 import { MigrationWizardService } from '../../services/migration-wizard.service';
@@ -37,12 +34,10 @@ import { FooterBarComponent } from './footer-bar/footer-bar.component';
     SettingsModalComponent,
     UpdateModalComponent,
     WhatsNewModalComponent,
-    StoreRatingPromptModalComponent,
     GitHubStarPromptModalComponent,
     ConnectionPanelComponent,
     NotificationPanelComponent,
     FooterBarComponent,
-    SharedStoreProgressComponent,
   ],
   templateUrl: './shell.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -53,13 +48,11 @@ export class ShellComponent implements AfterViewInit {
   protected readonly settingsModal = inject(SettingsModalService);
   protected readonly updateModal = inject(UpdateModalService);
   protected readonly postUpdateChangelog = inject(PostUpdateChangelogService);
-  private readonly ratingPrompt = inject(StoreRatingPromptService);
   private readonly githubStarPrompt = inject(GitHubStarPromptService);
   private readonly onboarding = inject(OnboardingService);
   private readonly migrationOffer = inject(MigrationOfferService);
   private readonly migrationWizard = inject(MigrationWizardService);
 
-  private readonly ratingPromptShown = signal(false);
   private readonly githubStarPromptShown = signal(false);
 
   private readonly shellIdle = computed(() =>
@@ -72,14 +65,10 @@ export class ShellComponent implements AfterViewInit {
     && !this.migrationWizard.isOpen()
     && ModalComponent.openCount() === 0);
 
-  protected readonly ratingPromptVisible = computed(() =>
-    this.ratingPrompt.pending() !== null
-    && (this.ratingPromptShown() || this.shellIdle()));
-
   protected readonly githubStarPromptVisible = computed(() =>
     this.githubStarPrompt.pending()
     && (this.githubStarPromptShown()
-      || (this.ratingPrompt.pending() === null && this.shellIdle())));
+      || this.shellIdle()));
 
   protected readonly collapsedSidebarWidthCss = `${SIDEBAR_COLLAPSED_WIDTH}px`;
 
@@ -92,7 +81,6 @@ export class ShellComponent implements AfterViewInit {
   constructor() {
     inject(DestroyRef).onDestroy(() => this.resizeObserver?.disconnect());
     void this.postUpdateChangelog.load();
-    effect(() => this.ratingPromptShown.set(this.ratingPromptVisible()));
     effect(() => this.githubStarPromptShown.set(this.githubStarPromptVisible()));
   }
 

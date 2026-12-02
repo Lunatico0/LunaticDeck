@@ -25,7 +25,6 @@ using MacroDeckHost.Application.Calendar;
 using MacroDeckHost.Application.Email;
 using MacroDeckHost.Application.Caching;
 using MacroDeckHost.Application.Configuration;
-using MacroDeckHost.Application.Connect;
 using MacroDeckHost.Application.Deck;
 using MacroDeckHost.Application.Devices;
 using MacroDeck.Sdk.Http;
@@ -85,13 +84,6 @@ using MacroDeckHost.Application.Icons.Included;
 using MacroDeckHost.Application.Icons.Ownership;
 using MacroDeckHost.Application.Migration;
 using MacroDeckHost.Application.Portable;
-using MacroDeckHost.Application.Store;
-using MacroDeckHost.Application.Store.Installation;
-using MacroDeckHost.Application.Store.Issues;
-using MacroDeckHost.Application.Store.Operations;
-using MacroDeckHost.Application.Store.Reviews;
-using MacroDeckHost.Application.Store.Updates;
-using MacroDeckHost.Infrastructure.Store;
 using MacroDeckHost.Infrastructure.Adb;
 using MacroDeckHost.Infrastructure.Usb.Native;
 using MacroDeckHost.Infrastructure.ClientTargets;
@@ -761,7 +753,7 @@ public class Startup
 		// marker sit on the scoped DbContext, so callers that live longer than a request (the installer,
 		// the supervisor) reach them through IServiceScopeFactory instead of the constructor.
 		services.AddSingleton(PluginTrustOptions.Default);
-		services.AddSingleton<IPluginRevocationSource, StoreRegistryRevocationSource>();
+		services.AddSingleton<IPluginRevocationSource, NoPluginRevocationSource>();
 		services.AddSingleton<IInstalledPluginSigners, InstalledPluginSigners>();
 		services.AddSingleton<IPluginTrustEvaluator, PluginTrustEvaluator>();
 		services.AddScoped<IPluginTrustRecordRepository, PluginTrustRecordRepository>();
@@ -777,93 +769,7 @@ public class Startup
 				AllowAutoRedirect = false
 			});
 
-		// Extension store (issue #517): the registry fetch/verify pipeline, install pipeline, media
-		// cache and update detector already exist under Application/Store and Infrastructure/Store -
-		// this wires them into DI. Singletons throughout: the catalog and operation tracker hold their
-		// own in-memory snapshots, and StoreInstallExecutor reaches the scoped
-		// IIconPackRestoreService/IProfilePortabilityService through IServiceScopeFactory rather than
-		// taking either directly.
-		services.AddSingleton(StoreRegistryOptions.Default);
-		// The client names must match the internal StoreHttp.RegistryClientName/ArtifactClientName
-		// constants in MacroDeckHost.Infrastructure - that type is internal to its own assembly, so the
-		// literal is duplicated here rather than referenced.
-		services.AddHttpClient("store-registry",
-				client =>
-				{
-				})
-			.ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
-			{
-				UseProxy = false,
-				AllowAutoRedirect = false
-			});
-		services.AddHttpClient("store-artifact",
-				client =>
-				{
-				})
-			.ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
-			{
-				UseProxy = false,
-				AllowAutoRedirect = false
-			});
-		services.AddSingleton<IStoreCatalog, StoreCatalog>();
-		services.AddSingleton<IStoreCatalogQueryService, StoreCatalogQueryService>();
-		services.AddSingleton<StoreRegistryReader>();
-		services.AddSingleton<IStoreRegistryStateStore, JsonStoreRegistryStateStore>();
-		services.AddSingleton<IStoreInstallationStore, JsonStoreInstallationStore>();
-		services.AddSingleton<Application.Store.Testing.IStoreTestInstallationStore, JsonStoreTestInstallationStore>();
-		services.AddSingleton<IStoreOperationStore, JsonStoreOperationStore>();
-		services.AddSingleton<IStoreOperationTracker, StoreOperationTracker>();
-		services.AddSingleton<StoreOperationChannel>();
-		services.AddSingleton<StoreOperationCancellation>();
-		services.AddSingleton<StoreInstallConsent>();
-		services.AddSingleton<StoreInstallBackupBatches>();
-		services.AddSingleton<IStoreArtifactDownloader, StoreArtifactDownloader>();
-		services.AddSingleton<IStoreUpdateState, StoreUpdateState>();
-		services.AddSingleton<IStoreWithdrawalState, StoreWithdrawalState>();
-		services.AddSingleton<IStoreUpdateDetector, StoreUpdateDetector>();
-		services.AddSingleton<IStoreUpdateBatchInstaller, StoreUpdateBatchInstaller>();
-		services.AddSingleton<StoreAutoUpdater>();
-		services.AddSingleton<StoreUpdateNotifier>();
-		services.AddSingleton<StoreWithdrawalNotifier>();
-		services.AddSingleton<IStoreRegistryRefreshTracker, StoreRegistryRefreshTracker>();
-		services.AddSingleton<IStoreRegistryRefresher, StoreRegistryRefresher>();
-		services.AddSingleton<IStoreInstallCoordinator, StoreInstallCoordinator>();
-		services.AddSingleton<IStoreInstallExecutor, StoreInstallExecutor>();
-		services.AddSingleton<IStoreInstallationReconciler, StoreInstallationReconciler>();
-		services.AddScoped<IStoreUninstallService, StoreUninstallService>();
-		services.AddHostedService<StoreRegistryRefreshBackgroundService>();
-		services.AddHostedService<StoreOperationBackgroundService>();
-		services.AddHostedService<StoreOperationBroadcastBackgroundService>();
-		services.AddHostedService<StoreUpdatesBroadcastBackgroundService>();
-		services.AddHostedService<StoreWithdrawalNotificationBackgroundService>();
-		services.AddHostedService<StoreRegistryRefreshBroadcastBackgroundService>();
-
-		services.AddSingleton<IConnectSessionService, SignedOutConnectSessionService>();
-
-		services.AddSingleton(StorePlatformOptions.Resolve(BuildConfig.Channel,
-			Environment.GetEnvironmentVariable(StorePlatformOptions.BaseUrlEnvironmentVariable)));
-		services.AddHttpClient(StorePlatformClient.HttpClientName)
-			.ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
-		services.AddHttpClient(StoreReviewAvatarProxy.HttpClientName)
-			.ConfigureHttpClient(client => client.Timeout = TimeSpan.FromSeconds(15))
-			.ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
-		services.AddSingleton<IStorePlatformClient, StorePlatformClient>();
-		services.AddSingleton<IStoreReviewAvatarProxy, StoreReviewAvatarProxy>();
-		services.AddSingleton<IStoreOfficialPackages, StoreOfficialPackages>();
-		services.AddSingleton<IStoreLinkResolver, StoreLinkResolver>();
-		services.AddSingleton<IStoreReviewService, StoreReviewService>();
-		services.AddHttpClient(GitHubRepositoryIssueClient.HttpClientName)
-			.ConfigureHttpClient(client => GitHubRepositoryIssueClient.Configure(client))
-			.ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
-		services.AddSingleton<IStoreRepositoryIssueClient, GitHubRepositoryIssueClient>();
-		services.AddSingleton<IStoreRepositoryIssueService, StoreRepositoryIssueService>();
-		services.AddSingleton<IStoreRatingPromptService, StoreRatingPromptService>();
 		services.AddSingleton<IGitHubStarPromptService, GitHubStarPromptService>();
-		services.AddSingleton<StoreCatalogPopularity>();
-		services.AddSingleton<StoreSimilarPackages>();
-		services
-			.AddSingleton<Application.Store.Testing.IStoreTestService, Application.Store.Testing.StoreTestService>();
-		services.AddHostedService<StoreEntitlementSyncBackgroundService>();
 
 		services.AddScoped<ISecretRepository, SecretRepository>();
 		services.AddScoped<ISecretService, SecretService>();
@@ -1016,7 +922,6 @@ public class Startup
 		services.AddScoped<IIconReferenceRewriter, IconReferenceRewriter>();
 		services.AddScoped<IIconPackExportService, IconPackExportService>();
 		services.AddScoped<IIconPackRestoreService, IconPackRestoreService>();
-		services.AddSingleton<IIconPackOwner, StoreIconPackOwner>();
 		services.AddSingleton<IIconPackOwner, PluginIconPackOwner>();
 		services.AddSingleton<IIconPackOwner, BuiltInIconPackOwner>();
 		services.AddSingleton<IIncludedIconAssets, EmbeddedIncludedIconAssets>();

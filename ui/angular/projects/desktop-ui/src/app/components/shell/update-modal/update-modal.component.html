@@ -26,7 +26,7 @@
         <div class="update-modal__changelog">
           @if (hasChangelog()) {
             @for (section of sections(); track $index) {
-              <shared-store-markdown
+              <shared-markdown
                 class="update-modal__notes-section"
                 [class.update-modal__notes-section--category]="section[0].kind === 'heading'"
                 [blocks]="section" />

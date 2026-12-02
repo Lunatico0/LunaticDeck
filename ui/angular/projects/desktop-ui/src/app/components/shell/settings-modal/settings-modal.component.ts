@@ -15,7 +15,6 @@ import { AppearanceSettingsComponent } from './sections/appearance-settings.comp
 import { BackupsSettingsComponent } from './sections/backups-settings.component';
 import { DeveloperSettingsComponent } from './sections/developer-settings.component';
 import { ExperimentsSettingsComponent } from './sections/experiments-settings.component';
-import { ExtensionsSettingsComponent } from './sections/extensions-settings.component';
 import { DevicesSettingsComponent } from './sections/devices-settings.component';
 import { LanguageSettingsComponent } from './sections/language-settings.component';
 import { CompanionAppSettingsComponent } from './sections/companion-app-settings.component';
@@ -65,7 +64,7 @@ function writePersistedRailCollapsed(collapsed: boolean): void {
     UsbSettingsComponent,
     CompanionAppSettingsComponent, AiClientsSettingsComponent,
     BackupsSettingsComponent, MigrationSettingsComponent,
-    HttpSettingsComponent, LoggingSettingsComponent, DeveloperSettingsComponent, ExperimentsSettingsComponent, ExtensionsSettingsComponent, AboutSettingsComponent],
+    HttpSettingsComponent, LoggingSettingsComponent, DeveloperSettingsComponent, ExperimentsSettingsComponent, AboutSettingsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings-modal.component.html',
   styleUrls: ['./settings-modal.component.scss'],
@@ -102,7 +101,6 @@ export class SettingsModalComponent {
           { id: 'appearance', label: text(Strings.Settings.Appearance), icon: 'sun' },
           { id: 'startup', label: text(Strings.Settings.Startup), icon: 'power' },
           { id: 'language', label: text(Strings.Settings.Language), icon: 'globe' },
-          { id: 'extensions', label: text(AppStrings.Settings.Extensions.Heading), icon: 'store' },
         ],
       },
       {

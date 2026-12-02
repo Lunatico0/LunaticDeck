@@ -10,7 +10,6 @@ export type SettingsCategory =
   | 'devices'
   | 'license'
   | 'ai-clients'
-  | 'extensions'
   | 'adb'
   | 'usb'
   | 'backups'

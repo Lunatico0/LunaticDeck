@@ -2,9 +2,7 @@ import { NO_ERRORS_SCHEMA, provideZonelessChangeDetection, signal } from '@angul
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
-import { StoreRatingPromptCandidateBody } from '@macro-deck/runtime';
 import { NotificationCenterService } from '../../services/notification-center.service';
-import { StoreRatingPromptService } from '../../services/store-rating-prompt.service';
 import { GitHubStarPromptService } from '../../services/github-star-prompt.service';
 import { MigrationOfferService } from '../../services/migration-offer.service';
 import { OnboardingService } from '../../services/onboarding.service';
@@ -48,10 +46,6 @@ const notificationCenterStub = {
   badgeText: signal('0'),
 };
 
-const ratingPromptStub = {
-  pending: signal<StoreRatingPromptCandidateBody | null>(null),
-};
-
 const githubStarPromptStub = {
   pending: signal(false),
 };
@@ -75,7 +69,6 @@ describe('ShellComponent', () => {
         provideZonelessChangeDetection(),
         ...provideLocalizationTesting(),
         { provide: NotificationCenterService, useValue: notificationCenterStub },
-        { provide: StoreRatingPromptService, useValue: ratingPromptStub },
         { provide: GitHubStarPromptService, useValue: githubStarPromptStub },
       ],
     })
@@ -205,14 +198,6 @@ describe('ShellComponent', () => {
 });
 
 describe('ShellComponent modal queue', () => {
-  const ratingPrompt = 'app-store-rating-prompt-modal';
-  const ratingCandidate: StoreRatingPromptCandidateBody = {
-    kind: 'Plugin',
-    id: 'com.acme.hue',
-    name: 'Hue Bridge',
-    hasIcon: false,
-  };
-
   let fixture: ComponentFixture<ShellComponent>;
   let resolveChangelog: (changelog: ShellPostUpdateChangelog | null) => void;
   let originalResizeObserver: typeof ResizeObserver;
@@ -231,7 +216,6 @@ describe('ShellComponent modal queue', () => {
         provideZonelessChangeDetection(),
         ...provideLocalizationTesting(),
         { provide: NotificationCenterService, useValue: notificationCenterStub },
-        { provide: StoreRatingPromptService, useValue: ratingPromptStub },
         { provide: GitHubStarPromptService, useValue: githubStarPromptStub },
       ],
     })
@@ -246,12 +230,11 @@ describe('ShellComponent modal queue', () => {
 
   afterEach(() => {
     window.ResizeObserver = originalResizeObserver;
-    ratingPromptStub.pending.set(null);
     githubStarPromptStub.pending.set(false);
     delete (window as { macroDeckShell?: unknown }).macroDeckShell;
   });
 
-  const shown = (selector = ratingPrompt): boolean => {
+  const shown = (selector = 'app-github-star-prompt-modal'): boolean => {
     fixture.detectChanges();
     return !!fixture.nativeElement.querySelector(selector);
   };
@@ -262,7 +245,7 @@ describe('ShellComponent modal queue', () => {
   }
 
   it('does not appear before the What\'s New check has finished', async () => {
-    ratingPromptStub.pending.set(ratingCandidate);
+    githubStarPromptStub.pending.set(true);
 
     expect(shown()).toBeFalse();
 
@@ -271,7 +254,7 @@ describe('ShellComponent modal queue', () => {
   });
 
   it('waits for the What\'s New modal of an installed update and follows it', async () => {
-    ratingPromptStub.pending.set(ratingCandidate);
+    githubStarPromptStub.pending.set(true);
     await settle({ version: '3.2.0', notes: 'notes', notesUrl: null, publishedAt: null });
 
     expect(shown()).toBeFalse();
@@ -288,7 +271,7 @@ describe('ShellComponent modal queue', () => {
     const updateModal = TestBed.inject(UpdateModalService);
     const settingsModal = TestBed.inject(SettingsModalService);
     updateModal.open();
-    ratingPromptStub.pending.set(ratingCandidate);
+    githubStarPromptStub.pending.set(true);
 
     expect(shown()).toBeFalse();
     expect(shown('app-update-modal')).toBeTrue();
@@ -305,7 +288,7 @@ describe('ShellComponent modal queue', () => {
     await settle(null);
     const pageDialog = TestBed.createComponent(ModalComponent);
     pageDialog.detectChanges();
-    ratingPromptStub.pending.set(ratingCandidate);
+    githubStarPromptStub.pending.set(true);
 
     expect(shown()).toBeFalse();
 
@@ -324,7 +307,7 @@ describe('ShellComponent modal queue', () => {
     const migrationOffer = TestBed.inject(MigrationOfferService);
     onboarding.state.set('unknown');
     migrationOffer.pending.set(true);
-    ratingPromptStub.pending.set(ratingCandidate);
+    githubStarPromptStub.pending.set(true);
 
     expect(shown()).toBeFalse();
     onboarding.state.set('done');
@@ -333,48 +316,8 @@ describe('ShellComponent modal queue', () => {
     expect(shown()).toBeTrue();
   });
 
-  describe('rating prompt', () => {
-    const candidate: StoreRatingPromptCandidateBody = {
-      kind: 'Plugin',
-      id: 'com.acme.hue',
-      name: 'Hue Bridge',
-      hasIcon: false,
-    };
-
-    it('appears once nothing else is open', async () => {
-      ratingPromptStub.pending.set(candidate);
-      expect(shown('app-store-rating-prompt-modal')).toBeFalse();
-
-      await settle(null);
-
-      expect(shown('app-store-rating-prompt-modal')).toBeTrue();
-    });
-
-    it('never covers a dialog the user opened and stays once shown', async () => {
-      await settle(null);
-      const settingsModal = TestBed.inject(SettingsModalService);
-      settingsModal.open();
-      ratingPromptStub.pending.set(candidate);
-
-      expect(shown('app-store-rating-prompt-modal')).toBeFalse();
-
-      settingsModal.close();
-      expect(shown('app-store-rating-prompt-modal')).toBeTrue();
-
-      settingsModal.open();
-      expect(shown('app-store-rating-prompt-modal')).toBeTrue();
-    });
-  });
-
   describe('GitHub star prompt', () => {
     const starPrompt = 'app-github-star-prompt-modal';
-    const candidate: StoreRatingPromptCandidateBody = {
-      kind: 'Plugin',
-      id: 'com.acme.hue',
-      name: 'Hue Bridge',
-      hasIcon: false,
-    };
-
     it('appears once nothing else is open', async () => {
       githubStarPromptStub.pending.set(true);
       expect(shown(starPrompt)).toBeFalse();
@@ -404,18 +347,6 @@ describe('ShellComponent modal queue', () => {
 
       TestBed.inject(PostUpdateChangelogService).dismiss();
 
-      expect(shown(starPrompt)).toBeTrue();
-    });
-
-    it('waits for a rating prompt and never shows together with it', async () => {
-      await settle(null);
-      ratingPromptStub.pending.set(candidate);
-      githubStarPromptStub.pending.set(true);
-
-      expect(shown('app-store-rating-prompt-modal')).toBeTrue();
-      expect(shown(starPrompt)).toBeFalse();
-
-      ratingPromptStub.pending.set(null);
       expect(shown(starPrompt)).toBeTrue();
     });
 

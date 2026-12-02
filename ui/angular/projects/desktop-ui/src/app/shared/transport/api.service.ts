@@ -133,9 +133,6 @@ import {
   CompanionAppStatus,
   InstallCompanionAppResponse,
   GetDeveloperSettingsResponse,
-  GetExtensionSettingsResponse,
-  UpdateExtensionSettingsRequest,
-  UpdateExtensionSettingsResponse,
   GetOnboardingStateResponse,
   GetGitHubStarPromptResponse,
   GetDeviceSetupResponse,
@@ -184,16 +181,6 @@ import {
   GetScriptsResponse,
   GetScriptUsagesResponse,
   GetServerTimeResponse,
-  GetStoreCatalogResponse,
-  GetStoreCategoriesResponse,
-  GetStoreExtensionResponse,
-  GetStoreRepositoryIssuesResponse,
-  ResolveStoreLinkResponse,
-  GetStoreSimilarResponse,
-  GetStoreOperationsResponse,
-  GetStoreStatusResponse,
-  GetStoreTestsResponse,
-  GetStoreUpdatesResponse,
   GetSystemFontsResponse,
   GetUserFontsResponse,
   ImportUserFontsResponse,
@@ -227,8 +214,6 @@ import {
   ImportWidgetsResponse,
   InspectArchiveResponse,
   InspectBackupResponse,
-  InstallStoreExtensionRequest,
-  InstallStoreTestBuildRequest,
   LabelImagePreviewRequest,
   ListUiPreviewsResponse,
   LocalizedText,
@@ -266,7 +251,6 @@ import {
   PrepareRestoreRequest,
   PrepareRestoreResponse,
   RedeemDeviceEnrollmentRequest,
-  RefreshStoreRegistryResponse,
   RemoveDeviceResponse,
   RenameConfigEntryResponse,
   RenameDeviceRequest,
@@ -311,22 +295,6 @@ import {
   SetWidgetsPinnedRequest,
   SetWidgetsPinnedResponse,
   StartConfigFlowResponse,
-  StoreCatalogSection,
-  StoreExtensionKind,
-  StoreOperationActionResponse,
-  GetStoreCreatorGuidelinesResponse,
-  GetStoreInstallsResponse,
-  GetStoreRatingsResponse,
-  GetStoreRatingResponse,
-  GetStoreReviewsResponse,
-  GetStoreOwnReviewResponse,
-  GetStoreRatingPromptResponse,
-  MarkStoreRatingPromptShownRequest,
-  PutStoreOwnReviewRequest,
-  StoreOwnReviewWriteResponse,
-  ReportStoreContentRequest,
-  StoreReportResponse,
-  StoreReviewSortOrder,
   SubmitConfigFlowStepRequest,
   SubmitConfigFlowStepResponse,
   TerminatePluginSessionResponse,
@@ -351,7 +319,6 @@ import {
   uiResourceUrl,
   UnbindCatalogVariableRequest,
   UnbindCatalogVariableResponse,
-  UninstallStoreExtensionResponse,
   RetryKeyRingKeystoreResponse,
   UnlockKeyRingRequest,
   UnlockKeyRingResponse,
@@ -1127,251 +1094,12 @@ export class ApiService {
     return this.http('DELETE', `/api/plugin-installation/${encodeURIComponent(pluginId)}${query}`);
   }
 
-  // Extension store (issue #517, admin-only). The browser never installs anything or fetches an
-  // artifact directly - every action below is a host call, and no artifact URL is ever exposed here.
-  getStoreStatus(): Promise<GetStoreStatusResponse> {
-    return this.http('GET', '/api/store/status');
-  }
-
-  refreshStoreRegistry(force = false): Promise<RefreshStoreRegistryResponse> {
-    return this.http('POST', force ? '/api/store/registry/refresh?force=true' : '/api/store/registry/refresh');
-  }
-
-  getStoreCatalog(options?: {
-    kind?: StoreExtensionKind;
-    kinds?: StoreExtensionKind[];
-    search?: string;
-    section?: StoreCatalogSection;
-    skip?: number;
-    take?: number;
-    installed?: boolean;
-    supportedOnly?: boolean;
-    publisher?: string;
-    tag?: string;
-  }): Promise<GetStoreCatalogResponse> {
-    const query = new URLSearchParams();
-    if (options?.kind) {
-      query.set('kind', options.kind);
-    }
-    // Repeated rather than comma-joined: the host binds `kinds` as a collection, and a single joined
-    // value would reach it as one unparseable enum.
-    for (const kind of options?.kinds ?? []) {
-      query.append('kinds', kind);
-    }
-    if (options?.search) {
-      query.set('search', options.search);
-    }
-    if (options?.section) {
-      query.set('section', options.section);
-    }
-    if (options?.skip !== undefined) {
-      query.set('skip', String(options.skip));
-    }
-    if (options?.take !== undefined) {
-      query.set('take', String(options.take));
-    }
-    if (options?.installed) {
-      query.set('installed', 'true');
-    }
-    if (options?.supportedOnly) {
-      query.set('supportedOnly', 'true');
-    }
-    if (options?.publisher) {
-      query.set('publisher', options.publisher);
-    }
-    if (options?.tag) {
-      query.set('tag', options.tag);
-    }
-    const suffix = query.size > 0 ? `?${query}` : '';
-    return this.http('GET', `/api/store/catalog${suffix}`);
-  }
-
-  getStoreCategories(kinds?: StoreExtensionKind[], supportedOnly?: boolean): Promise<GetStoreCategoriesResponse> {
-    const query = new URLSearchParams();
-    for (const kind of kinds ?? []) {
-      query.append('kinds', kind);
-    }
-    if (supportedOnly) {
-      query.set('supportedOnly', 'true');
-    }
-    const suffix = query.size > 0 ? `?${query}` : '';
-    return this.http('GET', `/api/store/categories${suffix}`);
-  }
-
-  getStoreExtension(kind: StoreExtensionKind, packageId: string): Promise<GetStoreExtensionResponse> {
-    return this.http('GET', `/api/store/catalog/${encodeURIComponent(kind)}/${encodeURIComponent(packageId)}`);
-  }
-
-  getStoreRepositoryIssues(kind: StoreExtensionKind, packageId: string): Promise<GetStoreRepositoryIssuesResponse> {
-    return this.http('GET', `/api/store/catalog/${encodeURIComponent(kind)}/${encodeURIComponent(packageId)}/issues`);
-  }
-
-  resolveStoreLink(packageId: string): Promise<ResolveStoreLinkResponse> {
-    return this.http('GET', `/api/store/resolve/${encodeURIComponent(packageId)}`);
-  }
-
-  getStoreSimilar(kind: StoreExtensionKind, packageId: string, take?: number): Promise<GetStoreSimilarResponse> {
-    const suffix = take === undefined ? '' : `?take=${take}`;
-    return this.http('GET',
-      `/api/store/catalog/${encodeURIComponent(kind)}/${encodeURIComponent(packageId)}/similar${suffix}`);
-  }
-
-  getStoreUpdates(): Promise<GetStoreUpdatesResponse> {
-    return this.http('GET', '/api/store/updates');
-  }
-
-  checkStoreUpdates(): Promise<GetStoreUpdatesResponse> {
-    return this.http('POST', '/api/store/updates/check');
-  }
-
-  installStoreUpdates(): Promise<GetStoreOperationsResponse> {
-    return this.http('POST', '/api/store/updates/install');
-  }
-
-  getStoreOperations(): Promise<GetStoreOperationsResponse> {
-    return this.http('GET', '/api/store/operations');
-  }
-
-  installStoreExtension(request: InstallStoreExtensionRequest): Promise<StoreOperationActionResponse> {
-    return this.http('POST', '/api/store/install', request);
-  }
-
-  retryStoreOperation(operationId: string): Promise<StoreOperationActionResponse> {
-    return this.http('POST', `/api/store/operations/${encodeURIComponent(operationId)}/retry`);
-  }
-
-  cancelStoreOperation(operationId: string): Promise<StoreOperationActionResponse> {
-    return this.http('POST', `/api/store/operations/${encodeURIComponent(operationId)}/cancel`);
-  }
-
-  dismissStoreOperation(operationId: string): Promise<StoreOperationActionResponse> {
-    return this.http('DELETE', `/api/store/operations/${encodeURIComponent(operationId)}`);
-  }
-
-  getStoreTests(): Promise<GetStoreTestsResponse> {
-    return this.http('GET', '/api/store/tests');
-  }
-
-  // Only called once the user confirmed installing a build that Macro Deck never reviewed.
-  installStoreTestBuild(packageId: string, buildId: string): Promise<StoreOperationActionResponse> {
-    const request: InstallStoreTestBuildRequest = { packageId, buildId, consent: true };
-    return this.http('POST', '/api/store/tests/install', request);
-  }
-
-  uninstallStoreExtension(kind: StoreExtensionKind, id: string): Promise<UninstallStoreExtensionResponse> {
-    return this.http('POST', '/api/store/uninstall', { kind, id });
-  }
-
-  getStoreRatings(packageIds: readonly string[]): Promise<GetStoreRatingsResponse> {
-    const ids = packageIds.map(id => encodeURIComponent(id)).join(',');
-    return this.http('GET', `/api/store/ratings?ids=${ids}`);
-  }
-
-  getStoreInstalls(packageIds: readonly string[]): Promise<GetStoreInstallsResponse> {
-    const ids = packageIds.map(id => encodeURIComponent(id)).join(',');
-    return this.http('GET', `/api/store/installs?ids=${ids}`);
-  }
-
-  getStoreCreatorGuidelines(): Promise<GetStoreCreatorGuidelinesResponse> {
-    return this.http('GET', '/api/store/creator-guidelines');
-  }
-
-  getStoreRating(kind: StoreExtensionKind, packageId: string): Promise<GetStoreRatingResponse> {
-    return this.http('GET', `${this.storeReviewsPath(kind, packageId)}/rating`);
-  }
-
-  getStoreReviews(kind: StoreExtensionKind, packageId: string, options: {
-    page: number;
-    pageSize: number;
-    sort: StoreReviewSortOrder;
-    rating?: number | null;
-  }): Promise<GetStoreReviewsResponse> {
-    const query = new URLSearchParams({
-      page: String(options.page),
-      pageSize: String(options.pageSize),
-      sort: options.sort,
-    });
-    if (options.rating) {
-      query.set('rating', String(options.rating));
-    }
-    return this.http('GET', `${this.storeReviewsPath(kind, packageId)}/reviews?${query}`);
-  }
-
   getGitHubStarPrompt(): Promise<GetGitHubStarPromptResponse> {
     return this.http('GET', '/api/github-star-prompt');
   }
 
   markGitHubStarPromptShown(): Promise<void> {
     return this.http('POST', '/api/github-star-prompt/shown');
-  }
-
-  getStoreRatingPrompt(): Promise<GetStoreRatingPromptResponse> {
-    return this.http('GET', '/api/store/rating-prompt');
-  }
-
-  markStoreRatingPromptShown(request: MarkStoreRatingPromptShownRequest): Promise<void> {
-    return this.http('POST', '/api/store/rating-prompt/shown', request);
-  }
-
-  getOwnStoreReview(kind: StoreExtensionKind, packageId: string): Promise<GetStoreOwnReviewResponse> {
-    return this.http('GET', `${this.storeReviewsPath(kind, packageId)}/reviews/me`);
-  }
-
-  putOwnStoreReview(
-    kind: StoreExtensionKind,
-    packageId: string,
-    request: PutStoreOwnReviewRequest,
-  ): Promise<StoreOwnReviewWriteResponse> {
-    return this.http('PUT', `${this.storeReviewsPath(kind, packageId)}/reviews/me`, request);
-  }
-
-  deleteOwnStoreReview(kind: StoreExtensionKind, packageId: string): Promise<StoreOwnReviewWriteResponse> {
-    return this.http('DELETE', `${this.storeReviewsPath(kind, packageId)}/reviews/me`);
-  }
-
-  reportStoreEntry(
-    kind: StoreExtensionKind,
-    packageId: string,
-    request: ReportStoreContentRequest,
-  ): Promise<StoreReportResponse> {
-    return this.http('POST', `${this.storeReviewsPath(kind, packageId)}/report`, request);
-  }
-
-  reportStoreReview(
-    kind: StoreExtensionKind,
-    packageId: string,
-    reviewId: string,
-    request: ReportStoreContentRequest,
-  ): Promise<StoreReportResponse> {
-    return this.http(
-      'POST',
-      `${this.storeReviewsPath(kind, packageId)}/reviews/${encodeURIComponent(reviewId)}/report`,
-      request);
-  }
-
-  getStoreReviewAvatarUrl(hostRelativePath: string): string {
-    return `${this.baseUrl}${hostRelativePath}`;
-  }
-
-  private storeReviewsPath(kind: StoreExtensionKind, packageId: string): string {
-    return `/api/store/catalog/${encodeURIComponent(kind)}/${encodeURIComponent(packageId)}`;
-  }
-
-  getStoreExtensionIconUrl(kind: StoreExtensionKind, packageId: string, sha256?: string | null): string {
-    return this.withAssetVersion(
-      `${this.baseUrl}/api/store/media/${encodeURIComponent(kind)}/${encodeURIComponent(packageId)}/icon`,
-      sha256);
-  }
-
-  getStoreScreenshotUrl(kind: StoreExtensionKind, packageId: string, index: number, sha256?: string | null): string {
-    return this.withAssetVersion(
-      `${this.baseUrl}/api/store/media/${encodeURIComponent(kind)}/${encodeURIComponent(packageId)}`
-        + `/screenshots/${encodeURIComponent(String(index))}`,
-      sha256);
-  }
-
-  private withAssetVersion(url: string, sha256?: string | null): string {
-    return sha256 ? `${url}?v=${encodeURIComponent(sha256)}` : url;
   }
 
   getVersion(): Promise<GetVersionResponse> {
@@ -1549,14 +1277,6 @@ export class ApiService {
 
   updateDeveloperSettings(request: UpdateDeveloperSettingsRequest): Promise<UpdateDeveloperSettingsResponse> {
     return this.http('PUT', '/api/settings/developer', request);
-  }
-
-  getExtensionSettings(): Promise<GetExtensionSettingsResponse> {
-    return this.http('GET', '/api/settings/extensions');
-  }
-
-  updateExtensionSettings(request: UpdateExtensionSettingsRequest): Promise<UpdateExtensionSettingsResponse> {
-    return this.http('PUT', '/api/settings/extensions', request);
   }
 
   getCompanionApp(): Promise<CompanionAppStatus> {

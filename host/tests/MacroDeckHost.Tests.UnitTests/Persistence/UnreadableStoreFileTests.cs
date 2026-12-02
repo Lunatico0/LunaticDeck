@@ -1,13 +1,8 @@
 using MacroDeckHost.Application.Plugins.Capabilities;
 using MacroDeckHost.Application.Secrets.Approvals;
-using MacroDeckHost.Application.Store;
-using MacroDeckHost.Application.Store.Installation;
-using MacroDeckHost.Application.Store.Model;
-using MacroDeckHost.Application.Store.Testing;
 using MacroDeckHost.Infrastructure.Persistence;
 using MacroDeckHost.Infrastructure.Plugins;
 using MacroDeckHost.Infrastructure.Secrets;
-using MacroDeckHost.Infrastructure.Store;
 using MacroDeckHost.Tests.UnitTests.TestSupport;
 using Serilog;
 
@@ -44,56 +39,6 @@ public class UnreadableStoreFileTests
 		await store.Save("one", false);
 		await store.Save("two", true);
 		await store.Remove("one");
-
-		AssertUntouched(path);
-	}
-
-	[Test]
-	public void Installing_an_extension_keeps_an_unreadable_installation_list_intact()
-	{
-		var path = Damage(Path.Combine(_paths.StoreDirectory, "installations.json"));
-		var store = new JsonStoreInstallationStore(_paths, _logger);
-
-		store.Save(new StoreInstallationRecord
-		{
-			Origin = "https://store.example",
-			Kind = StoreExtensionKind.Plugin,
-			PackageId = "one",
-			Version = "1.0.0"
-		});
-		store.Save(new StoreInstallationRecord
-		{
-			Origin = "https://store.example",
-			Kind = StoreExtensionKind.Plugin,
-			PackageId = "two",
-			Version = "1.0.0"
-		});
-		store.Delete(StoreExtensionKind.Plugin, "one");
-
-		AssertUntouched(path);
-	}
-
-	[Test]
-	public void Installing_a_test_build_keeps_an_unreadable_test_installation_list_intact()
-	{
-		var path = Damage(Path.Combine(_paths.StoreDirectory, "test-installations.json"));
-		var store = new JsonStoreTestInstallationStore(_paths, _logger);
-
-		store.Save(TestInstallation("one"));
-		store.Save(TestInstallation("two"));
-		store.Delete("one");
-
-		AssertUntouched(path);
-	}
-
-	[Test]
-	public void Refreshing_one_registry_keeps_an_unreadable_registry_state_intact()
-	{
-		var path = Damage(Path.Combine(_paths.StoreRegistryDirectory, "state.json"));
-		var store = new JsonStoreRegistryStateStore(_paths, _logger);
-
-		store.Save(new StoreRegistryState { Origin = "https://one.example" });
-		store.Save(new StoreRegistryState { Origin = "https://two.example" });
 
 		AssertUntouched(path);
 	}
@@ -148,22 +93,6 @@ public class UnreadableStoreFileTests
 		Assert.That(File.ReadAllText(path), Is.EqualTo(Damaged));
 	}
 
-	[Test]
-	public void A_missing_file_is_still_created_on_the_first_save()
-	{
-		var store = new JsonStoreInstallationStore(_paths, _logger);
-
-		store.Save(new StoreInstallationRecord
-		{
-			Origin = "https://store.example",
-			Kind = StoreExtensionKind.Plugin,
-			PackageId = "one",
-			Version = "1.0.0"
-		});
-
-		Assert.That(store.LoadAll().Single().PackageId, Is.EqualTo("one"));
-	}
-
 	private static string Damage(string path)
 	{
 		Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -179,17 +108,5 @@ public class UnreadableStoreFileTests
 			Assert.That(File.ReadAllText(path), Is.EqualTo(Damaged));
 			Assert.That(File.ReadAllText(path + DurableJsonFile.BackupSuffix), Is.EqualTo(Damaged));
 		});
-	}
-
-	private static StoreTestInstallationRecord TestInstallation(string pluginId)
-	{
-		return new StoreTestInstallationRecord
-		{
-			PluginId = pluginId,
-			Version = "1.0.0",
-			Build = "1",
-			BuildId = Guid.NewGuid(),
-			ArtifactSha256 = new string('0', 64)
-		};
 	}
 }

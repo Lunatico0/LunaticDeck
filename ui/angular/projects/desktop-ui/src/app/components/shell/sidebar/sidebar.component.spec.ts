@@ -78,13 +78,12 @@ describe('NavigationService main groups', () => {
   });
 
   // The grouping is a deliberate layout, not an accident of ordering: the deck, the things that run,
-  // the things they are built from, and the store.
+  // and the things they are built from.
   it('groups the main navigation as designed', () => {
     expect(service.mainNavGroups().map(group => group.map(entry => entry.id))).toEqual([
       ['deck'],
       ['scripts', 'automations'],
       ['variables', 'integrations', 'library'],
-      ['store'],
     ]);
   });
 
@@ -190,7 +189,7 @@ describe('sidebar geometry', () => {
       const fixture = render(collapsed);
       const items = itemsOf(fixture);
 
-      expect(items.length).toBe(10);
+      expect(items.length).toBe(9);
       for (const item of items) {
         expect(item.getBoundingClientRect().height)
           .withContext(`"${item.textContent?.trim()}" collapsed: ${collapsed}`)

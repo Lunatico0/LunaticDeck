@@ -14,7 +14,6 @@ using MacroDeckHost.Application.Plugins.Installation;
 using MacroDeckHost.Application.Plugins.Logging;
 using MacroDeckHost.Application.Plugins.Trust;
 using MacroDeckHost.Application.Services;
-using MacroDeckHost.Application.Store;
 using MacroDeckHost.Infrastructure.Plugins;
 using MacroDeckHost.Infrastructure.Plugins.Installation;
 using MacroDeckHost.Infrastructure.Plugins.Trust;
@@ -612,7 +611,7 @@ internal sealed class PluginInstallerTests
 	private void UseProductionTrustEvaluator()
 	{
 		_trustEvaluator = new PluginTrustEvaluator(new PluginManifestReader(),
-			new StoreRegistryRevocationSource(new StoreCatalog()),
+			new NoPluginRevocationSource(),
 			PluginTrustOptions.Default,
 			Serilog.Core.Logger.None);
 		_installer = _newInstaller(null);

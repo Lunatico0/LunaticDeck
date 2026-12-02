@@ -46,7 +46,6 @@ const ACTION_LABEL: Record<Exclude<UserNotificationActionKind, 'None'>, string> 
   OpenLogs: AppStrings.Shell.Notifications.Action.OpenLogs,
   OpenIconPacks: AppStrings.Shell.Notifications.Action.OpenIconPacks,
   OpenUpdateSettings: AppStrings.Shell.Notifications.Action.OpenUpdateSettings,
-  OpenExtensionStore: AppStrings.Shell.Notifications.Action.OpenExtensionStore,
   RestartApplication: AppStrings.Shell.Notifications.Action.RestartApplication,
   OpenUpdateDetails: AppStrings.Shell.Notifications.Action.OpenUpdateDetails,
   InstallUpdate: AppStrings.Shell.Notifications.Action.InstallUpdate,

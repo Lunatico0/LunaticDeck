@@ -212,11 +212,6 @@ export class IntegrationsPageComponent implements OnInit {
     this.artifactInput?.nativeElement.click();
   }
 
-  protected openStore(): void {
-    this.addMenuOpen.set(false);
-    void this.router.navigate(['/store']);
-  }
-
   protected async onArtifactPicked(input: HTMLInputElement): Promise<void> {
     const file = input.files?.[0];
     input.value = '';

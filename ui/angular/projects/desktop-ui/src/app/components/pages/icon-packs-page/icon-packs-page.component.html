@@ -98,12 +98,6 @@
               [ngModel]="searchQuery()"
               (ngModelChange)="searchQuery.set($event)" />
           </div>
-          @if (storeLink(pack); as packageId) {
-            <shared-button class="view-in-store" variant="secondary" (click)="openInStore(packageId)">
-              <span class="icon icon-store icon-sm" aria-hidden="true"></span>
-              {{ 'macrodeck.app:Integrations.Detail.ViewInStoreAction' | translate }}
-            </shared-button>
-          }
           @if (!pack.isReadOnly) {
             <shared-button variant="primary" (click)="pickFiles()">
               <span class="icon icon-download icon-sm"></span>

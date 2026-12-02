@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, ViewChild, computed, inject } from '@angular/core';
 import { AppStrings } from '@macro-deck/runtime';
 import { ButtonComponent, LocalizationService, ModalComponent, TranslatePipe, dismissModal } from '@shared';
-import { StoreMarkdownComponent } from '../../store/store-markdown.component';
+import { MarkdownComponent } from '../../markdown/markdown.component';
 import { ExternalLinkService } from '../../../services/external-link.service';
 import { UpdateModalService } from '../../../services/update-modal.service';
 import { UpdateService } from '../../../services/update.service';
@@ -10,7 +10,7 @@ import { releaseNoteSections } from './release-notes';
 @Component({
   selector: 'app-update-modal',
   standalone: true,
-  imports: [ModalComponent, ButtonComponent, StoreMarkdownComponent, TranslatePipe],
+  imports: [ModalComponent, ButtonComponent, MarkdownComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './update-modal.component.html',
   styleUrls: ['./update-modal.component.scss'],

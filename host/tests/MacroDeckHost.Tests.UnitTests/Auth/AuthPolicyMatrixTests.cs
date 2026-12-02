@@ -510,60 +510,12 @@ public class AuthPolicyMatrixTests
 	}
 
 	[Test]
-	public async Task Store_ratings_the_signed_in_accounts_review_and_reports_are_admin_only()
-	{
-		const string review = "/api/store/catalog/Plugin/com.acme.hue/reviews/me";
-		var responses = new[]
-		{
-			await Send(HttpMethod.Get, "/api/store/ratings?ids=com.acme.hue", _clientToken),
-			await Send(HttpMethod.Get, "/api/store/installs?ids=com.acme.hue", _clientToken),
-			await Send(HttpMethod.Get, "/api/store/catalog/Plugin/com.acme.hue/reviews", _clientToken),
-			await Send(HttpMethod.Get, "/api/store/catalog/Plugin/com.acme.hue/issues", _clientToken),
-			await Send(HttpMethod.Get, review, _clientToken),
-			await SendJson(HttpMethod.Put, review, new { rating = 5 }, _clientToken),
-			await Send(HttpMethod.Delete, review, _clientToken),
-			await SendJson(HttpMethod.Post,
-				"/api/store/catalog/Plugin/com.acme.hue/report",
-				new { category = "Spam" },
-				_clientToken),
-			await SendJson(HttpMethod.Post,
-				$"/api/store/catalog/Plugin/com.acme.hue/reviews/{Guid.NewGuid():D}/report",
-				new { category = "Spam" },
-				_clientToken),
-			await Send(HttpMethod.Get, "/api/store/review-avatars?src=x", _clientToken),
-			await Send(HttpMethod.Get, "/api/store/creator-guidelines", _clientToken),
-			await Send(HttpMethod.Get, "/api/store/rating-prompt", _clientToken),
-			await SendJson(HttpMethod.Post,
-				"/api/store/rating-prompt/shown",
-				new { kind = "Plugin", id = "com.acme.hue" },
-				_clientToken)
-		};
-
-		Assert.That(responses.Select(response => response.StatusCode), Is.All.EqualTo(HttpStatusCode.Forbidden));
-	}
-
-	[Test]
 	public async Task The_github_star_prompt_is_admin_only()
 	{
 		var responses = new[]
 		{
 			await Send(HttpMethod.Get, "/api/github-star-prompt", _clientToken),
 			await Send(HttpMethod.Post, "/api/github-star-prompt/shown", _clientToken)
-		};
-
-		Assert.That(responses.Select(response => response.StatusCode), Is.All.EqualTo(HttpStatusCode.Forbidden));
-	}
-
-	[Test]
-	public async Task Store_tests_and_installing_a_test_build_are_admin_only()
-	{
-		var responses = new[]
-		{
-			await Send(HttpMethod.Get, "/api/store/tests", _clientToken),
-			await SendJson(HttpMethod.Post,
-				"/api/store/tests/install",
-				new { packageId = "com.acme.hue", buildId = Guid.NewGuid(), consent = true },
-				_clientToken)
 		};
 
 		Assert.That(responses.Select(response => response.StatusCode), Is.All.EqualTo(HttpStatusCode.Forbidden));

@@ -67,7 +67,6 @@ describe('LibraryOverviewComponent', () => {
           { path: 'library', children: [] },
           { path: 'library/alpha', children: [] },
           { path: 'library/beta', children: [] },
-          { path: 'store', children: [] },
         ]),
         { provide: ApiService, useValue: apiSpy },
         { provide: LIBRARY_CONTENT_TYPES, useValue: contentTypes },
@@ -163,12 +162,9 @@ describe('LibraryOverviewComponent', () => {
     expect(TestBed.inject(Router).url).toBe('/library/beta');
   });
 
-  it('offers a way into the store', async () => {
+  it('offers no way into the store', async () => {
     await render(FAKE_TYPES);
 
-    clickableWith(bundledTranslator(AppStrings.Integrations.Page.BrowseStoreAction)).click();
-    await fixture.whenStable();
-
-    expect(TestBed.inject(Router).url.startsWith('/store')).toBeTrue();
+    expect(fixture.nativeElement.textContent).not.toContain(bundledTranslator(AppStrings.Integrations.Page.BrowseStoreAction));
   });
 });

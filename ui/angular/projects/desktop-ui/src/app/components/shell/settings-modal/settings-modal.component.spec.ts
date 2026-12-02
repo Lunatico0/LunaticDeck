@@ -94,7 +94,6 @@ describe('SettingsModalComponent', () => {
       'restartApplication',
       'onNotification',
       'getDeveloperSettings',
-      'getStoreStatus',
       'getWebClientTargets',
       'onAdbStateChanged',
       'updateDeveloperSettings',
@@ -154,7 +153,6 @@ describe('SettingsModalComponent', () => {
     api.getLoggingSettings.and.resolveTo(loggingSettings);
     api.updateLoggingSettings.and.resolveTo(loggingSettings);
     api.getDeveloperSettings.and.resolveTo({ enabled: false });
-    api.getStoreStatus.and.resolveTo({ developerMode: false } as Awaited<ReturnType<ApiService['getStoreStatus']>>);
     api.updateDeveloperSettings.and.resolveTo({ enabled: false });
     api.getLocalization.and.resolveTo({
       culture: 'en', fallbackCulture: 'en', translations: {}, availableCultures: ['en'], followSystem: false,
@@ -179,7 +177,7 @@ describe('SettingsModalComponent', () => {
 
   it('renders the category rail and the appearance section by default', () => {
     const railButtons = fixture.nativeElement.querySelectorAll('.settings-nav__item');
-    expect(railButtons.length).toBe(17);
+    expect(railButtons.length).toBe(16);
     expect(fixture.nativeElement.querySelector('app-appearance-settings')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('.settings-modal__title')?.textContent).toContain('Appearance');
   });
@@ -303,7 +301,7 @@ describe('SettingsModalComponent', () => {
     expect(groups.map(group => Array.from(group.querySelectorAll('.settings-nav__item'))
       .map(item => item.textContent?.trim())))
       .toEqual([
-        ['Appearance', 'Startup', 'Language', 'Store'],
+        ['Appearance', 'Startup', 'Language'],
         ['Network', 'Devices', 'USB connections', 'Companion App', 'AI clients'],
         ['Security'],
         ['Backups', 'Migration'],
@@ -350,7 +348,7 @@ describe('SettingsModalComponent', () => {
     });
 
     async function createWithDeveloperMode(enabled: boolean): Promise<void> {
-      api.getStoreStatus.and.resolveTo({ developerMode: enabled } as Awaited<ReturnType<ApiService['getStoreStatus']>>);
+      api.getDeveloperSettings.and.resolveTo({ enabled });
       TestBed.resetTestingModule();
       await TestBed.configureTestingModule({
         imports: [SettingsModalComponent],

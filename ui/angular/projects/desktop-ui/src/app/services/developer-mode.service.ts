@@ -34,12 +34,12 @@ export class DeveloperModeService {
   private async load(): Promise<void> {
     const startedAt = this.generation;
     try {
-      const status = await this.api.getStoreStatus();
+      const settings = await this.api.getDeveloperSettings();
       if (startedAt === this.generation) {
-        this.apply(status.developerMode === true);
+        this.apply(settings.enabled === true);
       }
     } catch (error) {
-      console.error('Failed to read the store status:', error);
+      console.error('Failed to read the developer settings:', error);
     }
   }
 

@@ -56,8 +56,4 @@ export class LibraryOverviewComponent implements OnInit {
   protected open(type: LibraryContentType): void {
     void this.router.navigateByUrl(type.route);
   }
-
-  protected browseStore(): void {
-    void this.router.navigate(['/store']);
-  }
 }

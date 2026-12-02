@@ -14,7 +14,6 @@ using MacroDeckHost.Infrastructure.Plugins.Trust;
 using MacroDeckHost.Tests.UnitTests.Plugins.Installation;
 using MacroDeckHost.Tests.UnitTests.TestSupport;
 using Microsoft.Extensions.DependencyInjection;
-using MacroDeckHost.Application.Store;
 
 namespace MacroDeckHost.Tests.UnitTests.Plugins.Trust;
 
@@ -303,12 +302,12 @@ internal sealed class PluginSupervisorTrustAcceptanceTests
 	}
 
 	[Test]
-	public async Task S40_the_shipped_revocation_source_without_a_loaded_registry_does_not_block_install()
+	public async Task S40_the_shipped_revocation_source_does_not_block_install()
 	{
 		var trustRecords = new InMemoryPluginTrustRecordRepository();
 		var manifestReader = new PluginManifestReader();
 		var trustEvaluator = new PluginTrustEvaluator(manifestReader,
-			new StoreRegistryRevocationSource(new StoreCatalog()),
+			new NoPluginRevocationSource(),
 			new PluginTrustOptions { RootPublicKeyOverride = TestPki.Root.PublicKey },
 			Serilog.Core.Logger.None);
 

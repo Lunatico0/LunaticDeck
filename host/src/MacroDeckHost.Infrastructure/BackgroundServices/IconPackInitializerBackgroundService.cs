@@ -2,7 +2,6 @@ using MacroDeckHost.Application.Caching;
 using MacroDeckHost.Application.Icons.Included;
 using MacroDeckHost.Application.Paths;
 using MacroDeckHost.Application.Services;
-using MacroDeckHost.Application.Store.Installation;
 using MacroDeckHost.Domain.Entities;
 using Microsoft.Extensions.Hosting;
 using ILogger = Serilog.ILogger;
@@ -12,7 +11,6 @@ namespace MacroDeckHost.Infrastructure.BackgroundServices;
 public class IconPackInitializerBackgroundService : HostReadyBackgroundService
 {
 	private readonly IIconPackCache _iconPackCache;
-	private readonly IStoreInstallationReconciler _installationReconciler;
 	private readonly IIncludedIconPackSync _includedIconPackSync;
 	private readonly IMacroDeckPaths _paths;
 	private readonly StartupReadiness _readiness;
@@ -21,7 +19,6 @@ public class IconPackInitializerBackgroundService : HostReadyBackgroundService
 	public IconPackInitializerBackgroundService(
 		IHostApplicationLifetime lifetime,
 		IIconPackCache iconPackCache,
-		IStoreInstallationReconciler installationReconciler,
 		IIncludedIconPackSync includedIconPackSync,
 		IMacroDeckPaths paths,
 		StartupReadiness readiness,
@@ -29,7 +26,6 @@ public class IconPackInitializerBackgroundService : HostReadyBackgroundService
 		: base(lifetime)
 	{
 		_iconPackCache = iconPackCache;
-		_installationReconciler = installationReconciler;
 		_includedIconPackSync = includedIconPackSync;
 		_paths = paths;
 		_readiness = readiness;
@@ -43,11 +39,6 @@ public class IconPackInitializerBackgroundService : HostReadyBackgroundService
 			SweepLegacyDirectories();
 
 			await _iconPackCache.InitializeCache();
-
-			// Must run after InitializeCache(): the reconciler resolves each record's TargetIds against the
-			// cache, and calling it any earlier would see every record as orphaned and prune installs that
-			// are actually present.
-			_installationReconciler.PruneOrphanedIconPackRecords();
 
 			if (_iconPackCache.GetDefaultPack() is null)
 			{

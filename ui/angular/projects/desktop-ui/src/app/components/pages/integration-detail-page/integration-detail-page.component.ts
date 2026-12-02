@@ -1,4 +1,3 @@
-import { Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -21,7 +20,6 @@ import { IntegrationService, Integration } from '../../../services/integration.s
 import { PluginCompatibilityService } from '../../../services/plugin-compatibility.service';
 import { PluginInstallationService } from '../../../services/plugin-installation.service';
 import { SettingsCategory, SettingsModalService } from '../../../services/settings-modal.service';
-import { isStoreDetailUrl } from '../../../services/store-browse-state.service';
 import { VariableCatalogService } from '../../../services/variable-catalog.service';
 import { VariableBindDialogComponent } from '../../variables/variable-bind-dialog.component';
 import { VariableCatalogRow, createVariableCatalogRows } from '../../variables/variable-catalog-rows';
@@ -110,9 +108,7 @@ export class IntegrationDetailPageComponent implements OnInit {
   private readonly localization = inject(LocalizationService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly location = inject(Location);
 
-  protected readonly openedFromStore = signal(false);
   protected readonly integrationService = inject(IntegrationService);
   protected readonly configFlow = inject(ConfigFlowService);
   private readonly api = inject(ApiService);
@@ -125,7 +121,6 @@ export class IntegrationDetailPageComponent implements OnInit {
   private readonly capabilityDataChanged = new Subject<void>();
 
   protected readonly integrationId = signal<string>('');
-  protected readonly showStoreLink = signal(false);
 
   protected readonly canUninstall = computed(() => {
     const integration = this.integration();
@@ -670,8 +665,6 @@ export class IntegrationDetailPageComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     this.integrationId.set(this.route.snapshot.paramMap.get('integrationId') ?? '');
-    const navigation = this.router.currentNavigation() ?? this.router.lastSuccessfulNavigation();
-    this.openedFromStore.set(isStoreDetailUrl(navigation?.previousNavigation?.finalUrl?.toString()));
 
     const initialTab = this.route.snapshot.queryParamMap.get('tab');
     if (initialTab === 'actions' || initialTab === 'variables') {
@@ -686,7 +679,6 @@ export class IntegrationDetailPageComponent implements OnInit {
       this.onTabChange(this.isKnownTab(initialTab) ? initialTab : 'overview');
     }
 
-    void this.loadStoreListing();
     void this.installation.load();
     await this.loadConfigEntries();
     await this.loadIssues();
@@ -697,10 +689,6 @@ export class IntegrationDetailPageComponent implements OnInit {
   }
 
   goBack(): void {
-    if (this.openedFromStore()) {
-      this.location.back();
-      return;
-    }
     void this.router.navigate(['/integrations']);
   }
 
@@ -736,23 +724,6 @@ export class IntegrationDetailPageComponent implements OnInit {
     this.toasts.show(this.localization.translateKey(AppStrings.Integrations.Page.Uninstalled, { name: integration.name }), { variant: 'success' });
     await this.integrationService.loadIntegrations();
     void this.router.navigate(['/integrations']);
-  }
-
-  protected openInStore(): void {
-    void this.router.navigate(['/store', 'Plugin', this.integrationId()]);
-  }
-
-  private async loadStoreListing(): Promise<void> {
-    const id = this.integrationId();
-    if (!id || this.integration()?.isInternal) {
-      return;
-    }
-    try {
-      const response = await this.api.getStoreExtension('Plugin', id);
-      this.showStoreLink.set(!!response.extension && id === this.integrationId());
-    } catch {
-      this.showStoreLink.set(false);
-    }
   }
 
   iconUrl(): string | null {

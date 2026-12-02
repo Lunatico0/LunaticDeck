@@ -248,10 +248,6 @@ public sealed class PluginArtifactAcquirer : IPluginArtifactAcquirer
 
 			var client = _httpClientFactory.CreateClient(HttpClientName);
 			using var request = new HttpRequestMessage(HttpMethod.Get, source.Url);
-			if (source.Kind == PluginArtifactSourceKind.Url)
-			{
-				source.DownloadMetadata?.ApplyTo(request);
-			}
 
 			using var response = await client.SendAsync(request,
 				HttpCompletionOption.ResponseHeadersRead,

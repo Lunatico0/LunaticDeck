@@ -16,7 +16,6 @@ export type UserNotificationActionKind =
   | 'OpenLogs'
   | 'OpenIconPacks'
   | 'OpenUpdateSettings'
-  | 'OpenExtensionStore'
   | 'RestartApplication'
   | 'OpenUpdateDetails'
   | 'InstallUpdate'

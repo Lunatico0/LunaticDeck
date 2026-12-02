@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, HostListener, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { AppStrings, Strings } from '@macro-deck/runtime';
 import { ButtonComponent, ContextMenuComponent, ContextMenuItem, ErrorBannerComponent, InputComponent, LocalizationService, ModalComponent, ToastService, TranslatePipe, dismissModal } from '@shared';
 import { EmptyStateComponent } from '../../feedback/empty-state/empty-state.component';
@@ -69,7 +69,6 @@ export class IconPacksPageComponent {
   private readonly clipboard = inject(TextClipboardService);
   private readonly localization = inject(LocalizationService);
   private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
 
   @ViewChild('fileInput') fileInput?: ElementRef<HTMLInputElement>;
   @ViewChild('folderInput') folderInput?: ElementRef<HTMLInputElement>;
@@ -315,14 +314,6 @@ export class IconPacksPageComponent {
   protected deletePackMessage(pack: IconPackModel): string {
     const key = pack.ownerKind === 'Store' ? AppStrings.IconPacks.DeleteStorePackMessage : AppStrings.IconPacks.DeletePackMessage;
     return this.localization.translateKey(key, { name: pack.name, count: pack.iconCount });
-  }
-
-  protected storeLink(pack: IconPackModel): string | null {
-    return pack.storePackageId ?? null;
-  }
-
-  protected openInStore(packageId: string): void {
-    void this.router.navigate(['/store', 'IconPack', packageId]);
   }
 
   protected sourceLabel(pack: IconPackModel): string | null {

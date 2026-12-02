@@ -19,9 +19,6 @@ using MacroDeckHost.Application.Plugins.Installation;
 using MacroDeckHost.Application.Plugins.Runtime;
 using MacroDeckHost.Application.Plugins.Trust;
 using MacroDeckHost.Application.Services;
-using MacroDeckHost.Application.Store.Installation;
-using MacroDeckHost.Application.Store.Model;
-using MacroDeckHost.Application.Store.Testing;
 using MacroDeckHost.Infrastructure.Persistence;
 using MacroDeckHost.Localization;
 using Microsoft.Extensions.DependencyInjection;
@@ -574,8 +571,6 @@ public sealed class PluginInstaller : IPluginInstaller
 
 			await DeleteTrustRecordsForPlugin(pluginId);
 
-			ForgetStoreInstallation(pluginId);
-
 			await _supervisor.Forget(pluginId, cancellationToken);
 
 			await _integrationRegistrar.ForgetAsync(pluginId, cancellationToken);
@@ -705,19 +700,6 @@ public sealed class PluginInstaller : IPluginInstaller
 		{
 			return false;
 		}
-	}
-
-	private void ForgetStoreInstallation(string pluginId)
-	{
-		using var scope = _scopeFactory.CreateScope();
-		scope.ServiceProvider.GetService<IStoreInstallationStore>()?.Delete(StoreExtensionKind.Plugin, pluginId);
-		ForgetTestInstallation(pluginId);
-	}
-
-	private void ForgetTestInstallation(string pluginId)
-	{
-		using var scope = _scopeFactory.CreateScope();
-		scope.ServiceProvider.GetService<IStoreTestInstallationStore>()?.Delete(pluginId);
 	}
 
 	private async Task RetireRegistration(string pluginId)
@@ -1109,11 +1091,6 @@ public sealed class PluginInstaller : IPluginInstaller
 		if (result.Success)
 		{
 			await PruneOldVersions(manifest.Id, previousVersion);
-
-			if (acquisition.SourceKind != PluginArtifactSourceKind.TestBuild)
-			{
-				ForgetTestInstallation(manifest.Id);
-			}
 
 			await AskForAdbConsentAsync(manifest, previouslyDeclaredAdb, CancellationToken.None);
 			await AskForCompanionDeviceConsentAsync(manifest,

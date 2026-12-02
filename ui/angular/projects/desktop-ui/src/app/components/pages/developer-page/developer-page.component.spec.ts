@@ -53,7 +53,6 @@ describe('DeveloperPageComponent', () => {
       'getPluginSessions',
       'getPluginPairingRequests',
       'getPairedPlugins',
-      'getStoreStatus',
       'getVariableCatalogProviders',
     ]);
     apiSpy.onNotification.and.returnValue(new Subject().asObservable());
@@ -64,10 +63,6 @@ describe('DeveloperPageComponent', () => {
     apiSpy.getPluginSessions.and.resolveTo({ sessions: [] });
     apiSpy.getPluginPairingRequests.and.resolveTo({ requests: [] });
     apiSpy.getPairedPlugins.and.resolveTo({ registrations: [] });
-    apiSpy.getStoreStatus.and.resolveTo({
-      developerMode: false,
-      registry: { hasCatalog: false, sequence: 0, refreshing: false, stale: false },
-    });
     apiSpy.getVariableCatalogProviders.and.resolveTo({ providers: [] });
     apiSpy.getEventDefinitions.and.resolveTo({ events: [] });
     apiSpy.getVariables.and.resolveTo({ variables: [] });
