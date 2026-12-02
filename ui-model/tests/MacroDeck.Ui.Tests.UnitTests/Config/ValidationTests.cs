@@ -225,8 +225,8 @@ public class ValidationTests
 			// rebuilding the tree.
 			Assert.That(shown.Properties[UiConfigProperties.ValidationMessage].ResolvedText(),
 				Is.EqualTo("token is required"));
-			Assert.That(shown.Properties[UiConfigProperties.ValidationMessage].ResolvedText("de"),
-				Is.EqualTo("token ist erforderlich"));
+			Assert.That(shown.Properties[UiConfigProperties.ValidationMessage].ResolvedText("es"),
+				Is.EqualTo("token es obligatorio"));
 			Assert.That(patches.SelectMany(patch => patch.Operations)
 					.Where(operation => string.Equals(operation.NodeId, "token", StringComparison.Ordinal))
 					.Select(operation => operation.Op),
