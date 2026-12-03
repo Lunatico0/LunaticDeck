@@ -16,7 +16,7 @@ public sealed class YtmDesktopConfigFlow : IConfigFlow
 
 	private const string AppId = "macrodeck";
 
-	private const string AppName = "Macro Deck";
+	private const string AppName = "LunaticDeck";
 
 	private const string ReleasesUrl = "https://github.com/ytmdesktop/ytmdesktop/releases";
 

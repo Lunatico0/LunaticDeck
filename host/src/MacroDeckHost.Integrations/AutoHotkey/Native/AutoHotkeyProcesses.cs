@@ -77,7 +77,7 @@ internal sealed class AutoHotkeyLauncher : IAutoHotkeyLauncher
 		if (OperatingSystem.IsWindows() && !TryAssignToJob(process))
 		{
 			End(process);
-			throw new InvalidOperationException("AutoHotkey could not be placed in the Macro Deck job.");
+			throw new InvalidOperationException("AutoHotkey could not be placed in the LunaticDeck job.");
 		}
 
 		process.StandardInput.AutoFlush = true;

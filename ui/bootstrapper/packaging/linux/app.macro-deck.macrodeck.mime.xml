@@ -14,31 +14,31 @@
 -->
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
   <mime-type type="application/vnd.macro-deck.profile">
-    <comment>Macro Deck Profile</comment>
+    <comment>LunaticDeck Profile</comment>
     <sub-class-of type="application/zip"/>
     <glob pattern="*.macroDeckProfile"/>
     <glob pattern="*.macrodeckprofile"/>
   </mime-type>
   <mime-type type="application/vnd.macro-deck.folder">
-    <comment>Macro Deck Folder</comment>
+    <comment>LunaticDeck Folder</comment>
     <sub-class-of type="application/zip"/>
     <glob pattern="*.macroDeckFolder"/>
     <glob pattern="*.macrodeckfolder"/>
   </mime-type>
   <mime-type type="application/vnd.macro-deck.widget">
-    <comment>Macro Deck Widget</comment>
+    <comment>LunaticDeck Widget</comment>
     <sub-class-of type="application/zip"/>
     <glob pattern="*.macroDeckWidget"/>
     <glob pattern="*.macrodeckwidget"/>
   </mime-type>
   <mime-type type="application/vnd.macro-deck.icon-pack">
-    <comment>Macro Deck Icon Pack</comment>
+    <comment>LunaticDeck Icon Pack</comment>
     <sub-class-of type="application/zip"/>
     <glob pattern="*.macroDeckIconPack"/>
     <glob pattern="*.macrodeckiconpack"/>
   </mime-type>
   <mime-type type="application/vnd.macro-deck.plugin">
-    <comment>Macro Deck Plugin</comment>
+    <comment>LunaticDeck Plugin</comment>
     <sub-class-of type="application/zip"/>
     <glob pattern="*.macroDeckPlugin"/>
     <glob pattern="*.macrodeckplugin"/>
