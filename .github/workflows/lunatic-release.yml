@@ -1,0 +1,591 @@
+name: LunaticDeck release
+
+# Builds the Windows installer and the Android APK and attaches them to the release of the tag.
+# Everything is served from this repository's GitHub releases:
+#   - v<version>: the installer, the APK and android.json (the phone reads
+#     releases/latest/download/android.json, which skips drafts and prereleases).
+#   - updater: a fixed release that carries latest-windows.json and beta-windows.json, the
+#     manifests the Tauri updater asks for (ui/bootstrapper/src/updater.rs, feed_urls_for).
+#
+# Only a run with every signing secret signs everything and publishes. Any secret missing:
+# the artifacts still build, unsigned, onto a draft release, and no manifest is published.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, X.Y.Z or X.Y.Z-beta.N (the tag is v plus this)
+        type: string
+        required: true
+
+concurrency:
+  group: lunatic-release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '^22.22.3'
+  DOTNET_VERSION: 10.0.402
+  RUST_TOOLCHAIN: '1.99.1'
+  BUILD_CHANNEL: Production
+
+jobs:
+  prepare:
+    name: Prepare version and signing
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      informational: ${{ steps.version.outputs.informational }}
+      build_time: ${{ steps.version.outputs.build_time }}
+      build_number: ${{ steps.version.outputs.build_number }}
+      is_beta: ${{ steps.version.outputs.is_beta }}
+      updater_channel: ${{ steps.version.outputs.updater_channel }}
+      manifest_channels: ${{ steps.version.outputs.manifest_channels }}
+      has_tauri_key: ${{ steps.secrets.outputs.has_tauri_key }}
+      has_android_key: ${{ steps.secrets.outputs.has_android_key }}
+      has_signpath: ${{ steps.secrets.outputs.has_signpath }}
+      all_secrets: ${{ steps.secrets.outputs.all_secrets }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # A tag push takes the version from the tag; a manual run from its input.
+      - name: Compute version
+        id: version
+        env:
+          VERSION_INPUT: ${{ inputs.version }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT_NAME" = "push" ]; then
+            requested="${GITHUB_REF_NAME#v}"
+          else
+            requested="$VERSION_INPUT"
+          fi
+          version=$(node ci/scripts/release-version.mjs "$requested" --github-output "$GITHUB_OUTPUT")
+          {
+            echo "informational=${version}+${GITHUB_SHA::7}"
+            echo "build_time=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "build_number=${{ github.run_number }}"
+          } >> "$GITHUB_OUTPUT"
+          echo "Version: ${version}"
+
+      # Only whether each secret exists leaves this step, never its value.
+      - name: Check signing secrets
+        id: secrets
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          TAURI_UPDATER_PRIVATE_KEY: ${{ secrets.TAURI_UPDATER_PRIVATE_KEY }}
+          TAURI_UPDATER_KEY_PASSWORD: ${{ secrets.TAURI_UPDATER_KEY_PASSWORD }}
+          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+          SIGNPATH_ORGANIZATION_ID: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+          SIGNPATH_PROJECT_SLUG: ${{ secrets.SIGNPATH_PROJECT_SLUG }}
+          SIGNPATH_SIGNING_POLICY_SLUG: ${{ secrets.SIGNPATH_SIGNING_POLICY_SLUG }}
+        run: |
+          all_set() {
+            for name in "$@"; do
+              [ -n "${!name}" ] || { echo false; return; }
+            done
+            echo true
+          }
+          has_android_key=$(all_set ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS)
+          has_tauri_key=$(all_set TAURI_UPDATER_PRIVATE_KEY TAURI_UPDATER_KEY_PASSWORD)
+          has_signpath=$(all_set SIGNPATH_API_TOKEN SIGNPATH_ORGANIZATION_ID SIGNPATH_PROJECT_SLUG SIGNPATH_SIGNING_POLICY_SLUG)
+          missing=()
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS \
+            TAURI_UPDATER_PRIVATE_KEY TAURI_UPDATER_KEY_PASSWORD \
+            SIGNPATH_API_TOKEN SIGNPATH_ORGANIZATION_ID SIGNPATH_PROJECT_SLUG SIGNPATH_SIGNING_POLICY_SLUG; do
+            [ -n "${!name}" ] || missing+=("$name")
+          done
+          all_secrets=false
+          if [ "${#missing[@]}" -eq 0 ]; then
+            all_secrets=true
+          fi
+          {
+            echo "has_android_key=$has_android_key"
+            echo "has_tauri_key=$has_tauri_key"
+            echo "has_signpath=$has_signpath"
+            echo "all_secrets=$all_secrets"
+          } >> "$GITHUB_OUTPUT"
+          if [ "$all_secrets" != true ]; then
+            {
+              echo "## Faltan secretos de firma"
+              echo
+              echo "Este release sale SIN firmar, como borrador, y no publica latest.json ni android.json."
+              echo
+              echo "Secretos que faltan:"
+              for name in "${missing[@]}"; do
+                echo "- \`$name\`"
+              done
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::Missing signing secrets: ${missing[*]}. The release stays an unsigned draft."
+          fi
+
+  build-ui:
+    name: Build web UI
+    runs-on: ubuntu-latest
+    needs: prepare
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Install dependencies
+        working-directory: ui
+        run: npm ci
+
+      # Both clients import the runtime package, which resolves only into its build output.
+      - name: Build the framework-free runtime
+        working-directory: ui/runtime
+        run: npm run build
+
+      - name: Build the editor
+        working-directory: ui/angular
+        run: npm run build:prod
+
+      - name: Build the web client and its device targets
+        working-directory: ui/web-client
+        run: |
+          npm run build
+          npm run build:carthing
+
+      - name: Service worker manifest check
+        run: node ci/scripts/verify-worker-manifest.mjs ui/web-client/dist ui/web-client/dist-carthing
+
+      - name: Upload editor dist
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: angular-dist
+          path: ui/angular/dist/
+          retention-days: 3
+          if-no-files-found: error
+
+      - name: Upload web client dist
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-client-dist
+          path: |
+            ui/web-client/dist/
+            ui/web-client/dist-carthing/
+          retention-days: 3
+          if-no-files-found: error
+
+  publish-host:
+    name: Publish Windows host
+    runs-on: ubuntu-latest
+    needs: [prepare, build-ui]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      # stage-dotnet-runtime.sh resolves the runtime archives with Node.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Cache NuGet packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Download editor dist
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: angular-dist
+          path: ui/angular/dist
+
+      - name: Download web client dist
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: web-client-dist
+          path: ui/web-client
+
+      - name: Publish host
+        run: |
+          output=publish/win-x64
+          dotnet publish host/src/MacroDeckHost \
+            -c Release \
+            -r win-x64 \
+            -p:Version=${{ needs.prepare.outputs.version }} \
+            -p:InformationalVersion=${{ needs.prepare.outputs.informational }} \
+            -p:BuildTimestamp=${{ needs.prepare.outputs.build_time }} \
+            -p:BuildNumber=${{ needs.prepare.outputs.build_number }} \
+            -p:BuildChannel=${{ env.BUILD_CHANNEL }} \
+            -p:DebugType=None \
+            -p:DebugSymbols=false \
+            -o "$output"
+          ci/scripts/stage-dotnet-runtime.sh win-x64 "$output/runtime"
+          cp -R ui/web-client/dist "$output/wwwroot"
+          cp -R ui/angular/dist/desktop-ui/browser "$output/wwwroot/admin"
+          mkdir -p "$output/wwwroot/targets"
+          cp -R ui/web-client/dist-carthing "$output/wwwroot/targets/carthing"
+          touch "$output/.macro-deck-packaged"
+          tar czf host-win-x64.tar.gz -C "$output" .
+
+      - name: Upload Windows host
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: host-win-x64
+          path: host-win-x64.tar.gz
+          retention-days: 3
+          if-no-files-found: error
+
+  package-windows:
+    name: Package Windows installer
+    runs-on: windows-latest
+    needs: [prepare, publish-host]
+    outputs:
+      authenticode: ${{ steps.signpath.outputs.signed }}
+    env:
+      HAS_UPDATER_KEY: ${{ needs.prepare.outputs.has_tauri_key }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: ui/bootstrapper/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de # master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: ui/bootstrapper
+
+      - name: Download Windows host
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: host-win-x64
+
+      - name: Stage host
+        shell: bash
+        run: |
+          mkdir -p ui/bootstrapper/host-publish
+          tar xzf host-win-x64.tar.gz -C ui/bootstrapper/host-publish
+          rm -f ui/bootstrapper/host-publish/.gitkeep
+
+      - name: Install dependencies
+        working-directory: ui/bootstrapper
+        run: npm ci
+
+      # Without the minisign key there are no .sig files, so createUpdaterArtifacts follows the key.
+      - name: Write version override
+        shell: bash
+        working-directory: ui/bootstrapper
+        run: |
+          printf '{"version":"%s","bundle":{"createUpdaterArtifacts":%s},"plugins":{"updater":{"endpoints":["https://github.com/Lunatico0/LunaticDeck/releases/download/updater/%s-{{target}}.json"]}}}\n' \
+            "${{ needs.prepare.outputs.version }}" "${{ env.HAS_UPDATER_KEY == 'true' && 'true' || 'false' }}" "${{ needs.prepare.outputs.updater_channel }}" \
+            > version-override.json
+
+      - name: Build Windows executable without bundling
+        working-directory: ui/bootstrapper
+        run: npm run tauri build -- --no-bundle --config release.conf.json --config version-override.json
+        env:
+          MACRODECK_BUILD_CHANNEL: ${{ env.BUILD_CHANNEL }}
+          MACRODECK_RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
+          MACRODECK_INSTALL_MANIFEST: ${{ env.HAS_UPDATER_KEY == 'true' && 'required' || '' }}
+
+      # Authenticode with SignPath Foundation is not wired in yet: it needs the
+      # signpath/github-action-submit-signing-request action, which this repository does not use and
+      # which needs the owner's approval first. Until then the installer has no Authenticode signature,
+      # this step reports signed=false, and the release job publishes no manifest.
+      # When it is wired in: sign the host and the executable before bundling, sign the installer
+      # after it, and sign the updater payload with minisign again, because Authenticode changes the
+      # installer's bytes and the .sig written by tauri bundle no longer matches.
+      - name: Sign with SignPath
+        id: signpath
+        shell: bash
+        env:
+          HAS_SIGNPATH: ${{ needs.prepare.outputs.has_signpath }}
+        run: |
+          echo "signed=false" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Instalador sin firma Authenticode"
+            echo
+            echo "La firma con SignPath Foundation todavía no está integrada en este workflow (secretos de SignPath presentes: $HAS_SIGNPATH)."
+            echo "Windows SmartScreen avisa al instalar. Este release no publica latest.json ni android.json."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::warning::SignPath signing is not wired in; the installer is not Authenticode signed."
+
+      # Hashed after every step that changes host-publish and before bundling; the bootstrapper checks
+      # installs against it (ui/bootstrapper/src/install_integrity.rs).
+      - name: Write install manifest
+        if: ${{ env.HAS_UPDATER_KEY == 'true' }}
+        shell: bash
+        run: |
+          node ci/scripts/make-install-manifest.mjs write ui/bootstrapper/host-publish \
+            "${{ needs.prepare.outputs.version }}" "${GITHUB_SHA::7}"
+          ci/scripts/sign-install-manifest.sh ui/bootstrapper/host-publish
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_UPDATER_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_UPDATER_KEY_PASSWORD }}
+
+      # The signCommand in tauri.windows.conf.json is a no-op unless WINDOWS_SIGNING_ENABLED is true.
+      - name: Bundle NSIS installer
+        working-directory: ui/bootstrapper
+        run: npm run tauri bundle -- --bundles nsis --config release.conf.json --config version-override.json
+        env:
+          WINDOWS_SIGNING_ENABLED: 'false'
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_UPDATER_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_UPDATER_KEY_PASSWORD }}
+
+      - name: Verify install manifest in the installer
+        if: ${{ env.HAS_UPDATER_KEY == 'true' }}
+        shell: bash
+        run: |
+          command -v 7z >/dev/null || { echo "error: 7z is needed to inspect the installer" >&2; exit 1; }
+          installer=$(find ui/bootstrapper/target/release/bundle/nsis -maxdepth 1 -name '*-setup.exe' | head -n 1)
+          work=$(mktemp -d)
+          7z x -y -o"$work" "${installer:?no NSIS installer found}" >/dev/null
+          manifest=$(find "$work" -path '*host/install-manifest.json' -print -quit)
+          test -n "$manifest" || { echo "error: no install manifest in $installer" >&2; exit 1; }
+          node ci/scripts/make-install-manifest.mjs verify "$(dirname "$manifest")" --pubkey ui/bootstrapper/tauri.conf.json
+
+      # Stable releases write latest and beta, so beta clients can move to the stable one; a beta
+      # writes only beta. The urls are pointed at the real assets in the release job.
+      - name: Generate updater manifests
+        if: ${{ env.HAS_UPDATER_KEY == 'true' }}
+        shell: bash
+        run: |
+          mkdir -p updater-manifests
+          for channel in ${{ needs.prepare.outputs.manifest_channels }}; do
+            node ci/scripts/make-update-manifest.mjs windows "${{ needs.prepare.outputs.version }}" \
+              ui/bootstrapper/target/release/bundle "updater-manifests/${channel}-windows.json"
+          done
+
+      - name: Collect Windows artifacts
+        shell: bash
+        run: |
+          mkdir -p windows-out
+          cp ui/bootstrapper/target/release/bundle/nsis/*-setup.exe windows-out/
+          if [ -d updater-manifests ]; then
+            cp updater-manifests/*.json windows-out/
+          fi
+          ls -l windows-out
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-windows
+          path: windows-out/
+          retention-days: 3
+          if-no-files-found: error
+
+  build-android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    needs: prepare
+    outputs:
+      signed: ${{ steps.sign.outputs.signed }}
+      manifest: ${{ steps.manifest.outputs.written }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # The runner image ships JDK 17 and the Android SDK; the app targets Java 17.
+      - name: Build release APK
+        working-directory: mobile/android
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+
+      # build.gradle.kts signs release builds with the debug key of whatever machine builds them, so
+      # the APK is signed again here with the release key. Without the key it stays as built, which
+      # no phone can trust as an update of the real app.
+      - name: Sign APK
+        id: sign
+        env:
+          HAS_ANDROID_KEY: ${{ needs.prepare.outputs.has_android_key }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          build_tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          echo "BUILD_TOOLS=$build_tools" >> "$GITHUB_ENV"
+          built=mobile/android/app/build/outputs/apk/release/app-release.apk
+          mkdir -p android-out
+          if [ "$HAS_ANDROID_KEY" = true ]; then
+            keystore="$RUNNER_TEMP/release.keystore"
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+            "$build_tools/apksigner" sign \
+              --ks "$keystore" \
+              --ks-key-alias "$ANDROID_KEY_ALIAS" \
+              --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+              --key-pass env:ANDROID_KEYSTORE_PASSWORD \
+              --out android-out/app-release.apk \
+              "$built"
+            rm -f "$keystore"
+            "$build_tools/apksigner" verify --print-certs android-out/app-release.apk
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            cp "$built" android-out/app-release.apk
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No Android release key; the APK keeps the build machine's debug signature."
+          fi
+
+      # android.json carries the APK's own versionName: any other value makes the phone offer the same
+      # update forever. A beta, or a versionName that is not this release's version, writes none.
+      - name: Write android.json
+        id: manifest
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          IS_BETA: ${{ needs.prepare.outputs.is_beta }}
+          SIGNED: ${{ steps.sign.outputs.signed }}
+        run: |
+          apk=android-out/app-release.apk
+          version_name=$("$BUILD_TOOLS/aapt2" dump badging "$apk" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p" | head -n 1)
+          echo "APK versionName: ${version_name:-unknown}"
+          reason=""
+          if [ "$SIGNED" != true ]; then
+            reason="the APK is not signed with the release key"
+          elif [ "$IS_BETA" = true ]; then
+            reason="a beta version is not plain major.minor.patch, so the phone would refuse it"
+          elif [ "$version_name" != "$VERSION" ]; then
+            reason="the APK says versionName $version_name but this release is $VERSION"
+          fi
+          if [ -n "$reason" ]; then
+            echo "written=false" >> "$GITHUB_OUTPUT"
+            echo "- android.json no se genera: $reason." >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::android.json not written: $reason."
+            exit 0
+          fi
+          url="https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}/app-release.apk"
+          node lunatic/scripts/make-android-manifest.mjs "$apk" "$version_name" "$url" android-out/android.json
+          echo "written=true" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Android artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-android
+          path: android-out/
+          retention-days: 3
+          if-no-files-found: error
+
+  release:
+    name: Release on GitHub
+    runs-on: ubuntu-latest
+    needs: [prepare, package-windows, build-android]
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      TAG: v${{ needs.prepare.outputs.version }}
+      IS_BETA: ${{ needs.prepare.outputs.is_beta }}
+      # Publishing needs every secret and every signature, Authenticode included.
+      PUBLISH: ${{ needs.prepare.outputs.all_secrets == 'true' && needs.package-windows.outputs.authenticode == 'true' && needs.build-android.outputs.signed == 'true' }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Download Windows artifacts
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: release-windows
+          path: dist/windows
+
+      - name: Download Android artifacts
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: release-android
+          path: dist/android
+
+      # The release starts as a draft so nothing is public until every asset is on it.
+      - name: Create or update the draft release
+        run: |
+          prerelease=()
+          if [ "$IS_BETA" = true ]; then
+            prerelease=(--prerelease)
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # A rerun must never swap the signed assets of a published release for unsigned ones.
+            is_draft=$(gh release view "$TAG" --json isDraft --jq .isDraft)
+            if [ "$is_draft" != true ] && [ "$PUBLISH" != true ]; then
+              echo "error: $TAG is already published; an unsigned run cannot replace its assets." >&2
+              exit 1
+            fi
+          else
+            gh release create "$TAG" --draft "${prerelease[@]}" \
+              --target "$GITHUB_SHA" \
+              --title "LunaticDeck $VERSION" \
+              --generate-notes
+          fi
+          assets=(dist/windows/*-setup.exe dist/android/app-release.apk)
+          if [ "$PUBLISH" = true ] && [ -f dist/android/android.json ]; then
+            assets+=(dist/android/android.json)
+          fi
+          gh release upload "$TAG" "${assets[@]}" --clobber
+
+      - name: Publish the release
+        if: ${{ env.PUBLISH == 'true' }}
+        run: |
+          if [ "$IS_BETA" = true ]; then
+            gh release edit "$TAG" --draft=false --prerelease --latest=false
+          else
+            gh release edit "$TAG" --draft=false --prerelease=false --latest
+          fi
+
+      # The updater manifests go up only once the installer they point at is public.
+      - name: Publish the updater manifests
+        if: ${{ env.PUBLISH == 'true' }}
+        run: |
+          mkdir -p manifests
+          cp dist/windows/*-windows.json manifests/
+          gh release view "$TAG" --json assets > assets.json
+          node ci/scripts/point-manifests-at-release.mjs manifests assets.json
+          # A fixed release only serves the manifests; it must never become the latest release,
+          # or the phone would look for android.json there.
+          if ! gh release view updater >/dev/null 2>&1; then
+            gh release create updater --prerelease --latest=false \
+              --target "$GITHUB_SHA" \
+              --title "LunaticDeck updater" \
+              --notes "Manifiestos del actualizador de Windows. No se instala nada desde acá."
+          fi
+          gh release upload updater manifests/*.json --clobber
+
+      - name: Summary
+        env:
+          ANDROID_MANIFEST: ${{ needs.build-android.outputs.manifest }}
+        run: |
+          {
+            echo "## Release $TAG"
+            echo
+            if [ "$PUBLISH" = true ]; then
+              echo "Publicado. Manifiestos del actualizador subidos al release \`updater\`."
+              if [ "$ANDROID_MANIFEST" = true ]; then
+                echo "android.json adjunto al release."
+              else
+                echo "Sin android.json: ver el aviso del job de Android."
+              fi
+            else
+              echo "**Borrador SIN firmar.** No se publicó latest.json ni android.json."
+              echo "Revisá los avisos de los jobs anteriores para ver qué falta."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

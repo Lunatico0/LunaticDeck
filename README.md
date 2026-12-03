@@ -1,3 +1,28 @@
+# LunaticDeck
+
+## Instalación
+
+Necesitás una PC con Windows 10 u 11 de 64 bits y un teléfono con Android 10 o más nuevo, los dos en la misma red Wi-Fi. Todo se descarga del [último release](https://github.com/Lunatico0/LunaticDeck/releases/latest).
+
+### En la PC
+
+1. En el último release, descargá el instalador: el archivo que termina en `_x64-setup.exe`.
+2. Abrilo. Si Windows muestra "Windows protegió su PC", tocá "Más información" y después "Ejecutar de todas formas".
+3. Seguí los pasos del instalador hasta el final.
+4. Abrí LunaticDeck desde el menú Inicio. Queda en la bandeja de Windows, al lado del reloj, y arranca solo con la PC.
+
+### En el teléfono
+
+1. Desde el teléfono, entrá al último release y descargá `app-release.apk`.
+2. Abrí el archivo descargado. Si Android avisa que no puede instalar apps de esa fuente, tocá "Configuración", activá el permiso para esa app y volvé.
+3. Tocá "Instalar" y después "Abrir".
+4. En la PC, hacé clic en el ícono de LunaticDeck de la bandeja y elegí "Emparejar teléfono". La PC muestra un código de seis dígitos.
+5. En el teléfono, la app busca sola las PCs de tu red. Tocá tu PC, o "Conectar con la PC" si no aparece, y escribí el código.
+
+Para actualizar, usá "Buscar actualizaciones": en la PC está en el menú de la bandeja y en el teléfono, en los ajustes de la app.
+
+---
+
 <p align="center">
   <img src="https://assets.macro-deck.app/branding/Macro%20Deck%20Icon.svg" alt="Macro Deck" width="180" />
 </p>
