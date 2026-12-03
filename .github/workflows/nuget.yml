@@ -22,12 +22,14 @@ permissions:
 jobs:
   pack:
     name: Pack
+    if: github.repository == 'Macro-Deck-App/Macro-Deck'
     uses: ./.github/workflows/nuget-pack.yml
     with:
       version: ${{ inputs.version }}
 
   publish:
     name: Publish
+    if: github.repository == 'Macro-Deck-App/Macro-Deck'
     needs: pack
     permissions:
       contents: read

@@ -42,6 +42,7 @@ env:
 jobs:
   prepare:
     name: Prepare version
+    if: github.repository == 'Macro-Deck-App/Macro-Deck'
     runs-on: blacksmith-2vcpu-ubuntu-2404
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -91,6 +92,7 @@ jobs:
 
   release-notes:
     name: Generate release notes
+    if: github.repository == 'Macro-Deck-App/Macro-Deck'
     runs-on: blacksmith-2vcpu-ubuntu-2404
     needs: prepare
     # POST /repos/{repo}/releases/generate-notes needs contents: write. Keep that
@@ -119,6 +121,7 @@ jobs:
 
   test-host:
     name: Test host
+    if: github.repository == 'Macro-Deck-App/Macro-Deck'
     runs-on: blacksmith-2vcpu-ubuntu-2404
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -152,6 +155,7 @@ jobs:
 
   test-host-windows:
     name: Test host (Windows)
+    if: github.repository == 'Macro-Deck-App/Macro-Deck'
     runs-on: blacksmith-2vcpu-windows-2025
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -182,6 +186,7 @@ jobs:
 
   test-host-macos:
     name: Test host (macOS)
+    if: github.repository == 'Macro-Deck-App/Macro-Deck'
     runs-on: blacksmith-6vcpu-macos-26
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -217,6 +222,7 @@ jobs:
   # version, publish-host builds only the host per RID), so this job is where they are compiled.
   pack-nuget:
     name: Pack NuGet packages
+    if: github.repository == 'Macro-Deck-App/Macro-Deck'
     needs: [prepare, test-host]
     uses: ./.github/workflows/nuget-pack.yml
     with:
@@ -225,6 +231,7 @@ jobs:
 
   build-ui:
     name: Build Angular UI
+    if: github.repository == 'Macro-Deck-App/Macro-Deck'
     runs-on: blacksmith-2vcpu-ubuntu-2404
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -310,6 +317,7 @@ jobs:
 
   publish-host:
     name: Publish hosts
+    if: github.repository == 'Macro-Deck-App/Macro-Deck'
     runs-on: blacksmith-2vcpu-ubuntu-2404
     needs: [prepare, build-ui]
     steps:
@@ -408,6 +416,7 @@ jobs:
 
   package-linux:
     name: Package Linux (AppImage, DEB, RPM)
+    if: github.repository == 'Macro-Deck-App/Macro-Deck'
     # Build against the oldest supported glibc baseline. Besides producing
     # more portable artifacts, this avoids linuxdeploy regressions caused by
     # newer ELF features on the ubuntu-latest (24.04) image, and keeps the
@@ -655,6 +664,7 @@ jobs:
 
   package-windows:
     name: Package and optionally sign Windows (NSIS)
+    if: github.repository == 'Macro-Deck-App/Macro-Deck'
     runs-on: blacksmith-2vcpu-windows-2025
     # This intentionally runs after release-gate. eSigner is quota-limited, so
     # no Windows signature is spent until every other build and test is green.
@@ -889,6 +899,7 @@ jobs:
 
   package-macos:
     name: Package macOS (DMG)
+    if: github.repository == 'Macro-Deck-App/Macro-Deck'
     runs-on: blacksmith-6vcpu-macos-26
     # Signing, notarization and updater credentials are production environment secrets.
     environment: production
@@ -1112,14 +1123,17 @@ jobs:
   # than after them. Only release-gate waits for it, to keep a red suite from spending eSigner quota.
   e2e:
     name: E2E
+    if: github.repository == 'Macro-Deck-App/Macro-Deck'
     uses: ./.github/workflows/e2e-run.yml
 
   e2e-cross:
     name: E2E cross-platform
+    if: github.repository == 'Macro-Deck-App/Macro-Deck'
     uses: ./.github/workflows/e2e-cross.yml
 
   bootstrapper-smoke:
     name: Bootstrapper smoke
+    if: github.repository == 'Macro-Deck-App/Macro-Deck'
     uses: ./.github/workflows/bootstrapper-smoke-run.yml
 
   # This gate is intentionally stricter than the ordinary package dependencies:
@@ -1127,6 +1141,7 @@ jobs:
   # every test can run in parallel, but eSigner is not touched unless all pass.
   release-gate:
     name: Ready for Windows signing
+    if: github.repository == 'Macro-Deck-App/Macro-Deck'
     runs-on: blacksmith-2vcpu-ubuntu-2404
     needs:
       - release-notes
@@ -1146,6 +1161,7 @@ jobs:
   # consumed by publish-release.yml, so a partial platform set is never publishable.
   collect-release-artifacts:
     name: Collect release artifacts
+    if: github.repository == 'Macro-Deck-App/Macro-Deck'
     runs-on: blacksmith-2vcpu-ubuntu-2404
     needs: [prepare, package-linux, package-macos, package-windows]
     steps:

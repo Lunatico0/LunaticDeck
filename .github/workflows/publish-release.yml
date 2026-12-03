@@ -26,7 +26,7 @@ permissions:
 jobs:
   inspect-build:
     name: Inspect source build
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'workflow_dispatch' && github.event.workflow_run.head_branch == 'main') }}
+    if: ${{ github.repository == 'Macro-Deck-App/Macro-Deck' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'workflow_dispatch' && github.event.workflow_run.head_branch == 'main')) }}
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -86,7 +86,7 @@ jobs:
   publish:
     name: Publish GitHub release
     needs: inspect-build
-    if: ${{ needs.inspect-build.outputs.publishable == 'true' }}
+    if: ${{ github.repository == 'Macro-Deck-App/Macro-Deck' && (needs.inspect-build.outputs.publishable == 'true') }}
     runs-on: ubuntu-latest
     # The release announcement webhook and the R2 credentials are production environment secrets.
     environment: production
@@ -316,7 +316,7 @@ jobs:
   publish-aur:
     name: Publish AUR packages
     # Macro Deck is not in the AUR yet, so there is no package to push. Remove this to publish again.
-    if: false
+    if: ${{ github.repository == 'Macro-Deck-App/Macro-Deck' && (false) }}
     needs: publish
     permissions:
       contents: read
@@ -327,6 +327,7 @@ jobs:
 
   publish-apt:
     name: Publish APT repository
+    if: github.repository == 'Macro-Deck-App/Macro-Deck'
     needs: publish
     permissions:
       contents: read
@@ -341,6 +342,7 @@ jobs:
   # from nuget.yml at the same version.
   publish-nuget:
     name: Publish NuGet packages
+    if: github.repository == 'Macro-Deck-App/Macro-Deck'
     needs: publish
     permissions:
       contents: read
