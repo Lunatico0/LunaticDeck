@@ -10,7 +10,8 @@ using Strings = MacroDeckHost.Localization.AppStrings.Integrations.LunaticBatter
 
 namespace MacroDeckHost.Integrations.LunaticBattery.Widgets;
 
-// 1x1 (and any box that is neither clearly wide nor clearly tall): up to 4 rings in a 2x2 grid, no percent text.
+// 1x1 (and any box that is neither clearly wide nor clearly tall): one device, its big ring with the percent
+// below (the first pinned one, or else the lowest, BatteryWidgetLayout.Primary).
 // Clearly wide: a row of rings with the percent below each. Clearly tall: a column with the percent beside each.
 // More devices than places: the devices to watch plus "+N" (BatteryWidgetLayout.Fit).
 // A ring is 8 segments from 12 o'clock, clockwise; Lunatic Battery says how many are lit. Nothing animates
@@ -35,12 +36,14 @@ internal static class BatteryWidgetView
 	// The device glyphs arrived in the second ui.icon group.
 	private const int IconVersion = 2;
 
-	private static readonly UiLength _gridRing = UiLength.Capped(0.36, 44);
+	private static readonly UiLength _singleRing = UiLength.Capped(0.5, 64);
 	private static readonly UiLength _lineRing = UiLength.Capped(0.38, 46);
 	private static readonly UiSize _kindIcon = UiSize.Capped(0.16, 20);
 	private static readonly UiSize _boltIcon = UiSize.Capped(0.12, 14);
 	private static readonly UiLength _text = UiLength.Capped(0.1, 12);
 	private static readonly UiLength _minText = UiLength.Capped(0.08, 10);
+	private static readonly UiLength _singleText = UiLength.Capped(0.16, 18);
+	private static readonly UiLength _singleMinText = UiLength.Capped(0.1, 12);
 	private static readonly UiLength _gap = UiLength.Capped(0.04, 5);
 
 	public static UiElement Build(UiState<BatteryWidgetState> state, int cornerRadius = UiWidgetSafeArea.DefaultCornerRadius)
@@ -56,7 +59,7 @@ internal static class BatteryWidgetView
 			Child = new UiResponsive
 			{
 				Key = "layout",
-				Default = Grid(state, padding),
+				Default = Single(state, padding),
 				Variants =
 				[
 					new UiResponsiveVariant
@@ -149,13 +152,13 @@ internal static class BatteryWidgetView
 		return Math.Clamp(Math.Round(value, 4), 0d, 1d).ToString("0.####", CultureInfo.InvariantCulture);
 	}
 
-	private static UiStack Grid(UiState<BatteryWidgetState> state, UiSize padding)
+	private static UiStack Single(UiState<BatteryWidgetState> state, UiSize padding)
 	{
-		BatteryFit Fit() => state.Value.FitFor(BatteryWidgetState.SmallCapacity);
+		LunaticBatteryDevice? Device() => state.Value.Primary;
 
 		return new UiStack
 		{
-			Key = "grid",
+			Key = "single",
 			Direction = UiComponentDirections.Vertical,
 			Align = UiComponentAlignments.Center,
 			Justify = UiComponentJustify.Center,
@@ -164,22 +167,21 @@ internal static class BatteryWidgetView
 			Children =
 			[
 				Message(state),
-				GridRow("gridRow0", [Slot(0, Fit, _gridRing, null), Slot(1, Fit, _gridRing, null)]),
-				GridRow("gridRow1", [Slot(2, Fit, _gridRing, null), Slot(3, Fit, _gridRing, null), More(Fit)])
+				new UiWhen
+				{
+					Key = "p0Gate",
+					Condition = () => state.Value.Primary is not null,
+					Content = () => new UiStack
+					{
+						Key = "p0",
+						Direction = UiComponentDirections.Vertical,
+						Align = UiComponentAlignments.Center,
+						Justify = UiComponentJustify.Center,
+						Gap = _gap,
+						Children = [Ring(0, Device, _singleRing), Percent(0, Device, _singleText, _singleMinText)]
+					}
+				}
 			]
-		};
-	}
-
-	private static UiStack GridRow(string key, IReadOnlyList<UiElement> children)
-	{
-		return new UiStack
-		{
-			Key = key,
-			Direction = UiComponentDirections.Horizontal,
-			Align = UiComponentAlignments.Center,
-			Justify = UiComponentJustify.Center,
-			Gap = _gap,
-			Children = children
 		};
 	}
 
@@ -206,8 +208,8 @@ internal static class BatteryWidgetView
 		};
 	}
 
-	// One place: the ring, plus the percent below or beside it when `direction` is set.
-	private static UiWhen Slot(int index, Func<BatteryFit> fit, UiLength size, string? direction)
+	// One place: the ring, plus the percent below or beside it.
+	private static UiWhen Slot(int index, Func<BatteryFit> fit, UiLength size, string direction)
 	{
 		LunaticBatteryDevice? Device() => fit().Shown.ElementAtOrDefault(index);
 
@@ -218,13 +220,11 @@ internal static class BatteryWidgetView
 			Content = () => new UiStack
 			{
 				Key = $"p{index}",
-				Direction = direction ?? UiComponentDirections.Vertical,
+				Direction = direction,
 				Align = UiComponentAlignments.Center,
 				Justify = UiComponentJustify.Center,
 				Gap = _gap,
-				Children = direction is null
-					? [Ring(index, Device, size)]
-					: [Ring(index, Device, size), Percent(index, Device)]
+				Children = [Ring(index, Device, size), Percent(index, Device, _text, _minText)]
 			}
 		};
 	}
@@ -301,16 +301,18 @@ internal static class BatteryWidgetView
 		};
 	}
 
-	private static UiTextRun Percent(int index, Func<LunaticBatteryDevice?> device)
+	private static UiTextRun Percent(int index, Func<LunaticBatteryDevice?> device, UiLength size, UiLength minSize)
 	{
+		// In a vertical stack a text run takes the full width, so it centers itself (the stack's Align does not).
 		return new UiTextRun
 		{
 			Key = $"p{index}percent",
 			Text = UiText.Optional(() => device()?.Percent is { } percent
 				? Strings.PercentValue(percent.ToString(CultureInfo.InvariantCulture))
 				: Strings.NoPercent()),
-			Size = _text,
-			MinSize = _minText,
+			Size = size,
+			MinSize = minSize,
+			Align = UiComponentAlignments.Center,
 			Weight = UiComponentTextWeights.SemiBold,
 			Color = UiValue.From(() => device()?.Level == DeviceLevel.Low ? LunaticPalette.Danger : LunaticPalette.Ink),
 			MaxLines = 1

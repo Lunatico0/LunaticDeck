@@ -19,28 +19,81 @@ internal sealed class BatteryWidgetViewTests
 	private const string Widget = "Integrations.LunaticBattery.Widget.";
 
 	[Test]
-	public void Small_FourDevices_FourRingsInATwoByTwoGrid()
-	{
-		var host = Render(Snapshot(90, 10, 50, 30), 1, 1);
-
-		Assert.Multiple(() =>
-		{
-			Assert.That(host.ByType(UiComponents.Stack).Where(node => node.Id.EndsWith(".grid", StringComparison.Ordinal)), Is.Not.Empty);
-			Assert.That(Rings(host), Is.EqualTo(new[] { 0, 1, 2, 3 }));
-			Assert.That(Texts(host), Has.None.Contains(Widget + "More"));
-		});
-	}
-
-	[Test]
-	public void Small_FiveDevices_ThreeRingsAndPlusTwo()
+	public void Small_ManyDevices_DrawsOneRing_WithItsPercent_AndNoPlusN()
 	{
 		var host = Render(Snapshot(90, 10, 50, 30, 70), 1, 1);
 
 		Assert.Multiple(() =>
 		{
-			Assert.That(Rings(host), Is.EqualTo(new[] { 0, 1, 2 }));
-			Assert.That(Texts(host), Has.Some.Contains(Widget + "More").And.Contains("2"));
+			Assert.That(Rings(host), Is.EqualTo(new[] { 0 }));
+			Assert.That(Percents(host), Is.EqualTo(new[] { "10" }));
+			Assert.That(Texts(host), Has.None.Contains(Widget + "More"));
 		});
+	}
+
+	[Test]
+	public void Small_ThePercentIsCentered()
+	{
+		var host = Render(Snapshot(42), 1, 1);
+
+		Assert.That(PercentNode(host, 0).Text("align"), Is.EqualTo(UiComponentAlignments.Center));
+	}
+
+	[Test]
+	public void Small_LowDeviceIsDrawnInDanger_ChargingGetsItsBolt()
+	{
+		var low = BatteryProtocol.Parse(BatteryJson.Snapshot(BatteryJson.Device("a", "A", 8, level: "Low", lit: 1)))!;
+		var charging = BatteryProtocol.Parse(BatteryJson.Snapshot(
+			BatteryJson.Device("a", "A", 40, level: "Charging", lit: 4, charge: "Charging")))!;
+
+		var lowHost = Render(low, 1, 1);
+		var chargingHost = Render(charging, 1, 1);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(PercentNode(lowHost, 0).Text("color"), Is.EqualTo(LunaticPalette.Danger));
+			Assert.That(Segment(lowHost, 0, 0).Text("color"), Is.EqualTo(LunaticPalette.Danger));
+			Assert.That(chargingHost.ByType(UiComponents.Icon).Count(node => node.Id.EndsWith(".p0bolt", StringComparison.Ordinal)), Is.EqualTo(1));
+		});
+	}
+
+	[Test]
+	public void Primary_PinnedWinsEvenIfAnotherIsLower()
+	{
+		var devices = Resolved(
+			BatteryJson.Device("a", "A", 5),
+			BatteryJson.Device("p", "P", 90, pinned: true),
+			BatteryJson.Device("b", "B", 20));
+
+		Assert.That(BatteryWidgetLayout.Primary(devices)?.Id, Is.EqualTo("p"));
+	}
+
+	[Test]
+	public void Primary_WithoutPinned_TheLowestWins()
+	{
+		var devices = Resolved(
+			BatteryJson.Device("a", "A", 60),
+			BatteryJson.Device("b", "B", 12),
+			BatteryJson.Device("c", "C", 30));
+
+		Assert.That(BatteryWidgetLayout.Primary(devices)?.Id, Is.EqualTo("b"));
+	}
+
+	[Test]
+	public void Primary_ChargingOrUnknownDoNotBeatAKnownReading()
+	{
+		var devices = Resolved(
+			BatteryJson.Device("u", "U", null, level: "Unknown", lit: 0),
+			BatteryJson.Device("c", "C", 10, level: "Charging", lit: 1, charge: "Charging"),
+			BatteryJson.Device("k", "K", 80));
+
+		Assert.That(BatteryWidgetLayout.Primary(devices)?.Id, Is.EqualTo("k"));
+	}
+
+	[Test]
+	public void Primary_NoDevices_IsNull()
+	{
+		Assert.That(BatteryWidgetLayout.Primary([]), Is.Null);
 	}
 
 	[Test]
@@ -326,6 +379,11 @@ internal sealed class BatteryWidgetViewTests
 	{
 		return BatteryProtocol.Parse(BatteryJson.Snapshot(
 			[.. percents.Select((percent, index) => BatteryJson.Device("d" + index, "D" + index, percent))]))!;
+	}
+
+	private static IReadOnlyList<LunaticBatteryDevice> Resolved(params string[] devices)
+	{
+		return BatteryWidgetStateResolver.Resolve(BatteryProtocol.Parse(BatteryJson.Snapshot(devices))!).Devices;
 	}
 
 	private static IReadOnlyList<LunaticBatteryDevice> Visible(params int[] percents)

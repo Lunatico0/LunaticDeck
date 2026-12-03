@@ -10,7 +10,7 @@ Un solo widget que cambia según su tamaño:
 
 | Tamaño | Muestra |
 |---|---|
-| 1 × 1 | Todos en un cuadrado: hasta 4 anillos chicos en 2 × 2. Con más, los 3 más bajos y "+N" |
+| 1 × 1 | Un solo dispositivo: el primero fijado o, si no hay, el más bajo, con su anillo y su porcentaje |
 | Más ancho que alto | Un anillo por dispositivo en fila, como la bandeja, con el porcentaje debajo |
 | Más alto que ancho | Los anillos en columna |
 

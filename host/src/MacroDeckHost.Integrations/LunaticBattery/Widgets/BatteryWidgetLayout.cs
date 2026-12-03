@@ -44,4 +44,25 @@ internal static class BatteryWidgetLayout
 
 		return new BatteryFit(keep, devices.Count - keep.Count);
 	}
+
+	// The one device a 1x1 draws: the first pinned one, or else the lowest percent. Charging devices come after
+	// the ones that are not, and devices with no reading last; display order breaks ties.
+	public static LunaticBatteryDevice? Primary(IReadOnlyList<LunaticBatteryDevice> devices)
+	{
+		ArgumentNullException.ThrowIfNull(devices);
+
+		return devices
+			.Select((device, index) => (device, index))
+			.OrderBy(pair => pair.device.Pinned ? 0 : 1)
+			.ThenBy(pair => pair.device.Percent is null ? 2 : IsCharging(pair.device) ? 1 : 0)
+			.ThenBy(pair => pair.device.Percent ?? 0)
+			.ThenBy(pair => pair.index)
+			.Select(pair => pair.device)
+			.FirstOrDefault();
+	}
+
+	private static bool IsCharging(LunaticBatteryDevice device)
+	{
+		return device.Level == DeviceLevel.Charging || device.Charge == DeviceCharge.Charging;
+	}
 }

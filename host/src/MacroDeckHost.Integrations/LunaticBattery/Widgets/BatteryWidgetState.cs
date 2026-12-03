@@ -12,6 +12,7 @@ internal interface IBatteryWidgetSource
 
 // The snapshot as the widget draws it: visible devices only, pinned first, then in the order Lunatic Battery
 // sent them. Small and Large are the fits for 4 and 6 places, worked out once per snapshot.
+// Primary is the one device of the 1x1.
 internal sealed record BatteryWidgetState
 {
 	public const int SmallCapacity = 4;
@@ -24,6 +25,9 @@ internal sealed record BatteryWidgetState
 	public BatteryFit Small { get; init; } = new([], 0);
 
 	public BatteryFit Large { get; init; } = new([], 0);
+
+	// The only device the 1x1 draws (BatteryWidgetLayout.Primary).
+	public LunaticBatteryDevice? Primary { get; init; }
 
 	public BatteryFit FitFor(int capacity)
 	{
@@ -59,6 +63,7 @@ internal static class BatteryWidgetStateResolver
 		{
 			IsOpen = true,
 			Devices = devices,
+			Primary = BatteryWidgetLayout.Primary(devices),
 			Small = BatteryWidgetLayout.Fit(devices, BatteryWidgetState.SmallCapacity),
 			Large = BatteryWidgetLayout.Fit(devices, BatteryWidgetState.LargeCapacity)
 		};
