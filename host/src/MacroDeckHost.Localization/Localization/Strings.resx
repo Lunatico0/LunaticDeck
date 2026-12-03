@@ -24332,9 +24332,6 @@ This portable copy does not update itself. Download the portable ZIP from the Lu
   <data name="Integrations.LunaticAssist.Widget.ShortName" xml:space="preserve">
     <value>Assist</value>
   </data>
-  <data name="Integrations.LunaticAssist.Widget.AvatarLetter" xml:space="preserve">
-    <value>L</value>
-  </data>
   <data name="Integrations.LunaticAssist.Widget.Waiting" xml:space="preserve">
     <value>Waiting for you</value>
   </data>

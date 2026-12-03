@@ -4,6 +4,7 @@ using MacroDeck.Ui.Dsl;
 using MacroDeck.Ui.Model.Events;
 using MacroDeck.Ui.Model.Nodes;
 using MacroDeck.Ui.Model.Patches;
+using MacroDeck.Ui.Model.Resources;
 using MacroDeck.Ui.Model.Surfaces;
 using MacroDeck.Ui.Runtime;
 using MacroDeck.Ui.Widgets;
@@ -25,7 +26,11 @@ internal sealed class AssistWidgetSession : IUiSession
 	private IUiEventOrigin? _origin;
 	private bool _disposed;
 
-	public AssistWidgetSession(UiSurface surface, IAssistDeckSource source, TimeZoneInfo zone)
+	public AssistWidgetSession(
+		UiSurface surface,
+		IAssistDeckSource source,
+		TimeZoneInfo zone,
+		UiState<UiResource?>? icon = null)
 	{
 		ArgumentNullException.ThrowIfNull(surface);
 		ArgumentNullException.ThrowIfNull(source);
@@ -34,7 +39,7 @@ internal sealed class AssistWidgetSession : IUiSession
 		_source = source;
 		_zone = zone;
 		_state = new UiState<AssistWidgetState>(AssistWidgetStateResolver.Resolve(source.Current, zone));
-		_view = new UiView(surface, AssistWidgetView.Build(_state, Press, UiWidgetSafeArea.RadiusOf(surface)));
+		_view = new UiView(surface, AssistWidgetView.Build(_state, Press, UiWidgetSafeArea.RadiusOf(surface), icon));
 		_view.Changed += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
 		_view.HandlerFaulted += (_, fault)
 			=> Faulted?.Invoke(this, new UiSessionFaultedEventArgs(fault.Exception.Message, fault.Exception));

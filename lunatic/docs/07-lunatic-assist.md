@@ -62,4 +62,4 @@ Se construye con el DSL de UI del host (`MacroDeck.Ui`) y diseños responsivos p
 - Se suscribe a `/api/events` y relee `/api/deck` al recibir `deck`. Si el servidor no responde, reintenta con espera creciente (5 s hasta 60 s) y muestra el estado Apagado.
 - Variables: `lunatic_assist_state`, `lunatic_assist_unanswered`, `lunatic_assist_last_summary`.
 - Acción: "Responder a Lunatic Assist" con un texto fijo, o la primera sugerencia.
-- Ícono del widget: el avatar "L" redondo de Lunatic Assist (no es el logo de LunaticDeck).
+- Ícono del widget: el ícono real de Lunatic Assist (`icon.svg` del servidor) dentro del avatar redondo con el aro del estado (no es el logo de LunaticDeck).

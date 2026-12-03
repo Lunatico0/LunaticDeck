@@ -35,6 +35,7 @@ public sealed class LunaticAssistIntegration
 	private readonly Lock _lock = new();
 	private readonly AssistUiProvider _ui;
 
+	private IIntegrationContext? _context;
 	private AssistClient? _client;
 	private CancellationTokenSource? _stop;
 	private IVariableApi? _api;
@@ -54,7 +55,7 @@ public sealed class LunaticAssistIntegration
 		_logger = logger;
 		Variables = AssistVariables.Definitions();
 		Actions = [new AssistReplyAction(this)];
-		_ui = new AssistUiProvider(this);
+		_ui = new AssistUiProvider(this, () => _context?.UiResources);
 	}
 
 	public IReadOnlyList<UiSurfaceDeclaration> Surfaces => _ui.Surfaces;
@@ -126,6 +127,7 @@ public sealed class LunaticAssistIntegration
 	public async Task InitializeAsync(IIntegrationContext context)
 	{
 		IsInitialized = true;
+		_context = context;
 		var server = await ReadServerAsync(context.Config).ConfigureAwait(false);
 		// The loop runs in the background: nothing here may hold up the host starting.
 		await StartAsync(context.Variables, server).ConfigureAwait(false);

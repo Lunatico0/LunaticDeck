@@ -1,9 +1,14 @@
 using System.Globalization;
+using System.Text.Json;
 using MacroDeck.Ui.Components;
 using MacroDeck.Ui.Dsl;
+using MacroDeck.Ui.Model.Resources;
 using MacroDeck.Ui.Model.Surfaces;
 using MacroDeck.Ui.Runtime;
 using MacroDeck.Ui.Testing;
+using MacroDeck.Ui.Widgets;
+using MacroDeckHost.Application.Ui.Resources;
+using MacroDeckHost.Integrations.LunaticAssist;
 using MacroDeckHost.Integrations.LunaticAssist.Models;
 using MacroDeckHost.Integrations.LunaticAssist.Widgets;
 using MacroDeckHost.Integrations.LunaticShared;
@@ -17,10 +22,17 @@ internal sealed class AssistWidgetViewTests
 
 	private readonly List<string> _sent = [];
 
+	private BuiltInUiResources _resources = null!;
+	private UiResource? _icon;
+
 	[SetUp]
-	public void SetUp()
+	public async Task SetUp()
 	{
 		_sent.Clear();
+		_resources = new BuiltInUiResources(LunaticAssistIntegration.IntegrationId,
+			new UiResourceStore(),
+			typeof(LunaticAssistIntegration));
+		_icon = await AssistWidgetIcons.ResolveAsync(_resources, CancellationToken.None);
 	}
 
 	[Test]
@@ -30,7 +42,6 @@ internal sealed class AssistWidgetViewTests
 
 		Assert.Multiple(() =>
 		{
-			Assert.That(Texts(host), Has.Some.Contains(Widget + "AvatarLetter"));
 			Assert.That(Texts(host), Has.Some.Contains(Widget + "ShortName"));
 			Assert.That(host.ByText("2"), Is.Not.Empty, "badge count");
 			Assert.That(host.ByText("Revisá el PR"), Is.Empty, "no summary in 1x1");
@@ -108,6 +119,109 @@ internal sealed class AssistWidgetViewTests
 		var host = Render(Waiting(3, "Revisá el PR", "Sí"), columns, rows);
 
 		Assert.That(Badges(host).Select(badge => badge.Text("color")), Is.EqualTo(new[] { LunaticPalette.Danger }));
+	}
+
+	[Test]
+	public async Task TheIcon_IsBundledWithTheIntegration_AndNeedsNoRegistryToBeSkipped()
+	{
+		var withoutRegistry = await AssistWidgetIcons.ResolveAsync(null, CancellationToken.None);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(_icon, Is.Not.Null, "Icons/widget/assist.svg is embedded and served");
+			Assert.That(withoutRegistry, Is.Null);
+		});
+	}
+
+	[TestCase(1, 1)]
+	[TestCase(2, 1)]
+	[TestCase(2, 2)]
+	[TestCase(4, 2)]
+	public void Avatar_DrawsTheLunaticAssistIcon_NotALetter(int columns, int rows)
+	{
+		var host = Render(Waiting(1, "Revisá el PR", "Sí"), columns, rows);
+
+		var images = AvatarImages(host);
+		Assert.Multiple(() =>
+		{
+			Assert.That(images, Has.Count.EqualTo(1));
+			Assert.That(JsonSerializer.Serialize(images[0].Property("source")), Does.Contain(_icon!.ResourceId));
+			Assert.That(Texts(host), Has.None.Contains("AvatarLetter"));
+			Assert.That(host.ByText("L"), Is.Empty);
+		});
+	}
+
+	[TestCase(1, 1)]
+	[TestCase(2, 2)]
+	public void Avatar_WithoutTheIcon_KeepsTheRing_AndDrawsNoImage(int columns, int rows)
+	{
+		var host = Render(Waiting(1, "Revisá el PR", "Sí"), columns, rows, withIcon: false);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(host.ByType(UiComponents.Shape).Where(node => node.Id.EndsWith(".ring", StringComparison.Ordinal)).ToList(),
+				Has.Count.EqualTo(1));
+			Assert.That(host.ByType(UiComponents.Image).Where(node => node.Property("source") is { ValueKind: not JsonValueKind.Null }),
+				Is.Empty);
+		});
+	}
+
+	// Design R3Assist.png: 1x1 and 2x1 put a small badge over the avatar's top right corner.
+	[TestCase(1, 1)]
+	[TestCase(2, 1)]
+	public void Badge_SitsOnTheAvatar_InTheSmallLayouts(int columns, int rows)
+	{
+		var host = Render(Waiting(2, "Revisá el PR", "Sí"), columns, rows);
+
+		var dot = Badges(host).Single();
+		Assert.Multiple(() =>
+		{
+			Assert.That(HasAncestor(dot, ".avatar"), Is.True, "on the avatar");
+			Assert.That(HasAncestor(dot, ".header"), Is.False);
+		});
+	}
+
+	// Design R3Assist.png: from 2x2 the badge leaves the avatar and ends the header row, level with the title.
+	[TestCase(2, 2)]
+	[TestCase(3, 2)]
+	[TestCase(4, 2)]
+	public void Badge_EndsTheHeaderRow_InTheLargeLayouts(int columns, int rows)
+	{
+		var host = Render(Waiting(2, "Revisá el PR", "Sí"), columns, rows);
+
+		var dot = Badges(host).Single();
+		Assert.Multiple(() =>
+		{
+			Assert.That(HasAncestor(dot, ".header"), Is.True, "in the header row");
+			Assert.That(HasAncestor(dot, ".avatar"), Is.False, "not over the avatar");
+		});
+	}
+
+	[TestCase(1, 1)]
+	[TestCase(2, 1)]
+	public void Badge_OnTheAvatar_IsFortyPercentOfItsDiameter(int columns, int rows)
+	{
+		var host = Render(Waiting(2, "Revisá el PR", "Sí"), columns, rows);
+
+		var frame = host.ByType(UiComponents.Modifier).Single(node => node.Id.EndsWith(".badge", StringComparison.Ordinal))
+			.Property(UiComponentProperties.Frame)!.Value;
+		Assert.Multiple(() =>
+		{
+			Assert.That(frame.GetProperty("width").GetProperty("ofParent").GetDouble(), Is.EqualTo(0.4).Within(1e-9));
+			Assert.That(frame.GetProperty("height").GetProperty("ofParent").GetDouble(), Is.EqualTo(0.4).Within(1e-9));
+		});
+	}
+
+	// The count centers itself: a stack's Align never shrinks a text run, which fills the cross axis and draws from its start.
+	[TestCase(1, 1)]
+	[TestCase(2, 1)]
+	[TestCase(2, 2)]
+	public void Badge_CentersTheCountInItsOwnBox(int columns, int rows)
+	{
+		var host = Render(Waiting(7, "Revisá el PR", "Sí"), columns, rows);
+
+		var count = host.ByType(UiComponents.Text).Single(node => node.Id.EndsWith(".count", StringComparison.Ordinal));
+		Assert.That(count.Text(UiComponentProperties.Align), Is.EqualTo(UiComponentAlignments.Center));
 	}
 
 	[TestCase(AssistState.Waiting, LunaticPalette.Warning)]
@@ -275,10 +389,12 @@ internal sealed class AssistWidgetViewTests
 		});
 	}
 
-	private UiTestHost Render(AssistDeck deck, int columns, int rows, TimeZoneInfo? zone = null)
+	private UiTestHost Render(AssistDeck deck, int columns, int rows, TimeZoneInfo? zone = null, bool withIcon = true)
 	{
 		var state = new UiState<AssistWidgetState>(AssistWidgetStateResolver.Resolve(deck, zone ?? TimeZoneInfo.Utc));
-		var host = UiTestHost.Render(AssistWidgetView.Build(state, Reply),
+		var icon = new UiState<UiResource?>(withIcon ? _icon : null);
+		var host = UiTestHost.Render(
+			AssistWidgetView.Build(state, Reply, UiWidgetSafeArea.DefaultCornerRadius, icon),
 			new UiSurface { Kind = UiSurfaceKinds.Widget, SessionMode = UiSessionModes.Shared });
 		host.SetBox(columns, rows);
 		return host;
@@ -312,6 +428,24 @@ internal sealed class AssistWidgetViewTests
 			.. host.ByType(UiComponents.Button)
 				.Select(button => button.Children.Select(child => child.Text("text")).FirstOrDefault(text => text is not null))
 		];
+	}
+
+	private static List<UiTestNode> AvatarImages(UiTestHost host)
+	{
+		return [.. host.ByType(UiComponents.Image).Where(node => node.Id.EndsWith(".avatarIcon", StringComparison.Ordinal))];
+	}
+
+	private static bool HasAncestor(UiTestNode node, string idSuffix)
+	{
+		for (var parent = node.Parent; parent is not null; parent = parent.Parent)
+		{
+			if (parent.Id.EndsWith(idSuffix, StringComparison.Ordinal))
+			{
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	private static List<UiTestNode> Badges(UiTestHost host)

@@ -1,5 +1,6 @@
 using MacroDeck.Sdk.Ui;
 using MacroDeck.Ui.Dsl;
+using MacroDeck.Ui.Model.Resources;
 using MacroDeck.Ui.Model.Surfaces;
 using MacroDeck.Ui.Runtime;
 using MacroDeck.Ui.Widgets;
@@ -7,7 +8,7 @@ using MacroDeckHost.Integrations.Ui;
 
 namespace MacroDeckHost.Integrations.LunaticAssist.Widgets;
 
-internal sealed class AssistUiProvider(IAssistDeckSource source) : IUiProvider
+internal sealed class AssistUiProvider(IAssistDeckSource source, Func<IUiResourceRegistry?>? resources = null) : IUiProvider
 {
 	public IReadOnlyList<UiSurfaceDeclaration> Surfaces { get; } =
 	[
@@ -15,25 +16,29 @@ internal sealed class AssistUiProvider(IAssistDeckSource source) : IUiProvider
 		new() { Kind = UiSurfaceKinds.Preview, SessionMode = UiSessionModes.Shared }
 	];
 
-	public Task<IUiSession?> CreateSessionAsync(UiSessionRequest request, CancellationToken cancellationToken)
+	public async Task<IUiSession?> CreateSessionAsync(UiSessionRequest request, CancellationToken cancellationToken)
 	{
 		ArgumentNullException.ThrowIfNull(request);
 
 		var surface = request.Surface;
 		if (!UiWidgetSurface.IsFor(surface, AssistWidgetType.QualifiedId))
 		{
-			return Task.FromResult<IUiSession?>(null);
+			return null;
 		}
+
+		var icon = new UiState<UiResource?>(
+			await AssistWidgetIcons.ResolveAsync(resources?.Invoke(), cancellationToken).ConfigureAwait(false));
 
 		if (UiWidgetSurface.IsSampleRequested(surface))
 		{
 			var sample = new UiState<AssistWidgetState>(AssistWidgetStateResolver.Sample());
-			return Task.FromResult<IUiSession?>(new UiViewSession(new UiView(surface,
+			return new UiViewSession(new UiView(surface,
 				AssistWidgetView.Build(sample,
 					_ => UiEventOutcome.Rejected("The preview does not send replies."),
-					UiWidgetSafeArea.RadiusOf(surface)))));
+					UiWidgetSafeArea.RadiusOf(surface),
+					icon)));
 		}
 
-		return Task.FromResult<IUiSession?>(new AssistWidgetSession(surface, source, TimeZoneInfo.Local));
+		return new AssistWidgetSession(surface, source, TimeZoneInfo.Local, icon);
 	}
 }
