@@ -18,7 +18,7 @@ public static class IncludedIconPack
 	[
 		Cpu, MemoryStick, Gpu, "hard-drive", "server", "network", "wifi", Battery, "battery-charging",
 		"thermometer", "fan", "gauge", "activity", "droplet", "zap", "power", "sun", "moon", "cloud", "volume-2",
-		"mic", "headphones", "music", "monitor"
+		"mic", "headphones", "music", "monitor", "play", "skip-back", "skip-forward"
 	];
 
 	// Name-based, so host code and stored widget data can name an included icon without a lookup and the id

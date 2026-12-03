@@ -65,6 +65,12 @@ internal sealed class IncludedIconPackSyncTests
 	}
 
 	[Test]
+	public void The_pack_holds_the_media_keys_icons()
+	{
+		Assert.That(_embedded.Select(asset => asset.Name), Is.SupersetOf(new[] { "play", "skip-back", "skip-forward" }));
+	}
+
+	[Test]
 	public async Task The_first_sync_adds_a_read_only_pack_holding_every_included_icon_under_its_fixed_id()
 	{
 		_assets.Set(_embedded);
