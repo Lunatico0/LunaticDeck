@@ -7,8 +7,10 @@ name: LunaticDeck release
 #   - updater: a fixed release that carries latest-windows.json and beta-windows.json, the
 #     manifests the Tauri updater asks for (ui/bootstrapper/src/updater.rs, feed_urls_for).
 #
-# Only a run with every signing secret signs everything and publishes. Any secret missing:
-# the artifacts still build, unsigned, onto a draft release, and no manifest is published.
+# The installer ships without an Authenticode signature (SignPath comes later, see lunatic/docs/10-tareas.md).
+# A run publishes, and uploads latest-windows.json and android.json, when the signatures that matter
+# are there: the APK release key and the Tauri minisign key. Either one missing: the artifacts still
+# build onto a draft release, and no manifest is published.
 
 on:
   push:
@@ -42,12 +44,12 @@ jobs:
       informational: ${{ steps.version.outputs.informational }}
       build_time: ${{ steps.version.outputs.build_time }}
       build_number: ${{ steps.version.outputs.build_number }}
+      version_code: ${{ steps.version.outputs.version_code }}
       is_beta: ${{ steps.version.outputs.is_beta }}
       updater_channel: ${{ steps.version.outputs.updater_channel }}
       manifest_channels: ${{ steps.version.outputs.manifest_channels }}
       has_tauri_key: ${{ steps.secrets.outputs.has_tauri_key }}
       has_android_key: ${{ steps.secrets.outputs.has_android_key }}
-      has_signpath: ${{ steps.secrets.outputs.has_signpath }}
       all_secrets: ${{ steps.secrets.outputs.all_secrets }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -74,6 +76,15 @@ jobs:
             echo "build_time=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
             echo "build_number=${{ github.run_number }}"
           } >> "$GITHUB_OUTPUT"
+          # The APK's versionCode grows with the version: X*10000 + Y*100 + Z of the core version.
+          # Minor and patch above 99 would collide with the next major or minor, so they fail here.
+          core="${version%%-*}"
+          IFS=. read -r major minor patch <<< "$core"
+          if [ "$minor" -gt 99 ] || [ "$patch" -gt 99 ] || [ "$major" -gt 200000 ]; then
+            echo "::error::Version ${version} does not fit the APK versionCode formula (X*10000 + Y*100 + Z needs Y and Z up to 99)."
+            exit 1
+          fi
+          echo "version_code=$((major * 10000 + minor * 100 + patch))" >> "$GITHUB_OUTPUT"
           echo "Version: ${version}"
 
       # Only whether each secret exists leaves this step, never its value.
@@ -85,10 +96,6 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           TAURI_UPDATER_PRIVATE_KEY: ${{ secrets.TAURI_UPDATER_PRIVATE_KEY }}
           TAURI_UPDATER_KEY_PASSWORD: ${{ secrets.TAURI_UPDATER_KEY_PASSWORD }}
-          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
-          SIGNPATH_ORGANIZATION_ID: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
-          SIGNPATH_PROJECT_SLUG: ${{ secrets.SIGNPATH_PROJECT_SLUG }}
-          SIGNPATH_SIGNING_POLICY_SLUG: ${{ secrets.SIGNPATH_SIGNING_POLICY_SLUG }}
         run: |
           all_set() {
             for name in "$@"; do
@@ -98,11 +105,9 @@ jobs:
           }
           has_android_key=$(all_set ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS)
           has_tauri_key=$(all_set TAURI_UPDATER_PRIVATE_KEY TAURI_UPDATER_KEY_PASSWORD)
-          has_signpath=$(all_set SIGNPATH_API_TOKEN SIGNPATH_ORGANIZATION_ID SIGNPATH_PROJECT_SLUG SIGNPATH_SIGNING_POLICY_SLUG)
           missing=()
           for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS \
-            TAURI_UPDATER_PRIVATE_KEY TAURI_UPDATER_KEY_PASSWORD \
-            SIGNPATH_API_TOKEN SIGNPATH_ORGANIZATION_ID SIGNPATH_PROJECT_SLUG SIGNPATH_SIGNING_POLICY_SLUG; do
+            TAURI_UPDATER_PRIVATE_KEY TAURI_UPDATER_KEY_PASSWORD; do
             [ -n "${!name}" ] || missing+=("$name")
           done
           all_secrets=false
@@ -112,21 +117,20 @@ jobs:
           {
             echo "has_android_key=$has_android_key"
             echo "has_tauri_key=$has_tauri_key"
-            echo "has_signpath=$has_signpath"
             echo "all_secrets=$all_secrets"
           } >> "$GITHUB_OUTPUT"
           if [ "$all_secrets" != true ]; then
             {
               echo "## Faltan secretos de firma"
               echo
-              echo "Este release sale SIN firmar, como borrador, y no publica latest.json ni android.json."
+              echo "Este release sale como borrador y no publica latest-windows.json ni android.json."
               echo
               echo "Secretos que faltan:"
               for name in "${missing[@]}"; do
                 echo "- \`$name\`"
               done
             } >> "$GITHUB_STEP_SUMMARY"
-            echo "::warning::Missing signing secrets: ${missing[*]}. The release stays an unsigned draft."
+            echo "::warning::Missing signing secrets: ${missing[*]}. The release stays a draft."
           fi
 
   build-ui:
@@ -251,8 +255,6 @@ jobs:
     name: Package Windows installer
     runs-on: windows-latest
     needs: [prepare, publish-host]
-    outputs:
-      authenticode: ${{ steps.signpath.outputs.signed }}
     env:
       HAS_UPDATER_KEY: ${{ needs.prepare.outputs.has_tauri_key }}
     steps:
@@ -304,28 +306,6 @@ jobs:
           MACRODECK_BUILD_CHANNEL: ${{ env.BUILD_CHANNEL }}
           MACRODECK_RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
           MACRODECK_INSTALL_MANIFEST: ${{ env.HAS_UPDATER_KEY == 'true' && 'required' || '' }}
-
-      # Authenticode with SignPath Foundation is not wired in yet: it needs the
-      # signpath/github-action-submit-signing-request action, which this repository does not use and
-      # which needs the owner's approval first. Until then the installer has no Authenticode signature,
-      # this step reports signed=false, and the release job publishes no manifest.
-      # When it is wired in: sign the host and the executable before bundling, sign the installer
-      # after it, and sign the updater payload with minisign again, because Authenticode changes the
-      # installer's bytes and the .sig written by tauri bundle no longer matches.
-      - name: Sign with SignPath
-        id: signpath
-        shell: bash
-        env:
-          HAS_SIGNPATH: ${{ needs.prepare.outputs.has_signpath }}
-        run: |
-          echo "signed=false" >> "$GITHUB_OUTPUT"
-          {
-            echo "## Instalador sin firma Authenticode"
-            echo
-            echo "La firma con SignPath Foundation todavía no está integrada en este workflow (secretos de SignPath presentes: $HAS_SIGNPATH)."
-            echo "Windows SmartScreen avisa al instalar. Este release no publica latest.json ni android.json."
-          } >> "$GITHUB_STEP_SUMMARY"
-          echo "::warning::SignPath signing is not wired in; the installer is not Authenticode signed."
 
       # Hashed after every step that changes host-publish and before bundling; the bootstrapper checks
       # installs against it (ui/bootstrapper/src/install_integrity.rs).
@@ -408,10 +388,15 @@ jobs:
       # The runner image ships JDK 17 and the Android SDK; the app targets Java 17.
       - name: Build release APK
         working-directory: mobile/android
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          VERSION_CODE: ${{ needs.prepare.outputs.version_code }}
         run: |
           export JAVA_HOME="$JAVA_HOME_17_X64"
           chmod +x gradlew
-          ./gradlew --no-daemon assembleRelease
+          ./gradlew --no-daemon assembleRelease \
+            -PlunaticVersionName="$VERSION" \
+            -PlunaticVersionCode="$VERSION_CODE"
 
       # build.gradle.kts signs release builds with the debug key of whatever machine builds them, so
       # the APK is signed again here with the release key. Without the key it stays as built, which
@@ -496,8 +481,8 @@ jobs:
       VERSION: ${{ needs.prepare.outputs.version }}
       TAG: v${{ needs.prepare.outputs.version }}
       IS_BETA: ${{ needs.prepare.outputs.is_beta }}
-      # Publishing needs every secret and every signature, Authenticode included.
-      PUBLISH: ${{ needs.prepare.outputs.all_secrets == 'true' && needs.package-windows.outputs.authenticode == 'true' && needs.build-android.outputs.signed == 'true' }}
+      # Publishing needs the APK release key and the minisign key, and the APK actually signed with it.
+      PUBLISH: ${{ needs.prepare.outputs.all_secrets == 'true' && needs.build-android.outputs.signed == 'true' }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
@@ -525,10 +510,10 @@ jobs:
             prerelease=(--prerelease)
           fi
           if gh release view "$TAG" >/dev/null 2>&1; then
-            # A rerun must never swap the signed assets of a published release for unsigned ones.
+            # A rerun must never swap the signed assets of a published release for ones built without the release keys.
             is_draft=$(gh release view "$TAG" --json isDraft --jq .isDraft)
             if [ "$is_draft" != true ] && [ "$PUBLISH" != true ]; then
-              echo "error: $TAG is already published; an unsigned run cannot replace its assets." >&2
+              echo "error: $TAG is already published; a run without the release keys cannot replace its assets." >&2
               exit 1
             fi
           else
@@ -585,7 +570,7 @@ jobs:
                 echo "Sin android.json: ver el aviso del job de Android."
               fi
             else
-              echo "**Borrador SIN firmar.** No se publicó latest.json ni android.json."
+              echo "**Borrador.** No se publicó latest-windows.json ni android.json."
               echo "Revisá los avisos de los jobs anteriores para ver qué falta."
             fi
           } >> "$GITHUB_STEP_SUMMARY"

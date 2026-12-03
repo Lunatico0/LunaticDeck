@@ -13,8 +13,10 @@ android {
         applicationId = "app.codebypittana.lunaticDeck"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        // The release workflow passes -PlunaticVersionName (the tag's version) and -PlunaticVersionCode
+        // (X*10000 + Y*100 + Z). Without them a local build keeps these values.
+        versionCode = (project.findProperty("lunaticVersionCode") as String?)?.toInt() ?: 1
+        versionName = (project.findProperty("lunaticVersionName") as String?) ?: "0.1.0"
     }
 
     buildFeatures {
