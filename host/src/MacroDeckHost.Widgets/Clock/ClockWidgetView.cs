@@ -15,7 +15,8 @@ internal static class ClockWidgetView
 	public static UiElement Build(
 		ClockWidgetData config,
 		int cornerRadius = WidgetSafeArea.DefaultCornerRadius,
-		UiText? caption = null)
+		UiText? caption = null,
+		string align = UiComponentAlignments.Center)
 	{
 		ArgumentNullException.ThrowIfNull(config);
 
@@ -24,14 +25,14 @@ internal static class ClockWidgetView
 
 		if (config.ShowLabel && (config.Label is not null || config.TimeZone is not null))
 		{
-			children.Add(Caption(config, reference, caption));
+			children.Add(Caption(config, reference, caption, align));
 		}
 
-		children.AddRange(Face(config, reference));
+		children.AddRange(Face(config, reference, align));
 
 		if (config.ShowOffset && config.TimeZone is not null)
 		{
-			children.Add(Offset(config, reference));
+			children.Add(Offset(config, reference, align));
 		}
 
 		return new UiStack
@@ -39,7 +40,7 @@ internal static class ClockWidgetView
 			Key = "clock",
 			Direction = UiComponentDirections.Vertical,
 			Justify = UiComponentJustify.Center,
-			Align = UiComponentAlignments.Center,
+			Align = align,
 			Gap = 0.03,
 			Padding = WidgetSafeArea.For(cornerRadius),
 			Background = Tint(config.BackgroundColor),
@@ -48,16 +49,19 @@ internal static class ClockWidgetView
 	}
 
 	/// <summary>The time and the date in the order and on the axis the date's position asks for.</summary>
-	private static IReadOnlyList<UiElement> Face(ClockWidgetData config, UiValue<UiTimeReference> reference)
+	private static IReadOnlyList<UiElement> Face(
+		ClockWidgetData config,
+		UiValue<UiTimeReference> reference,
+		string align)
 	{
-		UiElement time = config.IsAnalog ? Dial(config, reference) : DigitalTime(config, reference);
+		UiElement time = config.IsAnalog ? Dial(config, reference, align) : DigitalTime(config, reference, align);
 
 		if (!config.ShowDate)
 		{
 			return [time];
 		}
 
-		var date = Date(config, reference);
+		var date = Date(config, reference, align);
 
 		return config.DatePosition switch
 		{
@@ -84,7 +88,8 @@ internal static class ClockWidgetView
 	private static UiElement Caption(
 		ClockWidgetData config,
 		UiValue<UiTimeReference> reference,
-		UiText? caption)
+		UiText? caption,
+		string align)
 	{
 		if (config.Label is { } label)
 		{
@@ -109,17 +114,20 @@ internal static class ClockWidgetView
 			Weight = UiComponentTextWeights.SemiBold,
 			Role = UiComponentTextRoles.Secondary,
 			Color = Tint(config.TextColor),
-			Align = UiComponentAlignments.Center,
+			Align = align,
 			Fallback = Omitted("captionFallback")
 		};
 	}
 
-	private static UiDynamicText DigitalTime(ClockWidgetData config, UiValue<UiTimeReference> reference)
+	private static UiDynamicText DigitalTime(
+		ClockWidgetData config,
+		UiValue<UiTimeReference> reference,
+		string align)
 	{
 		var pinned = TimeFormat(config);
 
 		return pinned is null
-			? TimeRun(config, reference, "time", UiTimeFormats.Time, UpdateRequired("timeFallback"))
+			? TimeRun(config, reference, "time", UiTimeFormats.Time, UpdateRequired("timeFallback", align), align)
 			: TimeRun(config,
 					reference,
 					"time",
@@ -128,7 +136,8 @@ internal static class ClockWidgetView
 						reference,
 						"timeLocalized",
 						UiTimeFormats.Time,
-						UpdateRequired("timeFallback"))) with
+						UpdateRequired("timeFallback", align), align),
+					align) with
 				{
 					RequiredComponentVersion = PinnedFormatVersion
 				};
@@ -139,7 +148,8 @@ internal static class ClockWidgetView
 		UiValue<UiTimeReference> reference,
 		string key,
 		string format,
-		UiElement fallback)
+		UiElement fallback,
+		string align)
 	{
 		return new UiDynamicText
 		{
@@ -152,12 +162,12 @@ internal static class ClockWidgetView
 			Weight = UiComponentTextWeights.Bold,
 			Role = UiComponentTextRoles.Primary,
 			Color = Tint(config.TextColor),
-			Align = UiComponentAlignments.Center,
+			Align = align,
 			Fallback = fallback
 		};
 	}
 
-	private static UiClockDial Dial(ClockWidgetData config, UiValue<UiTimeReference> reference)
+	private static UiClockDial Dial(ClockWidgetData config, UiValue<UiTimeReference> reference, string align)
 	{
 		return new UiClockDial
 		{
@@ -176,16 +186,16 @@ internal static class ClockWidgetView
 				reference,
 				"dialFallback",
 				UiTimeFormats.Time,
-				UpdateRequired("dialNoticeFallback"))
+				UpdateRequired("dialNoticeFallback", align), align)
 		};
 	}
 
-	private static UiDynamicText Date(ClockWidgetData config, UiValue<UiTimeReference> reference)
+	private static UiDynamicText Date(ClockWidgetData config, UiValue<UiTimeReference> reference, string align)
 	{
 		var pinned = DateFormat(config);
 
 		return pinned is null
-			? DateRun(config, reference, "date", UiTimeFormats.Date, Omitted("dateFallback"))
+			? DateRun(config, reference, "date", UiTimeFormats.Date, Omitted("dateFallback"), align)
 			: DateRun(config,
 					reference,
 					"date",
@@ -194,7 +204,8 @@ internal static class ClockWidgetView
 						reference,
 						"dateLocalized",
 						UiTimeFormats.Date,
-						Omitted("dateFallback"))) with
+						Omitted("dateFallback"), align),
+					align) with
 				{
 					RequiredComponentVersion = PinnedFormatVersion
 				};
@@ -205,7 +216,8 @@ internal static class ClockWidgetView
 		UiValue<UiTimeReference> reference,
 		string key,
 		string format,
-		UiElement fallback)
+		UiElement fallback,
+		string align)
 	{
 		return new UiDynamicText
 		{
@@ -216,12 +228,12 @@ internal static class ClockWidgetView
 			Weight = UiComponentTextWeights.Medium,
 			Role = UiComponentTextRoles.Muted,
 			Color = Tint(config.TextColor),
-			Align = UiComponentAlignments.Center,
+			Align = align,
 			Fallback = fallback
 		};
 	}
 
-	private static UiDynamicText Offset(ClockWidgetData config, UiValue<UiTimeReference> reference)
+	private static UiDynamicText Offset(ClockWidgetData config, UiValue<UiTimeReference> reference, string align)
 	{
 		return new UiDynamicText
 		{
@@ -232,7 +244,7 @@ internal static class ClockWidgetView
 			Weight = UiComponentTextWeights.Medium,
 			Role = UiComponentTextRoles.Muted,
 			Color = Tint(config.TextColor),
-			Align = UiComponentAlignments.Center,
+			Align = align,
 			RequiredComponentVersion = PinnedFormatVersion,
 
 			// Supporting detail rather than a second time: a reader with no offset format has nothing to
@@ -274,7 +286,7 @@ internal static class ClockWidgetView
 		return color is null ? UiValue.None<string>() : UiValue.Of(color);
 	}
 
-	private static UiTextRun UpdateRequired(string key)
+	private static UiTextRun UpdateRequired(string key, string align)
 	{
 		return new UiTextRun
 		{
@@ -284,7 +296,7 @@ internal static class ClockWidgetView
 			MinSize = 0.06,
 			Weight = UiComponentTextWeights.Medium,
 			Role = UiComponentTextRoles.Muted,
-			Align = UiComponentAlignments.Center,
+			Align = align,
 			MaxLines = 3
 		};
 	}

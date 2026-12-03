@@ -241,12 +241,15 @@ export function formatDateLong(instant: Date, zone: string | undefined, locale: 
   if (!hasIntlParts()) return formatDate(instant, zone, locale);
 
   const timeZone = isSupportedZone(zone) ? zone : undefined;
-  return new Intl.DateTimeFormat(locale, {
+  const written = new Intl.DateTimeFormat(locale, {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
     ...(timeZone ? { timeZone } : {}),
   }).format(instant);
+
+  // Some languages write the weekday in lower case ("sábado"); a date shown on its own starts a line.
+  return written.charAt(0).toLocaleUpperCase(locale) + written.slice(1);
 }
 
 export function formatZoneOffset(instant: Date, zone: string | undefined): string {

@@ -12,6 +12,7 @@ using MacroDeckHost.Application.MusicPlayer;
 using MacroDeckHost.Application.ScreenSavers;
 using MacroDeckHost.Application.Ui.Resources;
 using MacroDeckHost.Application.Ui.Transport.Messages.MusicPlayer;
+using MacroDeckHost.Tests.UnitTests.Delegation;
 using MacroDeckHost.Tests.UnitTests.TestSupport;
 using MacroDeckHost.Widgets.ScreenSavers;
 
@@ -62,14 +63,14 @@ internal sealed class BuiltInScreenSaverProviderTests
 		var options = ClockScreenSaverData.Parse(JsonDocument
 			.Parse("""{"showSeconds":true,"showDate":false,"hourCycle":"24h"}""")
 			.RootElement);
-		var runs = UiTestHost.Render(ClockScreenSaverView.Build(options, new UiState<int>(0)))
+		var runs = UiTestHost.Render(ClockScreenSaverView.Build(options))
 			.ByType(UiMacroDeckComponents.DynamicText);
-		var withDate = UiTestHost.Render(ClockScreenSaverView.Build(new ClockScreenSaverData(), new UiState<int>(0)))
+		var withDate = UiTestHost.Render(ClockScreenSaverView.Build(new ClockScreenSaverData()))
 			.ByType(UiMacroDeckComponents.DynamicText);
 
 		Assert.Multiple(() =>
 		{
-			Assert.That(session, Is.TypeOf<DriftingScreenSaverSession>());
+			Assert.That(session, Is.TypeOf<ScreenSaverViewSession>());
 			Assert.That(runs, Is.Not.Empty);
 			Assert.That(runs.All(run => run.Flag(UiComponentProperties.Seconds) == true), Is.True);
 			Assert.That(runs.Select(run => run.Text(UiComponentProperties.Format)),
@@ -77,7 +78,54 @@ internal sealed class BuiltInScreenSaverProviderTests
 			Assert.That(runs.Select(run => run.Text(UiComponentProperties.Format)),
 				Does.Not.Contain(UiTimeFormats.Date));
 			Assert.That(withDate.Select(run => run.Text(UiComponentProperties.Format)),
-				Does.Contain(UiTimeFormats.Date));
+				Does.Contain(UiTimeFormats.DateLong));
+		});
+	}
+
+	[Test]
+	public async Task The_clock_screensaver_stays_where_it_is_however_long_it_runs()
+	{
+		var time = new FakeTimeProvider();
+		var provider = new BuiltInScreenSaverProvider(new StubRegistry(),
+			new StubStateCache(),
+			new MusicPlayerVariants(new MusicPlayerPollNudge(new FakeIntegrationRegistry())),
+			new StubArtworkService(),
+			new StubPaletteExtractor(),
+			new MusicPlayerStateNotifier(),
+			new RecordingRenderSignals(),
+			new FakeIntegrationRegistry(),
+			new NullResourceStore(),
+			time,
+			Serilog.Core.Logger.None);
+
+		await using var session = await provider.CreateSessionAsync(
+			ScreenSaverRequest(BuiltInScreenSavers.Clock, "{}"),
+			CancellationToken.None);
+		var before = session!.BuildTree().Root;
+		time.Advance(DriftingScreenSaverSession.DriftInterval * 5);
+		var after = session.BuildTree().Root;
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(before.Properties["align"].GetString(), Is.EqualTo(UiComponentAlignments.Start));
+			Assert.That(before.Properties["justify"].GetString(), Is.EqualTo(UiComponentJustify.Center));
+			Assert.That(after.Properties["align"].GetString(), Is.EqualTo(UiComponentAlignments.Start));
+			Assert.That(after.Properties["justify"].GetString(), Is.EqualTo(UiComponentJustify.Center));
+			Assert.That(session.DrainPatches(), Is.Empty);
+			Assert.That(time.ActiveTimerCount, Is.Zero);
+		});
+	}
+
+	[Test]
+	public void The_clock_screensaver_aligns_every_run_to_the_start()
+	{
+		var host = UiTestHost.Render(ClockScreenSaverView.Build(new ClockScreenSaverData()));
+		var runs = host.ByType(UiMacroDeckComponents.DynamicText);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(runs, Is.Not.Empty);
+			Assert.That(runs.All(run => run.Text("align") == UiComponentAlignments.Start), Is.True);
 		});
 	}
 

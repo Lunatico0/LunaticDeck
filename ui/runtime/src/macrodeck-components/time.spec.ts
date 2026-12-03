@@ -129,6 +129,15 @@ describe('pinned date formats', () => {
     expect(german).toContain('Mittwoch');
     expect(german).toContain('Dezember');
   });
+
+  it('starts the long date with a capital where the language writes the weekday in lower case', () => {
+    const spanish = formatDateLong(new Date(Date.UTC(2026, 10, 28, 12, 0, 0)), 'UTC', 'es-AR');
+    const english = formatDateLong(new Date(Date.UTC(2026, 10, 28, 12, 0, 0)), 'UTC', 'en-US');
+
+    expect(spanish).toMatch(/^S[aá]bado/);
+    expect(spanish).toContain('28 de noviembre');
+    expect(english).toBe('Saturday, November 28');
+  });
 });
 
 describe('zone offset', () => {

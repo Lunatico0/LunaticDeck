@@ -28,6 +28,7 @@ public sealed record ClockScreenSaverData
 		{
 			ShowDate = ShowDate,
 			ShowSeconds = ShowSeconds,
+			DateFormat = ClockDateFormat.Written,
 			HourCycle = HourCycle switch
 			{
 				"12h" => ClockHourCycle.TwelveHour,

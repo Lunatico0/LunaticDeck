@@ -123,20 +123,18 @@ public sealed class BuiltInScreenSaverProvider : IScreenSaverProvider, IBuiltInI
 		}
 
 		var configuration = Element(surface, UiScreenSaverSurfaceAttributes.Configuration);
-		var position = new UiState<int>(Random.Shared.Next(ScreenSaverDrift.PositionCount));
-
 		switch (LocalId(Attribute(surface, UiScreenSaverSurfaceAttributes.ScreenSaverId)))
 		{
 			case ClockId:
 			{
-				var view = new UiView(surface,
-					ClockScreenSaverView.Build(ClockScreenSaverData.Parse(configuration), position));
+				var view = new UiView(surface, ClockScreenSaverView.Build(ClockScreenSaverData.Parse(configuration)));
 
-				return new DriftingScreenSaverSession(new ScreenSaverViewSession(view), position, _timeProvider);
+				return new ScreenSaverViewSession(view);
 			}
 
 			case NowPlayingId:
 			{
+				var position = new UiState<int>(Random.Shared.Next(ScreenSaverDrift.PositionCount));
 				var config = MusicPlayerWidgetData.Parse(NowPlayingWidgetData(configuration));
 				var icons = MusicPlayerWidgetIcons.EnsureRegistered(_resources);
 				var resolver = new MusicPlayerViewStateResolver(_registry,
