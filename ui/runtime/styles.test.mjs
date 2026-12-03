@@ -449,7 +449,8 @@ test('no sheet that styles a widget border ring conditions it on reduced motion'
       .replace(/\/\*[\s\S]*?\*\//g, '')
       .replace(/(^|[^:])\/\/.*$/gm, '$1');
     if (!/(^|[\s,>+~(&])\.(ring(?![\w-])|wb-)/.test(sheet)) continue;
-    styling.push(path.relative(HERE, entry));
+    // Forward slashes so the by-name check below also holds on Windows.
+    styling.push(path.relative(HERE, entry).split(path.sep).join('/'));
     if (/prefers-reduced-motion/.test(sheet)) offenders.push(path.relative(HERE, entry));
   }
 
