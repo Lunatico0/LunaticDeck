@@ -28,6 +28,7 @@ import { IconResolutionStore } from './icon-resolution';
 import { ServerClock } from './server-clock';
 import { WakeLock } from './wake-lock';
 import { createLoginForm } from './login';
+import { getNativeBridge, nativeSwitchHost, onNativeSettingsChanged } from './native-bridge';
 import {
   createClientSettings,
   createEdgeSidebar,
@@ -37,6 +38,7 @@ import {
   type EdgeSidebarHandle,
   type EdgeSwipeHandle,
 } from './settings';
+import { createAppRail, type AppRailHandle } from './settings/app-rail';
 import {
   createDeviceSetupWizard,
   createSetupBanner,
@@ -62,7 +64,12 @@ export interface ShellServices {
   clock: ServerClock;
   schedule?(callback: () => void): void;
   idleClock?: IdleTimerClock;
+  // The name of the PC this phone talks to, when the app knows it (the Android shell found it).
+  pcName?(): string | null;
 }
+
+const PRESS_VIBRATION_MS = 12;
+const DIM_RELEASE_EVENTS = ['pointerdown', 'touchstart', 'keydown'];
 
 // The deck is built once and kept rather than rebuilt per screen change: a deck that has painted
 // survives a dropped connection (see screenFor), and re-mounting would undo exactly that.
@@ -82,6 +89,7 @@ export class Shell {
   private readonly idleTimer: IdleTimer;
   private readonly settings: ClientSettingsHandle | null;
   private readonly sidebar: EdgeSidebarHandle | null;
+  private readonly rail: AppRailHandle | null;
   private edgeSwipe: EdgeSwipeHandle | null = null;
   private wizard: DeviceSetupWizardHandle | null = null;
   private setupBanner: SetupBannerHandle | null = null;
@@ -91,6 +99,8 @@ export class Shell {
   private wasConnected = false;
   private reconnectingDue = false;
   private readonly repaintQueue: DeckRepaintQueue;
+  private dimmed = false;
+  private dimRelease: (() => void) | null = null;
 
   constructor(
     root: HTMLElement,
@@ -161,7 +171,12 @@ export class Shell {
     });
     this.client.folderViewCatalog.subscribe(viewIds => this.folderView?.catalogChanged(viewIds));
     this.client.hostLock.state.subscribe(() => this.paintOverlays());
-    this.idleTimer = new IdleTimer(() => this.showScreenSaver(), document, services.idleClock);
+    this.idleTimer = new IdleTimer(() => this.onIdle(), document, services.idleClock);
+    // The phone's own settings (idle time, screensaver on or off) are read again whenever the user changes them.
+    onNativeSettingsChanged(() => {
+      this.hideScreenSaver();
+      this.armIdleTimer();
+    });
     // Any change to the settings ends a showing screensaver: what it draws is fixed at open time.
     this.client.deviceScreenSaver.subscribe(() => {
       this.hideScreenSaver();
@@ -211,6 +226,7 @@ export class Shell {
       install: services.pwa.install,
       capabilities: services.target.capabilities,
       openDeviceSetup: () => this.openDeviceSetup(),
+      openAppSettings: getNativeBridge() === null ? undefined : () => getNativeBridge()?.openSettings(),
       loadNotices: async () => {
         const response = await client.http.fetchWithAuth('GET', '/api/system/third-party-notices.txt');
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -221,6 +237,11 @@ export class Shell {
     const settings = this.settings;
     this.sidebar = settings === null ? null : createEdgeSidebar({
       container: this.root,
+      translate: key => client.translate(key),
+      openSettings: () => settings.open(),
+    });
+    this.rail = settings === null ? null : createAppRail({
+      root: this.root,
       translate: key => client.translate(key),
       openSettings: () => settings.open(),
     });
@@ -253,11 +274,14 @@ export class Shell {
   }
 
   private paintSettingsEntry(): void {
-    if (this.settings === null || this.sidebar === null) return;
+    if (this.settings === null || this.sidebar === null || this.rail === null) return;
     const screen = this.client.app.screen.get();
-    const hidden = (screen === 'connecting' || screen === 'deck')
-      && this.client.deviceClientSettings.get().settingsButtonHidden;
-    this.settings.setButtonHidden(hidden);
+    const onDeck = screen === 'connecting' || screen === 'deck';
+    const hidden = onDeck && this.client.deviceClientSettings.get().settingsButtonHidden;
+    // Over the deck the gear lives in the rail, or behind the edge swipe when the device hides it;
+    // the floating one is only for the screens that have neither.
+    this.settings.setButtonHidden(onDeck);
+    this.rail.setShown(onDeck && !hidden);
     if (hidden) {
       if (this.edgeSwipe === null) {
         const sidebar = this.sidebar;
@@ -299,6 +323,7 @@ export class Shell {
     this.notificationDialogs.repaint();
     if (this.settings !== null) this.settings.repaint();
     if (this.sidebar !== null) this.sidebar.repaint();
+    if (this.rail !== null) this.rail.repaint();
     if (this.setupBanner !== null) this.setupBanner.repaint();
     if (this.wizard !== null) this.wizard.repaint();
   }
@@ -389,9 +414,46 @@ export class Shell {
     }
 
     this.reconnectingPanel.textContent = '';
-    this.reconnectingPanel.appendChild(panel(
-      this.client.translate(ClientAppStrings.WebClient.Reconnecting.Title),
-      this.client.translate(ClientAppStrings.WebClient.Reconnecting.Body)));
+    this.reconnectingPanel.appendChild(this.reconnectingDialog());
+  }
+
+  // A dialog over the dimmed deck: spinner, what happened, and a way to another PC where the app
+  // can offer one.
+  private reconnectingDialog(): HTMLElement {
+    const t = (key: string, args?: Record<string, unknown>) => this.client.translate(key, args);
+    const pcName = this.services.pcName ? this.services.pcName() : null;
+
+    const dialog = document.createElement('div');
+    dialog.className = 'wc-reconnecting-dialog';
+
+    const spinner = document.createElement('div');
+    spinner.className = 'wc-reconnecting-spinner';
+    spinner.setAttribute('aria-hidden', 'true');
+    dialog.appendChild(spinner);
+
+    const title = document.createElement('h2');
+    title.className = 'wc-reconnecting-title';
+    title.textContent = t(ClientAppStrings.WebClient.Reconnecting.Title);
+    dialog.appendChild(title);
+
+    const body = document.createElement('p');
+    body.className = 'wc-reconnecting-body';
+    body.textContent = pcName
+      ? t(ClientAppStrings.WebClient.Reconnecting.BodyNamed, { pc: pcName })
+      : t(ClientAppStrings.WebClient.Reconnecting.Body);
+    dialog.appendChild(body);
+
+    const switchHost = nativeSwitchHost();
+    if (switchHost !== null) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'wc-reconnecting-switch';
+      button.textContent = t(ClientAppStrings.WebClient.Reconnecting.SwitchHost);
+      button.onclick = () => switchHost();
+      dialog.appendChild(button);
+    }
+
+    return dialog;
   }
 
   private removeReconnectingPanel(): void {
@@ -436,7 +498,7 @@ export class Shell {
       case 'setupRequired':
         return panel('LunaticDeck', t(ClientAppStrings.WebClient.Setup.Body));
       case 'signedOut':
-        return createLoginForm(this.client).element;
+        return createLoginForm(this.client, { pcName: this.services.pcName ? this.services.pcName() : null }).element;
       default:
         return panel('LunaticDeck', t(ClientAppStrings.WebClient.Connecting));
     }
@@ -446,6 +508,8 @@ export class Shell {
     if (!this.deckHost) {
       this.deckHost = document.createElement('div');
       this.deckHost.className = 'wc-deck';
+      // One delegated listener, not one per tile: the grid redraws its tiles all the time.
+      this.deckHost.addEventListener('pointerdown', event => this.vibrateForPress(event.target));
     }
     return this.deckHost;
   }
@@ -556,8 +620,60 @@ export class Shell {
     this.folderView = null;
   }
 
+  // A press on a tile that can run buzzes the phone; a browser has no bridge and nothing happens.
+  private vibrateForPress(target: EventTarget | null): void {
+    const native = getNativeBridge();
+    if (native === null) return;
+    let element = target as Element | null;
+    while (element !== null && element !== this.deckHost) {
+      if (element.classList && element.classList.contains('deck-grid-tile')) {
+        if (!element.hasAttribute('data-unavailable')) native.vibrate(PRESS_VIBRATION_MS);
+        return;
+      }
+      element = element.parentNode as Element | null;
+    }
+  }
+
+  // With the Android shell the phone owns both values: the host's device setting is not consulted.
+  private idleSettings(): { enabled: boolean; idleSeconds: number } {
+    const native = getNativeBridge();
+    if (native === null) return this.client.deviceScreenSaver.get();
+    const idleSeconds = native.dimAfterSeconds() ?? 0;
+    return { enabled: idleSeconds > 0, idleSeconds };
+  }
+
+  private onIdle(): void {
+    const native = getNativeBridge();
+    if (native === null || native.screensaverEnabled() === true) {
+      this.showScreenSaver();
+      return;
+    }
+    // Dimmed only: nothing covers the deck, and the first touch after it brings the brightness back.
+    this.setDimmed(true);
+    this.dimRelease = () => this.setDimmed(false);
+    for (let index = 0; index < DIM_RELEASE_EVENTS.length; index++) {
+      document.addEventListener(DIM_RELEASE_EVENTS[index], this.dimRelease, true);
+    }
+  }
+
+  private setDimmed(dimmed: boolean): void {
+    if (dimmed === this.dimmed) return;
+    this.dimmed = dimmed;
+    if (!dimmed) this.dropDimRelease();
+    const native = getNativeBridge();
+    if (native !== null) native.setDimmed(dimmed);
+  }
+
+  private dropDimRelease(): void {
+    if (this.dimRelease === null) return;
+    for (let index = 0; index < DIM_RELEASE_EVENTS.length; index++) {
+      document.removeEventListener(DIM_RELEASE_EVENTS[index], this.dimRelease, true);
+    }
+    this.dimRelease = null;
+  }
+
   private armIdleTimer(): void {
-    const settings = this.client.deviceScreenSaver.get();
+    const settings = this.idleSettings();
     const canShow = this.client.app.screen.get() === 'deck'
       && this.client.app.conditions.get().connected
       && !this.client.hostLock.showLockScreen();
@@ -565,10 +681,12 @@ export class Shell {
     if (!canShow) {
       this.idleTimer.configure(null);
       this.hideScreenSaver();
+      this.setDimmed(false);
       return;
     }
     if (!settings.enabled || settings.idleSeconds <= 0) {
       this.idleTimer.configure(null);
+      this.setDimmed(false);
       return;
     }
     if (this.screenSaver !== null && this.screenSaver.isShowing()) return;
@@ -585,6 +703,7 @@ export class Shell {
         onDismiss: () => {
           this.services.wakeLock.setForced(false);
           this.hideVideoStreamsBehind('screensaver', false);
+          this.setDimmed(false);
           this.armIdleTimer();
         },
       });
@@ -594,6 +713,7 @@ export class Shell {
     if (this.sidebar !== null) this.sidebar.close();
     this.services.wakeLock.setForced(true);
     this.hideVideoStreamsBehind('screensaver', true);
+    this.setDimmed(true);
     this.screenSaver.show();
   }
 
@@ -602,6 +722,7 @@ export class Shell {
     this.screenSaver.hide();
     this.services.wakeLock.setForced(false);
     this.hideVideoStreamsBehind('screensaver', false);
+    this.setDimmed(false);
   }
 
   private hideVideoStreamsBehind(reason: string, hidden: boolean): void {

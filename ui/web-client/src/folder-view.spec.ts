@@ -167,6 +167,17 @@ describe('folder view', () => {
     expect(view!.element.querySelector('.wc-folder-view-back')).toBeNull();
   });
 
+  it('draws the back control as a round icon button with an accessible name and no text', async () => {
+    mount().open('f1');
+    openRequest().resolve({ accepted: true, sessionId: 's1', viewId: 'acme.x', navigation: 'visible' });
+    await settle();
+
+    const back = view!.element.querySelector('.wc-folder-view-back') as HTMLElement;
+    expect(back.querySelector('svg')).not.toBeNull();
+    expect(back.textContent).toBe('');
+    expect(back.getAttribute('aria-label')).toBeTruthy();
+  });
+
   it('drives Macro Deck navigation from the back control, never the provider', async () => {
     mount().open('f1');
     openRequest().resolve({ accepted: true, sessionId: 's1', viewId: 'acme.x' });

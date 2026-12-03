@@ -177,20 +177,20 @@ export const FLOOR_SAFE_CSS = new Set([
   'function:hue-rotate', 'function:webkit-linear-gradient',
   'unit:px', 'unit:em', 'unit:s', 'unit:ms', 'unit:deg', 'unit:turn', 'unit:%',
   'pseudo:after', 'pseudo:before', 'pseudo:first-child', 'pseudo:hover',
-  'pseudo:focus', 'pseudo:disabled', 'pseudo:not', 'pseudo:root',
+  'pseudo:focus', 'pseudo:disabled', 'pseudo:not', 'pseudo:root', 'pseudo:empty',
   ...[
     'background', 'background-color', 'border', 'border-bottom', 'border-color', 'border-left',
     'border-left-color', 'border-radius', 'border-top', 'border-top-color', 'bottom', 'box-shadow',
     'box-sizing', 'color', 'color-scheme', 'content', 'cursor', 'display', 'fill', 'fill-opacity',
     'font', 'font-family', 'font-feature-settings', 'font-size', 'font-variant-numeric',
-    'font-weight', 'height', 'isolation', 'left', 'line-height', 'margin', 'margin-bottom',
+    'font-weight', 'height', 'isolation', 'left', 'letter-spacing', 'line-height', 'margin', 'margin-bottom',
     'margin-left', 'margin-top', 'max-height', 'max-width', 'min-height', 'min-width', 'opacity',
     'outline', 'overflow', 'overflow-wrap', 'overflow-x', 'overflow-y', 'padding', 'padding-bottom',
     'padding-left', 'padding-right', 'padding-top', 'pointer-events', 'position', 'right', 'stroke', 'stroke-linecap',
     'stroke-linejoin', 'text-align', 'text-decoration', 'text-overflow', 'text-shadow', 'top',
     'vertical-align', 'visibility', 'white-space', 'width', 'word-break', 'z-index',
     // Flexbox longhands travel with `flex`, which is checked; autoprefixer emits the old syntax.
-    'align-items', 'flex-direction', 'flex-shrink', 'flex-wrap', 'justify-content',
+    'align-items', 'align-self', 'flex-direction', 'flex-shrink', 'flex-wrap', 'justify-content', 'order',
     // Longhands of a checked shorthand.
     'animation-delay', 'animation-duration', 'transform-origin',
     'mask-image', 'mask-position', 'mask-repeat', 'mask-size',

@@ -1,7 +1,6 @@
 import {
   ClientAppStrings,
   Strings,
-  type ThemeMode,
   type WebClientTargetCapabilities,
 } from '@macro-deck/runtime';
 import {
@@ -44,9 +43,8 @@ export interface SettingsTranslator {
   signOut(): Promise<void>;
 }
 
+/** The theme and the accent are fixed, so there is nothing to choose here, only a change to follow. */
 export interface AppearanceSurface {
-  themeMode(): ThemeMode;
-  setThemeMode(mode: ThemeMode): void;
   onChange(listener: () => void): () => void;
 }
 
@@ -112,6 +110,8 @@ export interface ClientSettingsOptions {
   install: PwaInstallSurface;
   capabilities: WebClientTargetCapabilities;
   openDeviceSetup?(): void;
+  // Only the Android shell has settings of its own (vibration, brightness, dimming, language).
+  openAppSettings?(): void;
   loadNotices(): Promise<string>;
   legacyEntry?: boolean;
   timer?: HintTimer;
@@ -213,7 +213,6 @@ interface OpenModal {
   paints: Array<() => void>;
   licensesButton: HTMLButtonElement;
   licenses: LicensesViewer;
-  themeMode: SegmentedControlHandle;
   renderMode: SegmentedControlHandle;
   iconResolution: SegmentedControlHandle | null;
   iconResolutionDescription: HTMLElement | null;
@@ -255,16 +254,6 @@ export function createClientSettings(options: ClientSettingsOptions): ClientSett
   let settingsButtonPending: boolean | null = null;
   let settingsButtonFailed = false;
   let settingsButtonRequest = 0;
-
-  function themeOptions(): SegmentedOption[] {
-    // The deck runs on tablets whose OS may have no colour-scheme preference to follow at all - iOS
-    // only gained one in 13 - so "system" cannot be the only way to get a dark deck.
-    return [
-      { value: 'light', label: text(ClientAppStrings.Settings.Appearance.Light), icon: 'sun' },
-      { value: 'dark', label: text(ClientAppStrings.Settings.Appearance.Dark), icon: 'moon' },
-      { value: 'system', label: text(ClientAppStrings.Settings.Appearance.System) },
-    ];
-  }
 
   function renderModeOptions(): SegmentedOption[] {
     return [
@@ -381,6 +370,25 @@ export function createClientSettings(options: ClientSettingsOptions): ClientSett
     return section.element;
   }
 
+  function appSettingsSection(localized: Localize, openSettings: () => void): HTMLElement {
+    const action = localizedButton(
+      localized,
+      ClientAppStrings.WebClient.Settings.AppSettings.Open,
+      'secondary',
+      () => {
+        // The app's settings are a screen of their own, so this dialog gets out of its way first.
+        close();
+        openSettings();
+      });
+    const section = localizedSection(
+      localized,
+      ClientAppStrings.WebClient.Settings.AppSettings.Label,
+      undefined,
+      ClientAppStrings.WebClient.Settings.AppSettings.Description);
+    section.body.appendChild(action.element);
+    return section.element;
+  }
+
   function licensesViewer(localized: Localize, onBack: () => void, onRetry: () => void): LicensesViewer {
     const viewer = element('div', 'wc-client-settings-licenses');
     viewer.setAttribute('hidden', '');
@@ -483,6 +491,8 @@ export function createClientSettings(options: ClientSettingsOptions): ClientSett
 
     if (options.legacyEntry === true) body.appendChild(legacySection(localized));
 
+    if (options.openAppSettings !== undefined) body.appendChild(appSettingsSection(localized, options.openAppSettings));
+
     const openWizard = options.openDeviceSetup;
     if (openWizard !== undefined && options.capabilities.deviceSetupPrompts) {
       body.appendChild(deviceSetupSection(localized, openWizard));
@@ -513,17 +523,6 @@ export function createClientSettings(options: ClientSettingsOptions): ClientSett
       });
     }
 
-    const themeMode = createSegmentedControl({
-      ariaLabel: text(ClientAppStrings.Settings.Appearance.ThemeModeLabel),
-      options: themeOptions(),
-      value: options.appearance.themeMode(),
-      onChange: value => options.appearance.setThemeMode(value as ThemeMode),
-    });
-    localized(() => {
-      themeMode.setAriaLabel(text(ClientAppStrings.Settings.Appearance.ThemeModeLabel));
-      themeMode.setOptions(themeOptions());
-    });
-
     const wakeLockControl = element('div', 'wc-client-settings-control');
     const wakeLockStatus = paragraph('wc-client-settings-status', '');
 
@@ -536,11 +535,6 @@ export function createClientSettings(options: ClientSettingsOptions): ClientSett
           ClientAppStrings.WebClient.Rendering.Label,
           renderMode.element,
           () => text(ClientAppStrings.WebClient.Rendering.Description)),
-        localizedRow(
-          localized,
-          ClientAppStrings.Settings.Appearance.ThemeModeLabel,
-          themeMode.element,
-          () => text(ClientAppStrings.Settings.Appearance.ThemeModeDescription)),
     );
 
     let iconResolutionRow: HTMLElement | null = null;
@@ -634,7 +628,6 @@ export function createClientSettings(options: ClientSettingsOptions): ClientSett
       paints: paints,
       licensesButton: licensesButton.element,
       licenses: licenses,
-      themeMode: themeMode,
       renderMode: renderMode,
       iconResolution: iconResolution,
       iconResolutionDescription: iconResolutionRow === null ? null : description(iconResolutionRow),
@@ -803,7 +796,6 @@ export function createClientSettings(options: ClientSettingsOptions): ClientSett
         modal.iconResolutionDescription.textContent = iconResolutionText(iconSurface);
       }
     }
-    modal.themeMode.setValue(options.appearance.themeMode());
     renderWakeLock(modal);
     renderSettingsButton(modal);
     renderInstall(modal);

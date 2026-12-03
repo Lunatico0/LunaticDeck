@@ -67,6 +67,7 @@ import { NotificationFeed } from './notification-feed';
 import { HostLock } from './host-lock';
 import { LinkOpener, type OpenWindow } from './link-opener';
 import { WidgetSessions } from './widget-sessions';
+import { getNativeBridge } from './native-bridge';
 
 const REQUESTED_SCOPE: AuthScope = 'client';
 
@@ -167,6 +168,14 @@ function removeStored(key: string): void {
   } catch {
     // Nothing was stored where storage is refused.
   }
+}
+
+// The phone's own language when the Android shell states it, the browser's otherwise: the host answers in
+// it for this request only and keeps its own language for itself.
+function localizationPath(): string {
+  const native = getNativeBridge();
+  const culture = (native !== null ? native.language() : null) || navigator.language || '';
+  return culture === '' ? '/api/localization' : '/api/localization?culture=' + encodeURIComponent(culture);
 }
 
 export class Client {
@@ -690,7 +699,7 @@ export class Client {
   // start()/signIn() never block on it.
   private async loadLocalization(): Promise<void> {
     try {
-      this.localization.apply(await this.http.get<GetLocalizationResponse>('/api/localization'));
+      this.localization.apply(await this.http.get<GetLocalizationResponse>(localizationPath()));
       this.clearLocalizationRetryTimer();
       this.localizationRetryDelayMs = INITIAL_LOCALIZATION_RETRY_DELAY_MS;
     } catch {

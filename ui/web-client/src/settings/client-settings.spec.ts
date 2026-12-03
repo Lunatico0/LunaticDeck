@@ -2,7 +2,6 @@ import {
   ClientAppStrings,
   LocalizationCatalog,
   Strings,
-  type ThemeMode,
   type WebClientTargetCapabilities,
 } from '@macro-deck/runtime';
 import { type AppUpdatePhase, type PwaAvailability, type PwaInstallOutcome } from '../pwa';
@@ -33,14 +32,9 @@ function translator() {
   };
 }
 
-function appearance(mode: ThemeMode = 'system') {
+function appearance() {
   const listeners: Array<() => void> = [];
   return {
-    current: mode,
-    setThemeMode: jasmine.createSpy('setThemeMode'),
-    themeMode() {
-      return this.current;
-    },
     onChange: (listener: () => void) => {
       listeners.push(listener);
       return () => undefined;
@@ -356,6 +350,30 @@ describe('client settings', () => {
 
       expect(buttonLabelled('Nach Updates suchen')).toBe(check);
       expect(document.activeElement).toBe(check);
+    });
+  });
+
+  describe('the app settings of the Android shell', () => {
+    const openLabel = () => english(ClientAppStrings.WebClient.Settings.AppSettings.Open);
+
+    it('leads into the settings of the app, getting its own dialog out of the way first', () => {
+      const openAppSettings = jasmine.createSpy('openAppSettings');
+      const fixture = create({ openAppSettings: openAppSettings });
+      fixture.handle.open();
+
+      expect(text()).toContain(english(ClientAppStrings.WebClient.Settings.AppSettings.Label));
+      buttonLabelled(openLabel())!.click();
+
+      expect(openAppSettings).toHaveBeenCalled();
+      expect(document.querySelector('.wc-client-settings-dialog')).toBeNull();
+    });
+
+    it('offers nothing in a browser, where there are no app settings', () => {
+      const fixture = create();
+      fixture.handle.open();
+
+      expect(text()).not.toContain(english(ClientAppStrings.WebClient.Settings.AppSettings.Label));
+      expect(buttonLabelled(openLabel())).toBeNull();
     });
   });
 
@@ -714,13 +732,17 @@ describe('client settings', () => {
       throw new Error(`no ${label} option`);
     }
 
-    it('lets a theme be picked instead of only following the system', () => {
+    it('offers no theme mode and no accent color, because the client is always dark teal', () => {
       const fixture = create();
       fixture.handle.open();
 
-      option(english(ClientAppStrings.Settings.Appearance.Dark)).click();
-
-      expect(fixture.appearance.setThemeMode).toHaveBeenCalledWith('dark');
+      const labels = Array.prototype.map.call(
+        dialog().querySelectorAll('.wc-seg-option'), (node: HTMLElement) => node.textContent);
+      expect(labels).not.toContain(english(ClientAppStrings.Settings.Appearance.Light));
+      expect(labels).not.toContain(english(ClientAppStrings.Settings.Appearance.Dark));
+      expect(labels).not.toContain(english(ClientAppStrings.Settings.Appearance.System));
+      expect(dialog().textContent).not.toContain(english(ClientAppStrings.Settings.Appearance.ThemeModeLabel));
+      expect(dialog().querySelector('input[type="color"]')).toBeNull();
     });
 
     it('simplifies the deck on request', () => {
@@ -796,17 +818,6 @@ describe('client settings', () => {
 
       expect(activeOptions()).toContain('256 px');
       expect(iconResolutionDescription()).toBe(english(ClientAppStrings.WebClient.IconResolution.Description));
-    });
-
-    it('follows a theme changed elsewhere into the open dialog', () => {
-      const fixture = create();
-      fixture.handle.open();
-      expect(activeOptions()).toContain(english(ClientAppStrings.Settings.Appearance.System));
-
-      fixture.appearance.current = 'light';
-      fixture.appearance.notify();
-
-      expect(activeOptions()).toContain(english(ClientAppStrings.Settings.Appearance.Light));
     });
   });
 
@@ -905,7 +916,7 @@ describe('client settings', () => {
       expect(noticesText().textContent).toBe(notices);
     });
 
-    it('goes back to settings that still follow a theme changed elsewhere', async () => {
+    it('goes back to the settings', async () => {
       const fixture = create();
       fixture.handle.open();
       openViewer();
@@ -917,11 +928,6 @@ describe('client settings', () => {
       expect(viewer().hasAttribute('hidden')).toBeTrue();
       expect(settingsBody().hasAttribute('hidden')).toBeFalse();
       expect(document.activeElement).toBe(buttonLabelled(english(ClientAppStrings.WebClient.Settings.Licenses.Button)));
-
-      fixture.appearance.current = 'dark';
-      fixture.appearance.notify();
-
-      expect(activeOptions()).toContain(english(ClientAppStrings.Settings.Appearance.Dark));
     });
 
     it('keeps the notices showing when the language changes, in the new language', async () => {

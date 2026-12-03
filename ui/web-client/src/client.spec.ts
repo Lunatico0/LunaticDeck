@@ -150,7 +150,7 @@ class FakeHost {
         : respond(this.executeStatus, { title: 'No.' });
     }
     if (path === '/api/auth/logout') return respond(204, undefined);
-    if (path === '/api/localization') {
+    if (path.split('?')[0] === '/api/localization') {
       if (this.localizationFailCount > 0) {
         this.localizationFailCount--;
         return respond(503, { title: 'Not ready.' });
@@ -432,6 +432,44 @@ describe('Client', () => {
       expect(client.localization.culture()).toBe('de-DE');
       expect(client.translate(ClientAppStrings.Auth.SignIn)).toBe('Anmelden');
       expect(host.pathsFor('GET', '/api/localization').length).toBe(4);
+    });
+
+    describe('the language it asks for', () => {
+      const askedPaths = async () => {
+        const client = build();
+        await client.probe();
+        await client.signIn('owner', 'secret');
+        await settle();
+        return host.pathsFor('GET', '/api/localization');
+      };
+
+      afterEach(() => { delete (window as any).LunaticDeckNative; });
+
+      it('is the phone language when the Android shell says it', async () => {
+        (window as any).LunaticDeckNative = { language: () => 'es' };
+        spyOnProperty(navigator, 'language', 'get').and.returnValue('en-US');
+
+        expect((await askedPaths())[0]).toBe('/api/localization?culture=es');
+      });
+
+      it('is the browser language when there is no bridge', async () => {
+        spyOnProperty(navigator, 'language', 'get').and.returnValue('es-AR');
+
+        expect((await askedPaths())[0]).toBe('/api/localization?culture=es-AR');
+      });
+
+      it('is the browser language when the bridge does not say one', async () => {
+        (window as any).LunaticDeckNative = { language: () => '' };
+        spyOnProperty(navigator, 'language', 'get').and.returnValue('en-GB');
+
+        expect((await askedPaths())[0]).toBe('/api/localization?culture=en-GB');
+      });
+
+      it('asks without a language when the device has none to give', async () => {
+        spyOnProperty(navigator, 'language', 'get').and.returnValue('');
+
+        expect((await askedPaths())[0]).toBe('/api/localization');
+      });
     });
 
     it('backs off rather than hammering', async () => {

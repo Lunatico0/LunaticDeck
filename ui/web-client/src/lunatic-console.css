@@ -1,0 +1,407 @@
+/*
+ * Lunatic Console over the runtime variables.
+ *
+ * The runtime sheets (ui/runtime/styles, shared with the PC editor) declare the variables every
+ * widget and control reads. This sheet, bundled after them and the Lunatic tokens, points each of
+ * those variables at a Lunatic token, so the phone gets the Lunatic look without touching the
+ * runtime. The web client is dark with a fixed teal: there is no light theme and no user accent.
+ *
+ * Every value here is a var() of a token from lunatic/design/tokens. A runtime variable with no
+ * sensible Lunatic token is left as the runtime declares it rather than given a made-up value.
+ */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces: ground, then the key/panel surface, then the raised one for dialogs and menus. */
+  --color-bg-primary: var(--ground);
+  --color-bg-secondary: var(--surface);
+  --color-bg-tertiary: var(--surface-raised);
+  --color-bg-elevated: var(--surface-raised);
+  --color-bg-hover: var(--edge);
+
+  --color-border: var(--edge);
+  --color-border-light: var(--control-edge);
+  --color-border-overlay: var(--edge);
+
+  --color-text-primary: var(--ink);
+  --color-text-secondary: var(--ink-muted);
+  --color-text-muted: var(--ink-muted);
+
+  /* The accent is the brand teal and nothing else. */
+  --color-accent: var(--brand);
+  --color-accent-hover: var(--brand-ink);
+  --color-accent-muted: var(--brand-soft);
+  --color-on-accent: var(--on-brand);
+
+  --color-danger: var(--danger);
+  --color-danger-hover: var(--danger);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+
+  /* Bricolage Grotesque for the interface, Geist Mono for numbers. */
+  --font-sans-system: var(--font-ui);
+
+  --radius-sm: var(--radius-control);
+  --radius-md: var(--radius-control);
+  --radius-lg: var(--radius-control);
+  --radius-xl: var(--radius-panel);
+
+  --shadow-sm: var(--shadow-surface);
+  --shadow-md: var(--shadow-surface);
+  --shadow-lg: var(--shadow-float);
+  --shadow-overlay: var(--shadow-float);
+  --shadow-popover: var(--shadow-float);
+  --shadow-dialog: var(--shadow-float);
+}
+
+/* --font-sans, not --font-ui: it is where a host-chosen font lands, and it defaults to --font-ui. */
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+/* Pairing and sign-in (R4Emparejar). */
+.wc-login {
+  display: flex;
+  gap: var(--space-8);
+  width: 100%;
+  max-width: var(--screen-width);
+  height: 100%;
+  padding: var(--space-6) var(--space-7);
+  box-sizing: border-box;
+}
+
+.wc-pair-info {
+  flex: 0 1 var(--pair-column-width);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.wc-login-title {
+  margin: var(--space-1) 0 0;
+  color: var(--ink);
+  font: var(--text-title);
+}
+
+.wc-pair-instructions {
+  margin: 0;
+  color: var(--ink-muted);
+  font: var(--text-body-sm);
+}
+
+.wc-pair-mode {
+  align-self: flex-start;
+  min-height: var(--size-control);
+  margin: calc(var(--space-3) * -1) 0 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--brand-ink);
+  font: var(--text-body-sm);
+  text-align: left;
+}
+
+.wc-pair-expiry {
+  margin: auto 0 0;
+  color: var(--ink-muted);
+  font: var(--text-caption);
+}
+
+.wc-pair-entry {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* The error slot is empty until a sign in fails: it must not add a gap above the boxes. */
+.wc-pair-entry > :empty {
+  display: none;
+}
+
+.wc-pair-entry .wc-login-fields {
+  align-items: center;
+  gap: var(--pair-gap);
+}
+
+.wc-otp-cells {
+  justify-content: center;
+}
+
+.wc-otp-cell {
+  flex: 0 0 auto;
+  width: var(--pair-cell-width);
+  height: var(--pair-cell-height);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  background: var(--surface);
+  border: 1px solid var(--edge-strong);
+  border-radius: var(--radius-control);
+  color: var(--ink);
+  font: var(--text-mono-code);
+}
+
+/* The box that takes the next digit: brand edge plus a soft ring, never colour alone (it holds a digit or is empty). */
+.wc-otp-cell-active {
+  border-color: var(--brand-ink);
+  box-shadow: 0 0 0 var(--space-1) var(--brand-ring);
+}
+
+.wc-otp-invalid .wc-otp-cell {
+  border-color: var(--danger);
+}
+
+.wc-otp-invalid .wc-otp-cell-active {
+  border-color: var(--brand-ink);
+}
+
+.wc-otp-disabled .wc-otp-cell {
+  opacity: var(--disabled-opacity);
+}
+
+/* The own keypad: three columns of tall keys, wrapped rows so no grid is needed. */
+.wc-keypad {
+  width: var(--pair-column-width);
+  max-width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.wc-keypad > * {
+  flex: 0 0 calc((100% - var(--space-2) * 2) / 3);
+  height: var(--size-control);
+  box-sizing: border-box;
+}
+
+.wc-keypad-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-control);
+  color: var(--ink);
+  font: var(--text-mono-key);
+}
+
+.wc-keypad-btn:disabled {
+  opacity: var(--disabled-opacity);
+}
+
+.wc-keypad-btn svg {
+  width: var(--space-5);
+  height: var(--space-5);
+}
+
+/* A round icon button, the way back on every screen that has one (R4Emparejar, R5Spotify). */
+.wc-round-back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--size-control);
+  height: var(--size-control);
+  padding: 0;
+  background: var(--fill-subtle);
+  border: 0;
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+}
+
+.wc-round-back svg {
+  width: calc(var(--space-5) + var(--space-1) / 2);
+  height: calc(var(--space-5) + var(--space-1) / 2);
+}
+
+/* Connection lost (R4Offline). The deck stays underneath; the scrim is its own layer so only it is dimmed. */
+.wc-reconnecting::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: var(--scrim);
+}
+
+.wc-reconnecting-dialog {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  width: var(--dialog-width);
+  max-width: 100%;
+  padding: var(--space-6);
+  box-sizing: border-box;
+  background: var(--surface-raised);
+  border: 1px solid var(--edge-strong);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-float);
+  text-align: center;
+}
+
+/* Amber ring, a quarter of it solid: waiting, never an error. Spinning is the one motion allowed. */
+.wc-reconnecting-spinner {
+  width: var(--space-6);
+  height: var(--space-6);
+  box-sizing: border-box;
+  border: var(--space-1) solid var(--edge);
+  border-top-color: var(--warning);
+  border-radius: var(--radius-pill);
+  animation: ds-spin 1s linear infinite;
+}
+
+.wc-reconnecting-title {
+  margin: 0;
+  color: var(--ink);
+  font: var(--text-subtitle);
+}
+
+.wc-reconnecting-body {
+  margin: 0;
+  color: var(--ink-muted);
+  font: var(--text-body-sm);
+}
+
+.wc-reconnecting-switch {
+  height: var(--size-control);
+  margin-top: var(--space-2);
+  padding: 0 var(--space-5);
+  background: var(--fill-subtle);
+  border: 0;
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+  font: var(--text-body-sm);
+}
+
+/* Screensaver (R4Reposo): the clock comes from the host-built tree, the caption is the client's. */
+.wc-screensaver:not(.wc-screensaver-deaf) {
+  background: var(--ground-rest);
+}
+
+/*
+ * The clock's look (R4Reposo). The host sizes its runs relative to the screen and the runtime paints that
+ * inline, so these win with !important; every rule stays under .wc-screensaver, the deck clock is untouched.
+ */
+.wc-screensaver [data-node-id="screensaver"] {
+  padding: var(--space-6) var(--space-7) !important;
+}
+
+/* The clock stack's own safe area and gap would add to the design's padding and 8px date gap. */
+.wc-screensaver [data-node-id$=".clock"] {
+  padding: 0 !important;
+  gap: 0 !important;
+}
+
+.wc-screensaver [data-node-id$=".time"],
+.wc-screensaver [data-node-id$=".timeLocalized"] {
+  font: var(--text-display) !important;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-rest) !important;
+}
+
+.wc-screensaver [data-node-id$=".date"],
+.wc-screensaver [data-node-id$=".dateLocalized"] {
+  font: var(--text-rest-date) !important;
+  color: var(--ink-muted) !important;
+  margin-top: var(--space-2);
+}
+
+.wc-screensaver-hint {
+  position: absolute;
+  right: var(--space-7);
+  bottom: var(--space-6);
+  color: var(--ink-muted);
+  font: var(--text-caption);
+  pointer-events: none;
+}
+
+.wc-screensaver-deaf .wc-screensaver-hint {
+  display: none;
+}
+
+/*
+ * Pressed key feedback (R3Teclas), over the runtime's: scale and duration from tokens, and a teal
+ * edge in place of the white overlay. The ring is inset on the overlay so the tile never clips it.
+ */
+.deck-grid-tile-pressed {
+  transform: scale(var(--press-scale));
+  transition: transform var(--press-duration) ease;
+}
+
+.deck-grid-tile-press-overlay,
+.widget-press-tint {
+  background-color: transparent;
+  transition: box-shadow var(--press-duration) ease;
+}
+
+.deck-grid-tile-pressed .deck-grid-tile-press-overlay,
+.widget-press-tint-active {
+  background-color: transparent;
+  box-shadow: inset 0 0 0 calc(var(--space-1) / 2) var(--brand-ink);
+  transition: box-shadow var(--press-duration) ease;
+}
+
+/*
+ * Key states (R3Teclas). The runtime sets these attributes on the tile and a button paints its face
+ * from var(--md-tone-bg, accent), so the tone is set by overriding that variable, and the label and
+ * icon ink by remapping the text variables they read: both beat the inline style without !important.
+ * Colour is never the only signal: the host sends the icon and the label with each state.
+ */
+.deck-grid-tile[data-tone="danger"] {
+  --md-tone-bg: var(--danger);
+  --color-text-primary: var(--on-danger);
+  --color-text-secondary: var(--on-danger);
+  --color-text-muted: var(--on-danger);
+}
+
+.deck-grid-tile[data-tone="active"] {
+  --md-tone-bg: var(--brand-soft);
+  --color-text-primary: var(--brand-ink);
+  --color-text-secondary: var(--brand-ink);
+  --color-text-muted: var(--brand-ink);
+}
+
+/*
+ * The edge and the running bar are drawn on a layer above the face, because the face fills the tile
+ * and would hide an inset shadow of the tile itself. Nothing animates at rest.
+ */
+.deck-grid-tile[data-tone="active"]::before,
+.deck-grid-tile[data-running]::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 4;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.deck-grid-tile[data-tone="active"]::before {
+  box-shadow: inset 0 0 0 1px var(--brand-edge);
+}
+
+.deck-grid-tile[data-running]::before {
+  box-shadow: inset 0 calc(var(--running-bar) * -1) 0 var(--brand);
+}
+
+.deck-grid-tile[data-tone="active"][data-running]::before {
+  box-shadow: inset 0 0 0 1px var(--brand-edge), inset 0 calc(var(--running-bar) * -1) 0 var(--brand);
+}
+
+.deck-grid-tile[data-unavailable] {
+  opacity: var(--disabled-opacity);
+}

@@ -43,6 +43,7 @@ export class ScreenSaver {
   private cooldown: ReturnType<typeof setTimeout> | null = null;
   private busyRetries = 0;
   private retry: ReturnType<typeof setTimeout> | null = null;
+  private readonly hint: HTMLElement;
   private readonly unsubscribe: () => void;
 
   constructor(private readonly options: ScreenSaverOptions) {
@@ -51,6 +52,11 @@ export class ScreenSaver {
     this.element.setAttribute('role', 'status');
     this.element.setAttribute('aria-label',
       translate(options.localization, ClientAppStrings.Deck.ScreenSaver.Announcement));
+    this.hint = document.createElement('div');
+    this.hint.className = 'wc-screensaver-hint';
+    this.hint.setAttribute('aria-hidden', 'true');
+    this.hint.textContent = translate(options.localization, ClientAppStrings.Deck.ScreenSaver.Hint);
+    this.element.appendChild(this.hint);
     this.element.hidden = true;
 
     for (let index = 0; index < SWALLOWED_EVENTS.length; index++) {
@@ -212,6 +218,8 @@ export class ScreenSaver {
     } else {
       this.mounted.update(tree, this.box, null, basis);
     }
+    // After the host-built tree, so the caption is the last thing in the overlay.
+    this.element.appendChild(this.hint);
   }
 
   private dropTree(): void {
@@ -220,6 +228,8 @@ export class ScreenSaver {
       this.mounted = null;
     }
     this.element.textContent = '';
+    // The tree owns the overlay's children and clears them all; the hint is the client's own.
+    this.element.appendChild(this.hint);
   }
 
   private measure(): void {

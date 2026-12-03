@@ -7,7 +7,13 @@ export const ClientAppStringsScope = 'macrodeck.app' as const;
 /** Fully qualified localization keys, as the host's catalog serves them. */
 export const ClientAppStrings = {
 	Auth: {
+		Back: 'macrodeck.app:Auth.Back',
+		Backspace: 'macrodeck.app:Auth.Backspace',
 		ForgotPasswordHint: 'macrodeck.app:Auth.ForgotPasswordHint',
+		PairExpiry: 'macrodeck.app:Auth.PairExpiry',
+		PairInstructions: 'macrodeck.app:Auth.PairInstructions',
+		PairTitle: 'macrodeck.app:Auth.PairTitle',
+		PairTitleUnnamed: 'macrodeck.app:Auth.PairTitleUnnamed',
 		PairingCode: 'macrodeck.app:Auth.PairingCode',
 		PairingCodeHint: 'macrodeck.app:Auth.PairingCodeHint',
 		PairingCodeInvalid: 'macrodeck.app:Auth.PairingCodeInvalid',
@@ -15,6 +21,8 @@ export const ClientAppStrings = {
 		SignIn: 'macrodeck.app:Auth.SignIn',
 		SignInFailed: 'macrodeck.app:Auth.SignInFailed',
 		SignInSubtitle: 'macrodeck.app:Auth.SignInSubtitle',
+		SignInWithCode: 'macrodeck.app:Auth.SignInWithCode',
+		SignInWithPassword: 'macrodeck.app:Auth.SignInWithPassword',
 		TooManyAttempts: 'macrodeck.app:Auth.TooManyAttempts',
 		Username: 'macrodeck.app:Auth.Username',
 	},
@@ -31,6 +39,7 @@ export const ClientAppStrings = {
 		},
 		ScreenSaver: {
 			Announcement: 'macrodeck.app:Deck.ScreenSaver.Announcement',
+			Hint: 'macrodeck.app:Deck.ScreenSaver.Hint',
 		},
 		UnavailableWidget: {
 			Tile: 'macrodeck.app:Deck.UnavailableWidget.Tile',
@@ -353,6 +362,8 @@ export const ClientAppStrings = {
 		},
 		Reconnecting: {
 			Body: 'macrodeck.app:WebClient.Reconnecting.Body',
+			BodyNamed: 'macrodeck.app:WebClient.Reconnecting.BodyNamed',
+			SwitchHost: 'macrodeck.app:WebClient.Reconnecting.SwitchHost',
 			Title: 'macrodeck.app:WebClient.Reconnecting.Title',
 		},
 		Rendering: {
@@ -365,6 +376,11 @@ export const ClientAppStrings = {
 			DisplaySection: 'macrodeck.app:WebClient.Settings.DisplaySection',
 			OpenSettings: 'macrodeck.app:WebClient.Settings.OpenSettings',
 			Sidebar: 'macrodeck.app:WebClient.Settings.Sidebar',
+			AppSettings: {
+				Description: 'macrodeck.app:WebClient.Settings.AppSettings.Description',
+				Label: 'macrodeck.app:WebClient.Settings.AppSettings.Label',
+				Open: 'macrodeck.app:WebClient.Settings.AppSettings.Open',
+			},
 			HideSettingsButton: {
 				Description: 'macrodeck.app:WebClient.Settings.HideSettingsButton.Description',
 				Label: 'macrodeck.app:WebClient.Settings.HideSettingsButton.Label',
@@ -442,7 +458,13 @@ type LocalizationKeyLeaves<T> = T extends string ? T
 
 /** The default-language text of every key, as the fallback before the host answers. */
 export const ClientAppStringsDefaults: Readonly<Record<string, string>> = {
+	'macrodeck.app:Auth.Back': 'Go back',
+	'macrodeck.app:Auth.Backspace': 'Delete last digit',
 	'macrodeck.app:Auth.ForgotPasswordHint': 'Forgot your password? Reset it on the computer running LunaticDeck, under Settings > Security.',
+	'macrodeck.app:Auth.PairExpiry': 'The code expires after 15 minutes.',
+	'macrodeck.app:Auth.PairInstructions': 'On the PC, open LunaticDeck, go to Devices and tap Pair phone. Type the six digit code it shows.',
+	'macrodeck.app:Auth.PairTitle': 'Pair with {pc}',
+	'macrodeck.app:Auth.PairTitleUnnamed': 'Pair with your PC',
 	'macrodeck.app:Auth.PairingCode': 'Pairing code',
 	'macrodeck.app:Auth.PairingCodeHint': 'On the computer running LunaticDeck, open the Network panel with the Wi-Fi icon at the top right and enter the pairing code shown there.',
 	'macrodeck.app:Auth.PairingCodeInvalid': 'That code is wrong or has expired. Check the pairing code in the Network panel and try again.',
@@ -450,6 +472,8 @@ export const ClientAppStringsDefaults: Readonly<Record<string, string>> = {
 	'macrodeck.app:Auth.SignIn': 'Sign in',
 	'macrodeck.app:Auth.SignInFailed': 'Login failed',
 	'macrodeck.app:Auth.SignInSubtitle': 'Sign in to continue',
+	'macrodeck.app:Auth.SignInWithCode': 'Sign in with a code',
+	'macrodeck.app:Auth.SignInWithPassword': 'Sign in with a password',
 	'macrodeck.app:Auth.TooManyAttempts': 'Too many failed attempts. Wait a moment and try again.',
 	'macrodeck.app:Auth.Username': 'Username',
 	'macrodeck.app:Deck.FolderView.ChangeView': 'Change folder view',
@@ -461,6 +485,7 @@ export const ClientAppStringsDefaults: Readonly<Record<string, string>> = {
 	'macrodeck.app:Deck.FolderView.UnavailableBody': 'Nothing currently provides “{viewId}”. The folder keeps its settings, so enabling the integration again restores it - or pick another folder view.',
 	'macrodeck.app:Deck.FolderView.UnavailableHeading': 'This folder view is unavailable',
 	'macrodeck.app:Deck.ScreenSaver.Announcement': 'Screensaver. Touch the screen to return to the deck.',
+	'macrodeck.app:Deck.ScreenSaver.Hint': 'Touch to return to the deck',
 	'macrodeck.app:Deck.UnavailableWidget.Tile': 'Provided by {plugin}, currently unavailable',
 	'macrodeck.app:Deck.VideoStream.AccessibleLabel': '{stream}: {status}',
 	'macrodeck.app:Deck.VideoStream.Connecting': 'Connecting to the video stream…',
@@ -710,12 +735,17 @@ export const ClientAppStringsDefaults: Readonly<Record<string, string>> = {
 	'macrodeck.app:WebClient.OpenLink.TapToOpen': 'Tap the link to open it.',
 	'macrodeck.app:WebClient.Outdated.Body': 'Reload the page. If it stays out of date, clear the browser cache.',
 	'macrodeck.app:WebClient.Outdated.Title': 'This page is out of date',
-	'macrodeck.app:WebClient.Reconnecting.Body': 'The connection to LunaticDeck was lost. This deck comes back on its own as soon as LunaticDeck is reachable again.',
-	'macrodeck.app:WebClient.Reconnecting.Title': 'Reconnecting…',
+	'macrodeck.app:WebClient.Reconnecting.Body': 'We cannot find your PC on the network. We keep trying and the deck comes back as soon as it answers.',
+	'macrodeck.app:WebClient.Reconnecting.BodyNamed': 'We cannot find {pc} on the network. We keep trying and the deck comes back as soon as it answers.',
+	'macrodeck.app:WebClient.Reconnecting.SwitchHost': 'Switch PC',
+	'macrodeck.app:WebClient.Reconnecting.Title': 'Connection lost',
 	'macrodeck.app:WebClient.Rendering.Description': 'Simple drops shadows, animations and the history graph, and hides the forecast bars. Use it on an older tablet.',
 	'macrodeck.app:WebClient.Rendering.Label': 'Rendering',
 	'macrodeck.app:WebClient.Rendering.Simple': 'Simple',
 	'macrodeck.app:WebClient.Rendering.Standard': 'Standard',
+	'macrodeck.app:WebClient.Settings.AppSettings.Description': 'Vibration, brightness, dimming, screensaver and language',
+	'macrodeck.app:WebClient.Settings.AppSettings.Label': 'App settings',
+	'macrodeck.app:WebClient.Settings.AppSettings.Open': 'Open app settings',
 	'macrodeck.app:WebClient.Settings.DisplaySection': 'Display',
 	'macrodeck.app:WebClient.Settings.HideSettingsButton.Description': 'Open the settings with a swipe in from the left edge',
 	'macrodeck.app:WebClient.Settings.HideSettingsButton.Label': 'Hide settings button',

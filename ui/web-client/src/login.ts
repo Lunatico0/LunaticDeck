@@ -1,11 +1,17 @@
 import { ClientAppStrings } from '@macro-deck/runtime';
 import { Client, SignInResult } from './client';
-import { createButton, createErrorBanner, createInput, createOtpInput, createSegmentedControl } from './ui';
+import { nativeSwitchHost } from './native-bridge';
+import { createButton, createErrorBanner, createInput, createOtpInput } from './ui';
 
 type LoginMode = 'code' | 'password';
 
 const PAIRING_CODE_HINT_ID = 'wc-login-code-hint';
 const PAIRING_CODE_LENGTH = 6;
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+// Chevron and backspace glyphs of the Lunatic Console captures (24 unit grid, stroked).
+export const BACK_CHEVRON_PATH = 'M15 6l-6 6 6 6';
+const BACKSPACE_PATH = 'M9 6h11v12H9l-6-6zM12 10l4 4M16 10l-4 4';
 
 // Full-width, Arabic-Indic, Extended Arabic-Indic and Devanagari digits, mapped by hand because
 // String#normalize is missing on the legacy targets and would not cover the last three anyway.
@@ -26,54 +32,90 @@ function normalizePairingCode(raw: string): string {
   return result;
 }
 
-export function createLoginForm(client: Client): { element: HTMLElement } {
-  const t = (key: string) => client.translate(key);
+export interface LoginOptions {
+  // The name of the PC being paired with, when the shell knows it.
+  pcName?: string | null;
+}
+
+export function iconSvg(path: string): SVGElement {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.75');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  const shape = document.createElementNS(SVG_NS, 'path');
+  shape.setAttribute('d', path);
+  svg.appendChild(shape);
+  return svg;
+}
+
+export function createLoginForm(client: Client, options: LoginOptions = {}): { element: HTMLElement } {
+  const t = (key: string, args?: Record<string, unknown>) => client.translate(key, args);
+  const pcName = options.pcName === undefined || options.pcName === null || options.pcName === ''
+    ? null : options.pcName;
 
   const form = document.createElement('form');
   form.className = 'wc-login';
 
-  const header = document.createElement('div');
-  header.className = 'wc-login-header';
+  // Left column: the way back, what this screen is for and how long the code lives.
+  const info = document.createElement('div');
+  info.className = 'wc-pair-info';
+  form.appendChild(info);
 
-  const logo = document.createElement('img');
-  logo.className = 'wc-login-logo';
-  logo.src = './logo.png';
-  logo.alt = '';
-  header.appendChild(logo);
+  const switchHost = nativeSwitchHost();
+  if (switchHost !== null) {
+    const back = document.createElement('button');
+    back.type = 'button';
+    back.className = 'wc-round-back wc-login-back';
+    back.setAttribute('aria-label', t(ClientAppStrings.Auth.Back));
+    back.appendChild(iconSvg(BACK_CHEVRON_PATH));
+    back.onclick = () => switchHost();
+    info.appendChild(back);
+  }
 
   const title = document.createElement('h1');
   title.className = 'wc-login-title';
-  // The product's name, which is not translated.
-  title.textContent = 'LunaticDeck';
-  header.appendChild(title);
+  const pairTitle = pcName === null
+    ? t(ClientAppStrings.Auth.PairTitleUnnamed)
+    : t(ClientAppStrings.Auth.PairTitle, { pc: pcName });
+  title.textContent = pairTitle;
+  info.appendChild(title);
 
-  const subtitle = document.createElement('p');
-  subtitle.className = 'wc-login-subtitle';
-  subtitle.textContent = t(ClientAppStrings.Auth.SignInSubtitle);
-  header.appendChild(subtitle);
-  form.appendChild(header);
+  const instructions = document.createElement('p');
+  instructions.className = 'wc-pair-instructions';
+  instructions.id = PAIRING_CODE_HINT_ID;
+  instructions.textContent = t(ClientAppStrings.Auth.PairInstructions);
+  info.appendChild(instructions);
+
+  // The way to the other sign in: a text button under the instructions, not a control of its own.
+  const modeToggle = document.createElement('button');
+  modeToggle.type = 'button';
+  modeToggle.className = 'wc-pair-mode';
+  modeToggle.onclick = () => {
+    if (submitting) return;
+    setMode(mode === 'code' ? 'password' : 'code', true);
+  };
+  info.appendChild(modeToggle);
+
+  const expiry = document.createElement('p');
+  expiry.className = 'wc-pair-expiry';
+  expiry.textContent = t(ClientAppStrings.Auth.PairExpiry);
+  info.appendChild(expiry);
+
+  // Right column: the entry itself.
+  const entry = document.createElement('div');
+  entry.className = 'wc-pair-entry';
+  form.appendChild(entry);
 
   const errorSlot = document.createElement('div');
-  form.appendChild(errorSlot);
-
-  const modeSwitch = createSegmentedControl({
-    ariaLabel: t(ClientAppStrings.Auth.SignIn),
-    stretch: true,
-    value: 'code',
-    options: [
-      { value: 'code', label: t(ClientAppStrings.Auth.PairingCode) },
-      { value: 'password', label: t(ClientAppStrings.Auth.Password) },
-    ],
-    onChange: value => {
-      if (submitting) modeSwitch.setValue(mode);
-      else setMode(value as LoginMode, true);
-    },
-  });
-  form.appendChild(modeSwitch.element);
+  entry.appendChild(errorSlot);
 
   const fields = document.createElement('div');
   fields.className = 'wc-login-fields';
-  form.appendChild(fields);
+  entry.appendChild(fields);
 
   const code = createOtpInput({
     length: PAIRING_CODE_LENGTH,
@@ -84,11 +126,60 @@ export function createLoginForm(client: Client): { element: HTMLElement } {
     normalize: normalizePairingCode,
     onComplete: () => submitCode(),
   });
-  const codeHint = document.createElement('p');
-  codeHint.className = 'wc-login-hint';
-  codeHint.id = PAIRING_CODE_HINT_ID;
-  codeHint.textContent = t(ClientAppStrings.Auth.PairingCodeHint);
-  const codeFields = [code.element, codeHint];
+  // The boxes are filled from the keypad below: the phone keyboard must never open over the deck.
+  const codeInput = code.element.querySelector('input');
+  if (codeInput !== null) codeInput.setAttribute('inputmode', 'none');
+
+  const keypadButtons: HTMLButtonElement[] = [];
+  const keypadButton = (
+    className: string, label: string | null, ariaLabel: string | null, icon: SVGElement | null, action: () => void,
+  ): HTMLButtonElement => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'wc-keypad-btn ' + className;
+    if (label !== null) button.textContent = label;
+    if (ariaLabel !== null) button.setAttribute('aria-label', ariaLabel);
+    if (icon !== null) button.appendChild(icon);
+    // Keeps focus on the boxes, so the active one stays lit while the keypad is used.
+    button.onmousedown = event => event.preventDefault();
+    button.onclick = action;
+    keypadButtons.push(button);
+    return button;
+  };
+
+  const pressDigit = (digit: string): void => {
+    if (submitting) return;
+    const current = code.value();
+    if (current.length >= PAIRING_CODE_LENGTH) return;
+    code.setValue(current + digit);
+    code.setInvalid(false);
+    code.focus();
+    if (code.value().length === PAIRING_CODE_LENGTH) submitCode();
+  };
+
+  const pressBackspace = (): void => {
+    if (submitting) return;
+    code.setValue(code.value().slice(0, -1));
+    code.setInvalid(false);
+    code.focus();
+  };
+
+  const keypad = document.createElement('div');
+  keypad.className = 'wc-keypad';
+  const layout = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'back'];
+  for (let index = 0; index < layout.length; index++) {
+    const key = layout[index];
+    if (key === '') {
+      keypad.appendChild(document.createElement('div'));
+    } else if (key === 'back') {
+      keypad.appendChild(keypadButton('wc-keypad-backspace', null, t(ClientAppStrings.Auth.Backspace),
+        iconSvg(BACKSPACE_PATH), pressBackspace));
+    } else {
+      keypad.appendChild(keypadButton('wc-keypad-key', key, null, null, () => pressDigit(key)));
+    }
+  }
+
+  const codeFields = [code.element, keypad];
 
   const username = createInput({
     ariaLabel: t(ClientAppStrings.Auth.Username),
@@ -111,7 +202,7 @@ export function createLoginForm(client: Client): { element: HTMLElement } {
     variant: 'primary',
     type: 'submit',
   });
-  form.appendChild(submit.element);
+  entry.appendChild(submit.element);
 
   const forgotHint = document.createElement('p');
   forgotHint.className = 'wc-login-hint';
@@ -122,13 +213,20 @@ export function createLoginForm(client: Client): { element: HTMLElement } {
 
   function setMode(next: LoginMode, focus: boolean): void {
     mode = next;
+    const pairing = next === 'code';
+    title.textContent = pairing ? pairTitle : t(ClientAppStrings.Auth.SignIn);
+    instructions.hidden = !pairing;
+    modeToggle.textContent = pairing ? t(ClientAppStrings.Auth.SignInWithPassword) : t(ClientAppStrings.Auth.SignInWithCode);
+    expiry.hidden = !pairing;
+    // The sixth digit signs in on its own, so the pairing screen has no submit button.
+    submit.element.hidden = pairing;
     fields.textContent = '';
-    const shown = next === 'code' ? codeFields : passwordFields;
+    const shown = pairing ? codeFields : passwordFields;
     for (let index = 0; index < shown.length; index++) fields.appendChild(shown[index]);
-    if (next === 'password') form.appendChild(forgotHint);
-    else if (forgotHint.parentNode === form) form.removeChild(forgotHint);
+    if (next === 'password') entry.appendChild(forgotHint);
+    else if (forgotHint.parentNode === entry) entry.removeChild(forgotHint);
     errorSlot.textContent = '';
-    if (focus) (next === 'code' ? code : username).focus();
+    if (focus) (pairing ? code : username).focus();
   }
 
   setMode('code', false);
@@ -137,6 +235,7 @@ export function createLoginForm(client: Client): { element: HTMLElement } {
     submitting = value;
     submit.setLoading(value);
     code.setDisabled(value);
+    for (let index = 0; index < keypadButtons.length; index++) keypadButtons[index].disabled = value;
     username.setDisabled(value);
     password.setDisabled(value);
   };

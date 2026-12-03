@@ -507,6 +507,12 @@
   <data name="Auth.ForgotPasswordHint" xml:space="preserve">
     <value>¿Olvidaste tu contraseña? Restablécela en el ordenador donde se ejecuta LunaticDeck, en Configuración &gt; Seguridad.</value>
   </data>
+  <data name="Auth.Back" xml:space="preserve">
+    <value>Volver</value>
+  </data>
+  <data name="Auth.Backspace" xml:space="preserve">
+    <value>Borrar el último dígito</value>
+  </data>
   <data name="Auth.PairingCode" xml:space="preserve">
     <value>Código de emparejamiento</value>
   </data>
@@ -515,6 +521,18 @@
   </data>
   <data name="Auth.PairingCodeInvalid" xml:space="preserve">
     <value>El código es incorrecto o ha caducado. Comprueba el código de emparejamiento en el panel Red e inténtalo de nuevo.</value>
+  </data>
+  <data name="Auth.PairExpiry" xml:space="preserve">
+    <value>El código vence a los 15 minutos.</value>
+  </data>
+  <data name="Auth.PairInstructions" xml:space="preserve">
+    <value>En la PC, abrí LunaticDeck, entrá a Dispositivos y tocá Emparejar teléfono. Escribí el código de seis dígitos que aparece.</value>
+  </data>
+  <data name="Auth.PairTitle" xml:space="preserve">
+    <value>Emparejar con {pc}</value>
+  </data>
+  <data name="Auth.PairTitleUnnamed" xml:space="preserve">
+    <value>Emparejar con tu PC</value>
   </data>
   <data name="Auth.Password" xml:space="preserve">
     <value>Contraseña</value>
@@ -527,6 +545,12 @@
   </data>
   <data name="Auth.SignInSubtitle" xml:space="preserve">
     <value>Inicia sesión para continuar</value>
+  </data>
+  <data name="Auth.SignInWithCode" xml:space="preserve">
+    <value>Entrar con código</value>
+  </data>
+  <data name="Auth.SignInWithPassword" xml:space="preserve">
+    <value>Entrar con contraseña</value>
   </data>
   <data name="Auth.TooManyAttempts" xml:space="preserve">
     <value>Demasiados intentos fallidos. Espera un momento e inténtalo de nuevo.</value>
@@ -1577,6 +1601,9 @@ Esta copia portátil no se actualiza sola. Descarga el ZIP portátil desde el si
   </data>
   <data name="Deck.ScreenSaver.Announcement" xml:space="preserve">
     <value>Salvapantallas. Toca la pantalla para volver al deck.</value>
+  </data>
+  <data name="Deck.ScreenSaver.Hint" xml:space="preserve">
+    <value>Tocá para volver al deck</value>
   </data>
   <data name="Deck.UnavailableWidget.Tile" xml:space="preserve">
     <value>Proporcionado por {plugin}, no disponible por ahora</value>
@@ -19073,11 +19100,17 @@ Esta copia portátil no se actualiza sola. Descarga el ZIP portátil desde el si
   <data name="WebClient.Outdated.Title" xml:space="preserve">
     <value>Esta página está desactualizada</value>
   </data>
+  <data name="WebClient.Reconnecting.BodyNamed" xml:space="preserve">
+    <value>No encontramos a {pc} en la red. Reintentamos solos y el deck vuelve apenas responda.</value>
+  </data>
   <data name="WebClient.Reconnecting.Body" xml:space="preserve">
-    <value>Se ha perdido la conexión con LunaticDeck. Tu deck vuelve solo en cuanto LunaticDeck vuelva a estar disponible.</value>
+    <value>No encontramos a tu PC en la red. Reintentamos solos y el deck vuelve apenas responda.</value>
   </data>
   <data name="WebClient.Reconnecting.Title" xml:space="preserve">
-    <value>Reconectando…</value>
+    <value>Se cortó la conexión</value>
+  </data>
+  <data name="WebClient.Reconnecting.SwitchHost" xml:space="preserve">
+    <value>Cambiar de PC</value>
   </data>
   <data name="WebClient.Rendering.Description" xml:space="preserve">
     <value>Simple quita sombras, animaciones, el gráfico de historial y las barras de pronóstico. Úsalo en una tableta antigua.</value>
@@ -19090,6 +19123,15 @@ Esta copia portátil no se actualiza sola. Descarga el ZIP portátil desde el si
   </data>
   <data name="WebClient.Rendering.Standard" xml:space="preserve">
     <value>Estándar</value>
+  </data>
+  <data name="WebClient.Settings.AppSettings.Description" xml:space="preserve">
+    <value>Vibración, brillo, atenuado, protector de pantalla e idioma</value>
+  </data>
+  <data name="WebClient.Settings.AppSettings.Label" xml:space="preserve">
+    <value>Ajustes de la app</value>
+  </data>
+  <data name="WebClient.Settings.AppSettings.Open" xml:space="preserve">
+    <value>Abrir los ajustes de la app</value>
   </data>
   <data name="WebClient.Settings.DisplaySection" xml:space="preserve">
     <value>Pantalla</value>
@@ -24160,5 +24202,23 @@ Esta copia portátil no se actualiza sola. Descarga el ZIP portátil desde el si
   </data>
   <data name="Integrations.Clipboard.Variables.Text" xml:space="preserve">
     <value>Texto del portapapeles</value>
+  </data>
+  <data name="Integrations.LunaticSonar.Name" xml:space="preserve">
+    <value>Lunatic Sonar</value>
+  </data>
+  <data name="Integrations.LunaticSonar.Variables.MasterVolume" xml:space="preserve">
+    <value>Volumen maestro de Sonar</value>
+  </data>
+  <data name="Integrations.LunaticSonar.Variables.MediaVolume" xml:space="preserve">
+    <value>Volumen de medios de Sonar</value>
+  </data>
+  <data name="Integrations.LunaticSonar.Variables.ChatVolume" xml:space="preserve">
+    <value>Volumen del chat de Sonar</value>
+  </data>
+  <data name="Integrations.LunaticSonar.Variables.AuxVolume" xml:space="preserve">
+    <value>Volumen auxiliar de Sonar</value>
+  </data>
+  <data name="Integrations.LunaticSonar.Variables.VolumeDescription" xml:space="preserve">
+    <value>Volumen de este canal de SteelSeries Sonar, de 0 a 100. Si lo cambiás, se mueve el canal en Sonar.</value>
   </data>
 </root>

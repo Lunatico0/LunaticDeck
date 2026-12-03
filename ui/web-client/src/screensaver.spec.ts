@@ -125,6 +125,20 @@ describe('screensaver', () => {
     });
   });
 
+  it('keeps a touch to return caption through the tree being drawn and dropped', async () => {
+    mount().show();
+    await settle();
+    const hint = () => saver!.element.querySelector('.wc-screensaver-hint') as HTMLElement | null;
+    expect(hint()!.textContent).toBeTruthy();
+
+    sessions.treeUpdated(sessionId(), 1, clockTree);
+    expect(saver!.element.textContent).toContain('12:00');
+    expect(hint()).not.toBeNull();
+
+    sessions.invalidated(sessionId());
+    expect(hint()).not.toBeNull();
+  });
+
   it('writes a clock with the leading zero the host states', async () => {
     saver = new ScreenSaver({
       connection, sessions, localization: catalog, onDismiss: () => undefined,

@@ -506,6 +506,12 @@
   <data name="Auth.ForgotPasswordHint" xml:space="preserve">
     <value>Forgot your password? Reset it on the computer running LunaticDeck, under Settings &gt; Security.</value>
   </data>
+  <data name="Auth.Back" xml:space="preserve">
+    <value>Go back</value>
+  </data>
+  <data name="Auth.Backspace" xml:space="preserve">
+    <value>Delete last digit</value>
+  </data>
   <data name="Auth.PairingCode" xml:space="preserve">
     <value>Pairing code</value>
   </data>
@@ -514,6 +520,18 @@
   </data>
   <data name="Auth.PairingCodeInvalid" xml:space="preserve">
     <value>That code is wrong or has expired. Check the pairing code in the Network panel and try again.</value>
+  </data>
+  <data name="Auth.PairExpiry" xml:space="preserve">
+    <value>The code expires after 15 minutes.</value>
+  </data>
+  <data name="Auth.PairInstructions" xml:space="preserve">
+    <value>On the PC, open LunaticDeck, go to Devices and tap Pair phone. Type the six digit code it shows.</value>
+  </data>
+  <data name="Auth.PairTitle" xml:space="preserve">
+    <value>Pair with {pc}</value>
+  </data>
+  <data name="Auth.PairTitleUnnamed" xml:space="preserve">
+    <value>Pair with your PC</value>
   </data>
   <data name="Auth.Password" xml:space="preserve">
     <value>Password</value>
@@ -526,6 +544,12 @@
   </data>
   <data name="Auth.SignInSubtitle" xml:space="preserve">
     <value>Sign in to continue</value>
+  </data>
+  <data name="Auth.SignInWithCode" xml:space="preserve">
+    <value>Sign in with a code</value>
+  </data>
+  <data name="Auth.SignInWithPassword" xml:space="preserve">
+    <value>Sign in with a password</value>
   </data>
   <data name="Auth.TooManyAttempts" xml:space="preserve">
     <value>Too many failed attempts. Wait a moment and try again.</value>
@@ -1576,6 +1600,9 @@ This portable copy does not update itself. Download the portable ZIP from the Lu
   </data>
   <data name="Deck.ScreenSaver.Announcement" xml:space="preserve">
     <value>Screensaver. Touch the screen to return to the deck.</value>
+  </data>
+  <data name="Deck.ScreenSaver.Hint" xml:space="preserve">
+    <value>Touch to return to the deck</value>
   </data>
   <data name="Deck.UnavailableWidget.Tile" xml:space="preserve">
     <value>Provided by {plugin}, currently unavailable</value>
@@ -19079,11 +19106,17 @@ This portable copy does not update itself. Download the portable ZIP from the Lu
   <data name="WebClient.Outdated.Title" xml:space="preserve">
     <value>This page is out of date</value>
   </data>
+  <data name="WebClient.Reconnecting.BodyNamed" xml:space="preserve">
+    <value>We cannot find {pc} on the network. We keep trying and the deck comes back as soon as it answers.</value>
+  </data>
   <data name="WebClient.Reconnecting.Body" xml:space="preserve">
-    <value>The connection to LunaticDeck was lost. This deck comes back on its own as soon as LunaticDeck is reachable again.</value>
+    <value>We cannot find your PC on the network. We keep trying and the deck comes back as soon as it answers.</value>
   </data>
   <data name="WebClient.Reconnecting.Title" xml:space="preserve">
-    <value>Reconnecting…</value>
+    <value>Connection lost</value>
+  </data>
+  <data name="WebClient.Reconnecting.SwitchHost" xml:space="preserve">
+    <value>Switch PC</value>
   </data>
   <data name="WebClient.Rendering.Description" xml:space="preserve">
     <value>Simple drops shadows, animations and the history graph, and hides the forecast bars. Use it on an older tablet.</value>
@@ -19096,6 +19129,15 @@ This portable copy does not update itself. Download the portable ZIP from the Lu
   </data>
   <data name="WebClient.Rendering.Standard" xml:space="preserve">
     <value>Standard</value>
+  </data>
+  <data name="WebClient.Settings.AppSettings.Description" xml:space="preserve">
+    <value>Vibration, brightness, dimming, screensaver and language</value>
+  </data>
+  <data name="WebClient.Settings.AppSettings.Label" xml:space="preserve">
+    <value>App settings</value>
+  </data>
+  <data name="WebClient.Settings.AppSettings.Open" xml:space="preserve">
+    <value>Open app settings</value>
   </data>
   <data name="WebClient.Settings.DisplaySection" xml:space="preserve">
     <value>Display</value>
@@ -24190,5 +24232,23 @@ This portable copy does not update itself. Download the portable ZIP from the Lu
   </data>
   <data name="Integrations.Clipboard.Variables.Text" xml:space="preserve">
     <value>Clipboard text</value>
+  </data>
+  <data name="Integrations.LunaticSonar.Name" xml:space="preserve">
+    <value>Lunatic Sonar</value>
+  </data>
+  <data name="Integrations.LunaticSonar.Variables.MasterVolume" xml:space="preserve">
+    <value>Sonar master volume</value>
+  </data>
+  <data name="Integrations.LunaticSonar.Variables.MediaVolume" xml:space="preserve">
+    <value>Sonar media volume</value>
+  </data>
+  <data name="Integrations.LunaticSonar.Variables.ChatVolume" xml:space="preserve">
+    <value>Sonar chat volume</value>
+  </data>
+  <data name="Integrations.LunaticSonar.Variables.AuxVolume" xml:space="preserve">
+    <value>Sonar aux volume</value>
+  </data>
+  <data name="Integrations.LunaticSonar.Variables.VolumeDescription" xml:space="preserve">
+    <value>Volume of this SteelSeries Sonar channel, from 0 to 100. Writing it moves the channel in Sonar.</value>
   </data>
 </root>

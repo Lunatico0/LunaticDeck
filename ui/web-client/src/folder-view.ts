@@ -10,6 +10,7 @@ import {
   type UiRenderHost,
   type UiComponentBox,
 } from '@macro-deck/runtime';
+import { BACK_CHEVRON_PATH, iconSvg } from './login';
 import { MAX_BUSY_RETRIES, TOO_MANY_SESSIONS, busyRetryDelayMs } from './busy-retry';
 
 const NAVIGATION_HIDDEN = 'hidden';
@@ -229,9 +230,9 @@ export class FolderView {
     const label = this.options.localization.translate('macrodeck', 'Common.Back');
     const back = document.createElement('button');
     back.type = 'button';
-    back.className = 'wc-folder-view-back';
+    back.className = 'wc-folder-view-back wc-round-back';
     back.setAttribute('aria-label', label);
-    back.textContent = label;
+    back.appendChild(iconSvg(BACK_CHEVRON_PATH));
     back.onclick = () => this.options.onBack();
     this.chrome.appendChild(back);
   }

@@ -16,7 +16,7 @@
   padding: 11px;
   border: 0;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.45);
+  background: var(--surface);
   color: var(--color-text-secondary);
   opacity: 0.55;
   transition: opacity 120ms ease, color 120ms ease;
@@ -37,6 +37,48 @@
   display: block;
   width: 22px;
   height: 22px;
+}
+
+/* The permanent column on the left edge, for the app's own buttons. It paints nothing of its own
+   (no panel, border or shadow), so it reads as a margin of the page. It is a flex child of the shell
+   root, which already pads for the notch, so it adds no safe-area inset of its own; and it is not
+   positioned, so the lock screen, the screensaver and every dialog cover it. */
+.wc-app-rail {
+  order: -1;
+  flex: 0 0 auto;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  width: calc(var(--size-control) + 2 * var(--space-2));
+  padding: var(--space-3) var(--space-2) var(--space-3);
+}
+
+.wc-app-rail[hidden] {
+  display: none;
+}
+
+.wc-app-rail-button {
+  display: block;
+  flex: 0 0 auto;
+  width: var(--size-control);
+  height: var(--size-control);
+  box-sizing: border-box;
+  /* Centred by padding, not flex: see the floating trigger. The icon box is 22px. */
+  padding: calc((var(--size-control) - 22px) / 2);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-secondary);
+  opacity: 0.55;
+  transition: opacity 120ms ease, color 120ms ease;
+}
+
+.wc-app-rail-button:hover,
+.wc-app-rail-button:focus-visible {
+  opacity: 1;
+  color: var(--color-text-primary);
 }
 
 .wc-edge-sidebar-backdrop {

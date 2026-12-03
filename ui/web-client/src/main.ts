@@ -22,6 +22,7 @@ import { FontLoader } from './fonts';
 import { RenderingModeStore } from './rendering-mode';
 import { IconResolutionStore } from './icon-resolution';
 import { MotionPreference } from './motion-preference';
+import { getNativeBridge } from './native-bridge';
 import { ServerClock } from './server-clock';
 import { Shell } from './shell';
 import { WakeLock } from './wake-lock';
@@ -78,7 +79,7 @@ function clientId(): string {
 export function start(root: HTMLElement, target: WebClientTarget = ACTIVE_TARGET): Client {
   disablePageZoom();
 
-  // Before the client, which drives it: the host is authoritative for the theme and the accent, and
+  // Before the client, which drives it: the host is authoritative for the font only (the phone is always dark teal), and
   // the client is what reads them off it.
   const appearance = new Appearance();
   const client = new Client(hostBaseUrl, clientId(), { appearance });
@@ -131,6 +132,7 @@ export function start(root: HTMLElement, target: WebClientTarget = ACTIVE_TARGET
     wakeLock,
     pwa,
     clock,
+    pcName: () => getNativeBridge()?.pcName() ?? null,
   });
 
   startVersionCheck({

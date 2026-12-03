@@ -178,3 +178,45 @@ describe('modal chrome', () => {
       .toBe('calc(1rem + env(safe-area-inset-top, 0px))');
   });
 });
+
+describe('app rail stylesheet', () => {
+  const strip = (css: string): string => css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const settings = strip(readFileSync(path.join(__dirname, '..', 'src', 'settings', 'settings.css'), 'utf8'));
+  const client = strip(readFileSync(path.join(__dirname, '..', 'src', 'styles.css'), 'utf8'));
+  const rule = (css: string, selector: string): string => {
+    // Selectors here are plain class names with an optional child combinator.
+    const escaped = selector.split(' ').map(part => part.replace(/\./g, '\\.')).join('\\s*');
+    const found = new RegExp('(^|\\})\\s*' + escaped + '\\s*\\{([^}]*)\\}').exec(css);
+    return found === null ? '' : found[2];
+  };
+
+  it('paints nothing of its own, so it reads as a margin of the page', () => {
+    const body = rule(settings, '.wc-app-rail');
+
+    expect(body).not.toBe('');
+    expect(body).not.toMatch(/background|box-shadow|border\s*:|border-(?!box)|backdrop-filter|position/);
+  });
+
+  it('stays out of the stacking order, so every overlay covers it', () => {
+    expect(rule(settings, '.wc-app-rail')).not.toContain('z-index');
+    expect(rule(settings, '.wc-app-rail-button')).not.toContain('z-index');
+  });
+
+  it('is sized and spaced from tokens', () => {
+    const body = rule(settings, '.wc-app-rail');
+    const button = rule(settings, '.wc-app-rail-button');
+
+    expect(body).toContain('var(--size-control)');
+    expect(body).toContain('var(--space-2)');
+    expect(button).toContain('var(--size-control)');
+    expect(button).toContain('var(--color-text-secondary)');
+    expect(body + button).not.toMatch(/#[0-9a-fA-F]{3,8}|rgba?\(|44px/);
+  });
+
+  it('lets the deck shrink to what the rail leaves', () => {
+    const body = rule(client, '.wc-root-railed > .wc-deck');
+
+    expect(body).toContain('min-width: 0');
+    expect(body).toContain('flex: 1 1 0');
+  });
+});

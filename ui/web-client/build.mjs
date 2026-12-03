@@ -20,7 +20,7 @@ import { mkdir, copyFile, readFile, writeFile, readdir, rm, stat } from 'node:fs
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildLegacy, isLegacyAsset } from './legacy/build-legacy.mjs';
-import { assembleStylesheet } from './stylesheet.mjs';
+import { assembleStylesheet, copyDesignFonts } from './stylesheet.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const runtimeStyles = path.resolve(here, '..', 'runtime', 'styles');
@@ -134,6 +134,9 @@ for (const icon of await readdir(path.join(runtimeStyles, 'icons'))) {
 }
 
 await copyTree(path.join(here, 'public'), out);
+// Lunatic Console's typefaces, from their single source under lunatic/design. index.html loads them
+// as fonts/fonts.css, which holds for every target because the document carries its own <base>.
+await copyDesignFonts(out);
 
 /**
  * The commit the shell was built from. `ci/scripts/stage-host.sh` reads it back out of the staged

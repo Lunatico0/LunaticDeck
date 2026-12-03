@@ -133,11 +133,11 @@ describe('device setup wizard', () => {
     expect(text(element)).toContain('Macro Deck Local CA');
   });
 
-  it('states that the OS will ask for confirmation and that Macro Deck cannot touch the trust store itself', async () => {
+  it('states that the OS will ask for confirmation and that LunaticDeck cannot touch the trust store itself', async () => {
     const element = await open();
 
     expect(text(element)).toContain('ask for confirmation');
-    expect(text(element)).toContain('Macro Deck cannot change those settings');
+    expect(text(element)).toContain('LunaticDeck cannot change those settings');
   });
 
   it('names the address the certificate does not cover, so it is clear which one has to change', async () => {

@@ -135,6 +135,7 @@ describe('Shell', () => {
     new Shell(root, client, host, { ...services(), schedule });
 
   const text = (key: string) => client.translate(key);
+  const railGear = () => root.querySelector('.wc-app-rail button') as HTMLElement;
 
   it('says what it is doing before the host has answered', () => {
     mount();
@@ -163,15 +164,15 @@ describe('Shell', () => {
     expect(root.querySelector('.wc-login')).not.toBeNull();
     expect(root.querySelectorAll('input[name="pairing-code"]').length).toBe(1);
     expect(root.querySelectorAll('input[type="password"]').length).toBe(0);
-    expect(root.querySelector('.wc-login-hint')?.textContent).toBe(text(ClientAppStrings.Auth.PairingCodeHint));
+    expect(root.querySelector('.wc-pair-instructions')?.textContent).toBe(text(ClientAppStrings.Auth.PairInstructions));
   });
 
   it('switches to username and password, where it says how to reset a forgotten password', () => {
     mount();
     client.app.set({ probed: true });
 
-    const toggle = Array.prototype.slice.call(root.querySelectorAll('.wc-login .wc-seg-option'))
-      .filter((button: HTMLButtonElement) => button.textContent === text(ClientAppStrings.Auth.Password))[0] as HTMLButtonElement;
+    const toggle = root.querySelector('.wc-login .wc-pair-mode') as HTMLButtonElement;
+    expect(toggle.textContent).toBe(text(ClientAppStrings.Auth.SignInWithPassword));
     toggle.click();
 
     expect(root.querySelectorAll('input[type="password"]').length).toBe(1);
@@ -184,7 +185,7 @@ describe('Shell', () => {
     mount();
     client.app.set({ probed: true, authenticated: true, deckRendered: true });
 
-    const trigger = root.querySelector('.wc-client-settings-trigger') as HTMLElement;
+    const trigger = railGear();
     expect(trigger).withContext('the settings gear').not.toBeNull();
     trigger.click();
     expect(document.querySelector('.wc-client-settings-backdrop')).not.toBeNull();
@@ -281,15 +282,52 @@ describe('Shell', () => {
       expect(root.querySelector('.wc-deck')).toBe(deck);
       expect((notice as HTMLElement).getAttribute('role')).toBe('status');
       expect((notice as HTMLElement).getAttribute('aria-live')).toBe('polite');
-      expect((notice as HTMLElement).querySelector('.wc-panel-title')!.textContent)
+      expect((notice as HTMLElement).querySelector('.wc-reconnecting-title')!.textContent)
         .toBe(text(ClientAppStrings.WebClient.Reconnecting.Title));
-      expect((notice as HTMLElement).querySelector('.wc-panel-detail')!.textContent)
+      expect((notice as HTMLElement).querySelector('.wc-reconnecting-body')!.textContent)
         .toBe(text(ClientAppStrings.WebClient.Reconnecting.Body));
+      expect((notice as HTMLElement).querySelector('.wc-reconnecting-spinner')).not.toBeNull();
 
       client.app.set({ connected: true });
 
       expect(root.querySelector('.wc-reconnecting')).toBeNull();
       expect(root.querySelector('.wc-deck')).toBe(deck);
+    });
+
+    describe('the switch PC button', () => {
+      const drop = () => {
+        mount();
+        client.deck.load([folder('root')]);
+        client.app.set({ probed: true, authenticated: true, connected: true, deckRendered: true });
+        client.app.set({ connected: false });
+        jasmine.clock().tick(4000);
+        return root.querySelector('.wc-reconnecting') as HTMLElement;
+      };
+      afterEach(() => { delete (window as any).LunaticDeckNative; });
+
+      it('is not drawn when there is no Android bridge', () => {
+        expect(drop().querySelector('.wc-reconnecting-switch')).toBeNull();
+      });
+
+      it('is drawn with the bridge and calls switchHost', () => {
+        const switchHost = jasmine.createSpy('switchHost');
+        (window as any).LunaticDeckNative = { switchHost };
+        const button = drop().querySelector('.wc-reconnecting-switch') as HTMLButtonElement;
+
+        expect(button.textContent).toBe(text(ClientAppStrings.WebClient.Reconnecting.SwitchHost));
+        button.click();
+        expect(switchHost).toHaveBeenCalled();
+      });
+
+      it('names the PC in the body when the shell knows it', () => {
+        new Shell(root, client, host, { ...services(), pcName: () => 'PC-ESCRITORIO' });
+        client.deck.load([folder('root')]);
+        client.app.set({ probed: true, authenticated: true, connected: true, deckRendered: true });
+        client.app.set({ connected: false });
+        jasmine.clock().tick(4000);
+
+        expect(root.querySelector('.wc-reconnecting-body')!.textContent).toContain('PC-ESCRITORIO');
+      });
     });
 
     it('never covers the sign-in form of a client that signed out', () => {
@@ -319,6 +357,57 @@ describe('Shell', () => {
       expect(panels.length).withContext('at least one explanatory panel').toBeGreaterThan(0);
       // Exactly one: the lock outranks the reconnecting notice rather than stacking with it.
       expect(root.querySelectorAll('.wc-panel').length).toBe(1);
+    });
+  });
+
+  describe('the vibration of a press', () => {
+    let vibrate: jasmine.Spy;
+
+    const press = (target: Element) => target.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+
+    const deckWithTile = () => {
+      mount();
+      client.deck.load([folderWithWidgets('root', ['w1'])]);
+      client.app.set({ probed: true, authenticated: true, connected: true, deckRendered: true });
+      return root.querySelector('.deck-grid-tile') as HTMLElement;
+    };
+
+    beforeEach(() => {
+      vibrate = jasmine.createSpy('vibrate');
+      (window as any).LunaticDeckNative = { vibrate };
+    });
+    afterEach(() => { delete (window as any).LunaticDeckNative; });
+
+    it('buzzes for 12 ms when a tile is pressed', () => {
+      const tile = deckWithTile();
+
+      press(tile.querySelector('.deck-grid-tile-surface') as HTMLElement);
+
+      expect(vibrate).toHaveBeenCalledOnceWith(12);
+    });
+
+    it('stays quiet on a tile that is unavailable', () => {
+      const tile = deckWithTile();
+      tile.setAttribute('data-unavailable', '');
+
+      press(tile);
+
+      expect(vibrate).not.toHaveBeenCalled();
+    });
+
+    it('stays quiet when the press lands on the deck and not on a tile', () => {
+      deckWithTile();
+
+      press(root.querySelector('.wc-deck') as HTMLElement);
+
+      expect(vibrate).not.toHaveBeenCalled();
+    });
+
+    it('does nothing at all without the bridge', () => {
+      delete (window as any).LunaticDeckNative;
+      const tile = deckWithTile();
+
+      expect(() => press(tile)).not.toThrow();
     });
   });
 
@@ -428,7 +517,7 @@ describe('Shell', () => {
   it('relabels the settings gear when the UI language changes, without a reload', () => {
     const shell = mount();
     client.app.set({ probed: true, authenticated: true, deckRendered: true });
-    const trigger = root.querySelector('.wc-client-settings-trigger') as HTMLElement;
+    const trigger = railGear();
     expect(trigger.getAttribute('aria-label')).toBe(text(ClientAppStrings.WebClient.Settings.OpenSettings));
 
     client.localization.apply({
@@ -443,13 +532,13 @@ describe('Shell', () => {
   it('switches an open settings dialog to the new UI language without closing it', () => {
     const shell = mount();
     client.app.set({ probed: true, authenticated: true, deckRendered: true });
-    (root.querySelector('.wc-client-settings-trigger') as HTMLElement).click();
+    railGear().click();
     const dialog = document.querySelector('.wc-client-settings-dialog') as HTMLElement;
-    const dark = Array.prototype.filter.call(
+    const simple = Array.prototype.filter.call(
       dialog.querySelectorAll('.wc-seg-option'),
-      (option: HTMLElement) => option.textContent === text(ClientAppStrings.Settings.Appearance.Dark),
+      (option: HTMLElement) => option.textContent === text(ClientAppStrings.WebClient.Rendering.Simple),
     )[0] as HTMLButtonElement;
-    dark.focus();
+    simple.focus();
     const englishSignOut = text(ClientAppStrings.WebClient.Account.SignOut);
 
     client.localization.apply({
@@ -457,7 +546,7 @@ describe('Shell', () => {
       translations: {
         [Strings.Settings.Title]: 'Einstellungen',
         [ClientAppStrings.WebClient.Settings.DisplaySection]: 'Anzeige',
-        [ClientAppStrings.Settings.Appearance.Dark]: 'Dunkel',
+        [ClientAppStrings.WebClient.Rendering.Simple]: 'Einfach',
         [ClientAppStrings.WebClient.Account.SignOut]: 'Abmelden',
         [Strings.Common.Close]: 'Schließen',
       },
@@ -470,8 +559,8 @@ describe('Shell', () => {
     expect(dialog.textContent).toContain('Anzeige');
     expect(dialog.textContent).toContain('Abmelden');
     expect(dialog.textContent).not.toContain(englishSignOut);
-    expect(dark.textContent).toBe('Dunkel');
-    expect(document.activeElement).withContext('focus stays where it was').toBe(dark);
+    expect(simple.textContent).toBe('Einfach');
+    expect(document.activeElement).withContext('focus stays where it was').toBe(simple);
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
   });
@@ -570,6 +659,103 @@ describe('Shell', () => {
     // A showing screensaver holds a capture-phase key listener on the document, and only a real settings
     // change hides it: toggled so a spec that never turned it on still tears its screensaver down.
     afterEach(() => { settings(true); settings(false); });
+
+    describe('with the Android bridge', () => {
+      let native: { dimAfterSeconds: number; screensaverEnabled: boolean; setDimmed: jasmine.Spy };
+
+      beforeEach(() => {
+        native = { dimAfterSeconds: 30, screensaverEnabled: true, setDimmed: jasmine.createSpy('setDimmed') };
+        (window as any).LunaticDeckNative = {
+          setDimmed: native.setDimmed,
+          dimAfterSeconds: () => native.dimAfterSeconds,
+          screensaverEnabled: () => native.screensaverEnabled,
+        };
+      });
+      afterEach(() => { delete (window as any).LunaticDeckNative; });
+
+      const touch = (target: EventTarget, type = 'pointerdown') => target.dispatchEvent(pointerEvent(type));
+
+      it('takes the idle time from the phone and ignores the host device settings', () => {
+        mountWithIdle();
+        showDeck();
+        settings(false, 600);
+
+        expect(pending.length).toBe(1);
+        expect(pending[0].delayMs).toBe(30000);
+      });
+
+      it('never goes idle when the phone says 0 seconds', () => {
+        native.dimAfterSeconds = 0;
+        mountWithIdle();
+        showDeck();
+        settings(true, 60);
+
+        expect(pending.length).toBe(0);
+      });
+
+      it('reads the phone settings again when the user changes them', () => {
+        mountWithIdle();
+        showDeck();
+        expect(pending[0].delayMs).toBe(30000);
+
+        native.dimAfterSeconds = 90;
+        window.dispatchEvent(new Event('lunaticdeck-native-settings'));
+
+        expect(pending.length).toBe(1);
+        expect(pending[0].delayMs).toBe(90000);
+      });
+
+      it('dims the screen when the screensaver covers the deck and brightens it when it is dismissed', async () => {
+        mountWithIdle();
+        showDeck();
+        fire();
+        await settle();
+
+        expect(native.setDimmed.calls.allArgs()).toEqual([[true]]);
+        expect(root.querySelector('.wc-screensaver')).not.toBeNull();
+
+        touch(root.querySelector('.wc-screensaver') as HTMLElement);
+
+        expect(native.setDimmed.calls.allArgs()).toEqual([[true], [false]]);
+      });
+
+      it('dims without a screensaver when the phone turned the screensaver off, and brightens on the next touch', async () => {
+        native.screensaverEnabled = false;
+        mountWithIdle();
+        showDeck();
+        fire();
+        await settle();
+
+        expect(native.setDimmed.calls.allArgs()).toEqual([[true]]);
+        expect(opens).toBe(0);
+        expect((root.querySelector('.wc-screensaver') as HTMLElement | null)?.hidden ?? true).toBeTrue();
+
+        touch(document.body);
+
+        expect(native.setDimmed.calls.allArgs()).toEqual([[true], [false]]);
+      });
+
+      it('brightens the screen when the connection drops while it is dimmed', async () => {
+        mountWithIdle();
+        showDeck();
+        fire();
+        await settle();
+
+        client.app.set({ connected: false });
+
+        expect(native.setDimmed.calls.mostRecent().args).toEqual([false]);
+      });
+    });
+
+    it('does not ask a browser without the bridge to dim anything', async () => {
+      mountWithIdle();
+      showDeck();
+      settings(true, 60);
+      fire();
+      await settle();
+
+      expect(root.querySelector('.wc-screensaver')).not.toBeNull();
+    });
 
     it('shows nothing for a device that never turned it on', () => {
       mountWithIdle();
@@ -1279,6 +1465,9 @@ describe('Shell', () => {
     const gear = (within: HTMLElement = root) =>
       within.querySelector('.wc-client-settings-trigger') as HTMLElement;
     const gearHidden = (within: HTMLElement = root) => gear(within).hasAttribute('hidden');
+    const rail = (within: HTMLElement = root) => within.querySelector('.wc-app-rail') as HTMLElement;
+    const railShown = (within: HTMLElement = root) => !rail(within).hasAttribute('hidden');
+    const railed = (within: HTMLElement = root) => within.classList.contains('wc-root-railed');
     const sidebar = (within: HTMLElement = root) => within.querySelector('.wc-edge-sidebar');
     const tileSurface = (widgetId = 'w1') =>
       root.querySelector(`[data-widget-id="${widgetId}"] .deck-grid-tile-surface`) as HTMLElement;
@@ -1339,7 +1528,8 @@ describe('Shell', () => {
 
       swipe();
 
-      expect(gearHidden()).toBeFalse();
+      expect(railShown()).toBeTrue();
+      expect(gearHidden()).toBeTrue();
       expect(sidebar()).toBeNull();
     });
 
@@ -1349,11 +1539,81 @@ describe('Shell', () => {
 
       setHidden(true);
       expect(gearHidden()).toBeTrue();
+      expect(railShown()).toBeFalse();
 
       setHidden(false);
-      expect(gearHidden()).toBeFalse();
+      expect(gearHidden()).toBeTrue();
+      expect(railShown()).toBeTrue();
       swipe();
       expect(sidebar()).toBeNull();
+    });
+
+    it('shows a rail on the left of the deck, in place of the floating gear, while the setting is off', () => {
+      mountWith();
+      showDeck();
+
+      expect(client.app.screen.get()).toBe('deck');
+      expect(railShown()).toBeTrue();
+      expect(rail().tagName).toBe('ASIDE');
+      expect(rail().getAttribute('aria-label')).toBe(text(ClientAppStrings.WebClient.Settings.Sidebar));
+      expect(rail().querySelectorAll('button').length).toBe(1);
+      expect(gearHidden()).toBeTrue();
+      expect(railed()).toBeTrue();
+    });
+
+    it('shows the rail on the connecting screen too', () => {
+      mountWith();
+      client.app.set({ probed: true, authenticated: true });
+
+      expect(client.app.screen.get()).toBe('connecting');
+      expect(railShown()).toBeTrue();
+      expect(gearHidden()).toBeTrue();
+    });
+
+    it('opens the settings from the rail gear', () => {
+      mountWith();
+      showDeck();
+
+      (rail().querySelector('button') as HTMLElement).click();
+
+      expect(document.querySelector('.wc-client-settings-backdrop')).not.toBeNull();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+
+    it('has no rail, uses the full width and keeps the edge swipe while the device hides the button', () => {
+      mountWith();
+      showDeck();
+
+      setHidden(true);
+      expect(railShown()).toBeFalse();
+      expect(railed()).toBeFalse();
+
+      swipe(tileSurface(), 10, 48);
+      expect(sidebar()).not.toBeNull();
+    });
+
+    it('marks the root for the rail only while the rail is shown', () => {
+      mountWith();
+      expect(railed()).toBeFalse();
+
+      showDeck();
+      expect(railed()).toBeTrue();
+
+      setHidden(true);
+      expect(railed()).toBeFalse();
+
+      setHidden(false);
+      expect(railed()).toBeTrue();
+
+      client.app.set({ authenticated: false, deckRendered: false });
+      expect(railed()).toBeFalse();
+    });
+
+    it('keeps the floating gear and no rail on a screen that is not the deck', () => {
+      mountWith();
+      client.app.set({ probed: true, setupRequired: true });
+      expect(railShown()).toBeFalse();
+      expect(gearHidden()).toBeFalse();
     });
 
     it('starts hidden from the last known value after a reload, before the host has answered', () => {
@@ -1388,13 +1648,16 @@ describe('Shell', () => {
 
       client.app.set({ probed: true, setupRequired: true });
       expect(gearHidden()).toBeFalse();
+      expect(railShown()).toBeFalse();
 
       client.app.set({ setupRequired: false });
       expect(client.app.screen.get()).toBe('signedOut');
       expect(gearHidden()).toBeFalse();
+      expect(railShown()).toBeFalse();
 
       client.app.set({ authenticated: true });
       expect(gearHidden()).toBeTrue();
+      expect(railShown()).toBeFalse();
     });
 
     it('opens a sidebar on a swipe in from the left edge, whose one button opens the settings', () => {
