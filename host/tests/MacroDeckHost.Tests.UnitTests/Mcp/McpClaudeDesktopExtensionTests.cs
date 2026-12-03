@@ -203,7 +203,9 @@ public partial class McpEndpointTests
 				MacroDeckDataRootResolver.DataDirectoryEnvironmentVariable => null,
 				_ => current.GetEnvironmentVariable(name)
 			},
-			FileExists = _ => false
+			// A non-portable install is a packaged one: an unmarked Production build folder counts as portable.
+			FileExists = path => !portable
+				&& Path.GetFileName(path) == MacroDeckDataRootResolver.PackagedMarkerFileName
 		};
 	}
 

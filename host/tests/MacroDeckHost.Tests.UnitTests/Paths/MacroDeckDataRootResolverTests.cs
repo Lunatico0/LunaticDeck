@@ -107,7 +107,7 @@ public class MacroDeckDataRootResolverTests
 			new Dictionary<string, string> { ["APPDATA"] = appData });
 
 		Assert.That(MacroDeckDataRootResolver.Resolve(environment),
-			Is.EqualTo(ChannelDefault(Path.Combine(appData, "MacroDeck"))));
+			Is.EqualTo(ChannelDefault(Path.Combine(appData, BuildConfig.DataRootDirectoryName))));
 	}
 
 	[Test]
@@ -116,7 +116,7 @@ public class MacroDeckDataRootResolverTests
 		var environment = CreateEnvironment(DataRootPlatform.Windows, true);
 
 		Assert.That(MacroDeckDataRootResolver.Resolve(environment),
-			Is.EqualTo(ChannelDefault(Path.Combine(_homeDirectory, "AppData", "Roaming", "MacroDeck"))));
+			Is.EqualTo(ChannelDefault(Path.Combine(_homeDirectory, "AppData", "Roaming", BuildConfig.DataRootDirectoryName))));
 	}
 
 	[Test]
@@ -125,7 +125,7 @@ public class MacroDeckDataRootResolverTests
 		var environment = CreateEnvironment(DataRootPlatform.MacOs, true);
 
 		Assert.That(MacroDeckDataRootResolver.Resolve(environment),
-			Is.EqualTo(ChannelDefault(Path.Combine(_homeDirectory, "Library", "Application Support", "MacroDeck"))));
+			Is.EqualTo(ChannelDefault(Path.Combine(_homeDirectory, "Library", "Application Support", BuildConfig.DataRootDirectoryName))));
 	}
 
 	[Test]
@@ -137,7 +137,7 @@ public class MacroDeckDataRootResolverTests
 			new Dictionary<string, string> { ["XDG_DATA_HOME"] = xdgDataHome });
 
 		Assert.That(MacroDeckDataRootResolver.Resolve(environment),
-			Is.EqualTo(ChannelDefault(Path.Combine(xdgDataHome, "MacroDeck"))));
+			Is.EqualTo(ChannelDefault(Path.Combine(xdgDataHome, BuildConfig.DataRootDirectoryName))));
 	}
 
 	[Test]
@@ -146,7 +146,7 @@ public class MacroDeckDataRootResolverTests
 		var environment = CreateEnvironment(DataRootPlatform.Linux, true);
 
 		Assert.That(MacroDeckDataRootResolver.Resolve(environment),
-			Is.EqualTo(ChannelDefault(Path.Combine(_homeDirectory, ".local", "share", "MacroDeck"))));
+			Is.EqualTo(ChannelDefault(Path.Combine(_homeDirectory, ".local", "share", BuildConfig.DataRootDirectoryName))));
 	}
 
 	[Test]
@@ -218,7 +218,7 @@ public class MacroDeckDataRootResolverTests
 
 		Assert.Multiple(() =>
 		{
-			Assert.That(MacroDeckDataRootResolver.Resolve(environment), Is.EqualTo(Path.Combine(appData, "MacroDeck")));
+			Assert.That(MacroDeckDataRootResolver.Resolve(environment), Is.EqualTo(Path.Combine(appData, BuildConfig.DataRootDirectoryName)));
 			Assert.That(MacroDeckDataRootResolver.IsPortable(environment), Is.False);
 		});
 	}
