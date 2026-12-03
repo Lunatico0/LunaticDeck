@@ -45,7 +45,7 @@ Cada etapa termina en una puerta: si no se cumple, no se pasa a la siguiente. Si
 
 ## Etapa 7 · Integraciones Lunatic
 
-- [ ] LunaticAsist: hasta 3 sugerencias y `GET /api/deck` con su evento SSE (`07-lunatic-assist.md`). En ese repo.
+- [ ] LunaticAsist: hasta 2 sugerencias y `GET /api/deck` con su evento SSE (`07-lunatic-assist.md`). En ese repo.
 - [ ] lunatic-battery: named pipe y `--dump-pipe` (`08-lunatic-battery.md`). En ese repo.
 - [ ] Integraciones `LunaticAssist` y `LunaticBattery` en el host, con sus widgets adaptables, variables y acciones.
 

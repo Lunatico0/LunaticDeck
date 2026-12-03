@@ -40,12 +40,13 @@ Elegido sobre HTTP porque las dos apps son .NET 10 y `System.IO.Pipes` viene en 
 
 ```json
 {"type":"snapshot","version":1,"trayMode":"PerDevice","devices":[
-  {"id":"razer-…","name":"Razer Viper","displayName":"Mouse","kind":"Mouse","source":"VendorHid",
+  {"id":"razer-…","displayName":"Mouse","kind":"Mouse",
    "percent":82,"charge":"Discharging","level":"High","litSegments":7,
    "lowThreshold":20,"pinned":false,"hidden":false,"lastReadAt":"2026-11-28T15:40:12Z"}
 ]}
 ```
 
+- Solo viaja `displayName`, el nombre que se le da en la app. Ni el nombre del hardware ni el origen (Patricio, 2026-12-03): ocupan lugar y el deck no los muestra.
 - `level` y `litSegments` se calculan en Battery con `LevelColor` y `RingSegments`, para que bandeja y deck nunca difieran.
 - El cliente puede saludar con `{"type":"hello","client":"LunaticDeck","version":1}`. Battery ignora lo que no conoce.
 - Agregar `BatteryDisplay.App.exe --dump-pipe`: se conecta como cliente e imprime lo que recibe, para probar sin el deck.

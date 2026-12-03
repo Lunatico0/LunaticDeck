@@ -10,7 +10,7 @@ Diseño: `design/screens/telefono/R3Assist.png` (cuatro estados × tres tamaños
 |---|---|---|
 | 1 × 1 | Avatar del asistente con aro de estado y badge rojo con la cantidad sin contestar. Texto "Assist" | Abre una carpeta con el widget grande |
 | 2 × 1 | Avatar con badge, resumen del último mensaje (dos líneas) y su primera respuesta rápida | La respuesta rápida la manda; el resto abre el widget grande |
-| 2 × 2 o más | Encabezado, estado, último mensaje con desplazamiento y hasta tres respuestas rápidas (tantas como columnas) | Cada respuesta se manda y el badge baja |
+| 2 × 2 o más | Encabezado, estado, último mensaje con desplazamiento y hasta dos respuestas rápidas: dos solo si entran, si no una | Cada respuesta se manda y el badge baja |
 
 | Estado | Aro / punto | Texto |
 |---|---|---|
@@ -35,7 +35,7 @@ Se construye con el DSL de UI del host (`MacroDeck.Ui`) y diseños responsivos p
 
 ## Cambios en el repo LunaticAsist
 
-1. En `public/suggest.js`, guardar hasta 3 sugerencias en lugar de una (el widget grande muestra hasta 3). Revisar que la interfaz web y `lib/widget.mjs` sigan bien con más de una.
+1. En `public/suggest.js`, guardar hasta 2 sugerencias en lugar de una, y que el prompt (`SUGGEST_HELP`) pida hasta 2. Nunca 3: las respuestas del asistente suelen ser largas y no entran (Patricio, 2026-12-03). Revisar que la interfaz web y `lib/widget.mjs` sigan bien con más de una.
 2. Agregar `GET /api/deck`, liviano, porque `/api/chat` calcula el costo de cada conversación en cada llamada:
 
 ```json
@@ -47,7 +47,7 @@ Se construye con el DSL de UI del host (`MacroDeck.Ui`) y diseños responsivos p
     "conversationId": "…",
     "summary": "¿Sigo con el host liviano?",
     "content": "Terminé la etapa 3 de LunaticDeck: …",
-    "suggestions": ["Seguí", "Ver resumen", "Después"],
+    "suggestions": ["Seguí", "Después"],
     "ts": "2026-11-28T15:41:00Z"
   }
 }
