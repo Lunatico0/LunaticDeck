@@ -50,5 +50,5 @@ Las etapas 4 y 5 se pueden hacer en paralelo. Cada una cierra midiendo contra `d
 
 - Nombre: **LunaticDeck**. ID de la app Android: `app.codebypittana.lunaticDeck`.
 - PC: Windows. Teléfono de referencia: Galaxy A12 SM-A125M (Helio P35, Android 12). La app soporta Android 10 o más nuevo.
-- Idiomas: español (voseo) e inglés.
+- Idiomas: español neutro e inglés.
 - Licencia: Apache-2.0, como el original. Se conservan `LICENSE`, `NOTICE` y `THIRD-PARTY-NOTICES`.

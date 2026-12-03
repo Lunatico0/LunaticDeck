@@ -14,7 +14,7 @@ Todo esto está cerrado. Si algo del código empuja a cambiarlo, se le pregunta 
 | iOS | No se hace app. Si alguien quiere, usa el web client como PWA (requiere HTTPS en el host) |
 | Editor | Solo en la PC. El teléfono nunca edita el deck |
 | Control del teléfono desde el deck | No. Brillo, vibración y pantalla se configuran en la app, no ocupan teclas. El protocolo Companion del host no se implementa |
-| Idiomas | Español (voseo) e inglés |
+| Idiomas | Español neutro e inglés (Patricio, 2026-12-03: el voseo no hace falta) |
 | Web client | Se viste con Lunatic Console. Es la base del deck dentro de la app Android (ver `03-app-android.md`) |
 | Landing | Más adelante, cuando la app ya esté en uso. Mientras tanto, los releases de GitHub |
 

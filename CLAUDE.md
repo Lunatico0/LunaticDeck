@@ -25,7 +25,7 @@ Este repo es un fork de Macro Deck 3 (Apache-2.0). Reemplaza al `CLAUDE.md` orig
 
 ## Textos
 
-11. Todo texto visible sale de recursos de localización, en español (rioplatense, con voseo) e inglés. No se traducen los otros 17 idiomas del original: se quitan.
+11. Todo texto visible sale de recursos de localización, en español (neutro alcanza; no hace falta voseo) e inglés. No se traducen los otros 17 idiomas del original: se quitan.
 12. Botones con verbo y objeto ("Emparejar teléfono"). Errores que dicen qué pasó y cómo seguir. Sin emoji y sin signos de exclamación salvo un éxito real.
 
 ## Recursos

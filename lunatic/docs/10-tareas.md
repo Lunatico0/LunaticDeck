@@ -64,11 +64,15 @@ Va cuando ya está todo lo demás, antes de la firma (Patricio, 2026-12-03).
 
 ## Etapa 8 · Lanzamiento
 
-- [ ] Clave de firma del APK, minisign de Tauri y SignPath Foundation configurados en GitHub Actions.
-- [ ] Workflow de release: instalador firmado, `latest.json`, APK firmado, `android.json`, paquetes de plugins.
+- [ ] Clave de firma del APK y minisign de Tauri configurados en GitHub Actions.
+- [ ] Workflow de release: instalador, `latest.json`, APK firmado, `android.json`, paquetes de plugins. El instalador sale sin firma de Authenticode hasta que llegue SignPath.
 - [ ] Guía corta de instalación en el README del repo.
 - [ ] Instalar desde cero en una PC y un teléfono limpios siguiendo solo esa guía.
 
 **Puerta:** instalación desde cero con la guía, sin ayuda.
 
 La landing se diseña y construye después, cuando la app ya esté en uso.
+
+## Más adelante (dentro de varios meses)
+
+- [ ] Firma del instalador con SignPath Foundation, para que Windows no avise "editor desconocido". Pedirla a SignPath y, con su OK, sumar la acción `signpath/github-action-submit-signing-request` al workflow de release (dependencia nueva: la aprueba Patricio en ese momento). Hace falta solo si LunaticDeck se reparte a gente que no lo conoce (Patricio, 2026-12-03).
