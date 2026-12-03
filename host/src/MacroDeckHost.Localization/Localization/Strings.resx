@@ -24251,4 +24251,106 @@ This portable copy does not update itself. Download the portable ZIP from the Lu
   <data name="Integrations.LunaticSonar.Variables.VolumeDescription" xml:space="preserve">
     <value>Volume of this SteelSeries Sonar channel, from 0 to 100. Writing it moves the channel in Sonar.</value>
   </data>
+  <data name="Integrations.LunaticAssist.Name" xml:space="preserve">
+    <value>Lunatic Assist</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Variables.State" xml:space="preserve">
+    <value>Lunatic Assist state</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Variables.StateDescription" xml:space="preserve">
+    <value>What Lunatic Assist is doing: waiting, thinking, idle, error, or off when the server does not answer.</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Variables.Unanswered" xml:space="preserve">
+    <value>Unanswered Lunatic Assist messages</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Variables.UnansweredDescription" xml:space="preserve">
+    <value>How many Lunatic Assist messages are waiting for your answer. It reads 0 when the server does not answer.</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Variables.LastSummary" xml:space="preserve">
+    <value>Last Lunatic Assist summary</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Variables.LastSummaryDescription" xml:space="preserve">
+    <value>Short summary of the last Lunatic Assist message. It is empty when the server does not answer.</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Actions.Reply.Name" xml:space="preserve">
+    <value>Reply to Lunatic Assist</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Actions.Reply.Description" xml:space="preserve">
+    <value>Sends a fixed text, or the first suggestion of the last message, to the last Lunatic Assist conversation.</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Params.Source" xml:space="preserve">
+    <value>Reply with</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Params.FixedText" xml:space="preserve">
+    <value>Fixed text</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Params.FirstSuggestion" xml:space="preserve">
+    <value>First suggestion</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Params.Text" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Errors.EnterText" xml:space="preserve">
+    <value>Type the text you want to send.</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Errors.NoSuggestion" xml:space="preserve">
+    <value>The last message has no suggestions. Pick a fixed text.</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Errors.NoConversation" xml:space="preserve">
+    <value>There is no conversation to reply to yet.</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Errors.SendFailed" xml:space="preserve">
+    <value>Lunatic Assist did not take the reply. Try again in a while.</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Errors.NotConnected" xml:space="preserve">
+    <value>The Lunatic Assist server does not answer. It reconnects on its own when it comes back.</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Config.Title" xml:space="preserve">
+    <value>Connect Lunatic Assist</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Config.Description" xml:space="preserve">
+    <value>Address of the Lunatic Assist server on this PC or your network.</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Config.UrlLabel" xml:space="preserve">
+    <value>Server address</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Config.UrlDescription" xml:space="preserve">
+    <value>For example http://127.0.0.1:4521.</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Config.InvalidUrl" xml:space="preserve">
+    <value>Type an http address, like http://127.0.0.1:4521.</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Config.UnknownStep" xml:space="preserve">
+    <value>This setup step does not exist. Start the setup again.</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Widget.Name" xml:space="preserve">
+    <value>Lunatic Assist</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Widget.Description" xml:space="preserve">
+    <value>Shows what Lunatic Assist is doing and lets you answer from the deck.</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Widget.ShortName" xml:space="preserve">
+    <value>Assist</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Widget.AvatarLetter" xml:space="preserve">
+    <value>L</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Widget.Waiting" xml:space="preserve">
+    <value>Waiting for you</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Widget.Thinking" xml:space="preserve">
+    <value>Thinking</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Widget.Idle" xml:space="preserve">
+    <value>All caught up</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Widget.Off" xml:space="preserve">
+    <value>Offline</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Widget.IdleSince" xml:space="preserve">
+    <value>No unanswered messages. The last one arrived at {time}.</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Widget.IdleNoTime" xml:space="preserve">
+    <value>No unanswered messages.</value>
+  </data>
 </root>
