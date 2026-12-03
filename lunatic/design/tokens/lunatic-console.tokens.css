@@ -42,6 +42,7 @@
   --deck-padding: 22px 26px; --deck-gap: 8px;
   --press-scale: 0.96; --press-duration: 160ms;
   --disabled-opacity: 0.45;
+  --offline-opacity: 0.6; /* Widget cuyo servidor no responde (Lunatic Assist apagado) */
   --running-bar: 3px; /* Barra inferior de la tecla ejecutando */
   --size-control: 44px; /* Alto de tecla del teclado, botón redondo y botón del diálogo */
   --pair-cell-width: 44px; --pair-cell-height: 52px; /* Caja de un dígito del código */

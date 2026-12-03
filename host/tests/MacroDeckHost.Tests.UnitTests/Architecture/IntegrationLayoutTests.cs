@@ -7,7 +7,7 @@ internal sealed partial class IntegrationLayoutTests
 {
 	private const string IntegrationsNamespace = "MacroDeckHost.Integrations";
 
-	private static readonly string[] _sharedFolders = ["Streaming", "Ui"];
+	private static readonly string[] _sharedFolders = ["LunaticShared", "Streaming", "Ui"];
 
 	private static readonly string[] _vocabulary =
 	[
