@@ -32,7 +32,8 @@ Empezá por acá y seguí el orden. Cada archivo es corto y dice qué hacer, no 
 3. **Etapa 5 · App Android.** Cáscara Kotlin con el deck del web client rediseñado.
 4. **Etapa 6 · Editor e identidad.** Editor, bandeja e instalador con Lunatic Console y el logo.
 5. **Etapa 7 · Integraciones Lunatic.** Lunatic Assist y Lunatic Battery (con cambios en sus repos).
-6. **Etapa 8 · Lanzamiento.** Firmas, releases y actualizaciones. La landing queda para después.
+6. **Etapa 7b · Deck a medida e IA.** El servidor MCP del host, probado con una IA que arma el deck desde un texto o una imagen, y el deck propio con Spotify.
+7. **Etapa 8 · Lanzamiento.** Firmas, releases y actualizaciones. La landing queda para después.
 
 Las etapas 4 y 5 se pueden hacer en paralelo. Cada una cierra midiendo contra `docs/09-recursos.md`.
 

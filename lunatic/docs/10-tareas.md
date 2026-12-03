@@ -51,6 +51,17 @@ Cada etapa termina en una puerta: si no se cumple, no se pasa a la siguiente. Si
 
 **Puerta:** los dos widgets funcionando en el deck, en los tres tamaños y con sus estados.
 
+## Etapa 7b · Deck a medida e IA
+
+Va cuando ya está todo lo demás, antes de la firma (Patricio, 2026-12-03).
+
+- [ ] Servidor MCP del host (heredado del original, `docs/src/content/docs/reference/mcp.md`): verificar que sigue andando después de las etapas 4 y 6, con tokens y la pantalla "Clientes de IA" en el editor nuevo.
+- [ ] Sacar la marca original de lo que ve el usuario del MCP (prefijo `mdmcp_` de los tokens, contrato `macrodeck-mcp/1`, extensión de Claude Desktop). Cambiar el contrato rompe clientes ya conectados: decidirlo antes.
+- [ ] Probar de punta a punta con cualquier cliente MCP: el usuario le dice a la IA qué deck quiere, o le pasa una imagen, y la IA lo arma. La imagen la lee la IA; el host solo recibe las llamadas a herramientas.
+- [ ] Armar el deck de Patricio a su gusto: la tecla de reproducir con dos estados (reproducir y pausar) que siguen a `spotify_is_playing`, con Spotify conectado.
+
+**Puerta:** una IA arma un deck que anda en el teléfono, desde un texto y desde una imagen, sin tocar el editor.
+
 ## Etapa 8 · Lanzamiento
 
 - [ ] Clave de firma del APK, minisign de Tauri y SignPath Foundation configurados en GitHub Actions.

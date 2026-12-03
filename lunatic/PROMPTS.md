@@ -50,6 +50,14 @@ Etapa 7 de LunaticDeck. Leé lunatic/docs/07-lunatic-assist.md y lunatic/docs/08
 Hay cambios en tres repos: LunaticAsist (sugerencias y /api/deck), lunatic-battery (named pipe y --dump-pipe) y este (las dos integraciones con sus widgets). Empezá por los dos repos chicos, uno por vez, y mostrame cada cambio antes de pasar al siguiente.
 ```
 
+## Etapa 7b · Deck a medida e IA
+
+```
+Etapa 7b de LunaticDeck. Leé lunatic/docs/10-tareas.md (etapa 7b) y docs/src/content/docs/reference/mcp.md (el servidor MCP que ya trae el host).
+Verificá que el servidor MCP siga andando después de las etapas 4 y 6, que su pantalla esté en el editor nuevo y que no muestre la marca original. Probalo de punta a punta: una IA arma un deck a partir de un texto y a partir de una imagen.
+Después armamos juntos mi deck, con la tecla de reproducir conectada a Spotify.
+```
+
 ## Etapa 8 · Lanzamiento
 
 ```
