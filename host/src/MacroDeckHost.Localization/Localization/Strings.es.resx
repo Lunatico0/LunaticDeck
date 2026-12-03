@@ -24323,4 +24323,52 @@ Esta copia portátil no se actualiza sola. Descarga el ZIP portátil desde el si
   <data name="Integrations.LunaticAssist.Widget.IdleNoTime" xml:space="preserve">
     <value>No hay mensajes sin contestar.</value>
   </data>
+  <data name="Integrations.LunaticBattery.Name" xml:space="preserve">
+    <value>Lunatic Battery</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Variables.Percent" xml:space="preserve">
+    <value>Batería de {name}</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Variables.PercentDescription" xml:space="preserve">
+    <value>Porcentaje de batería de {name}, tal como lo lee Lunatic Battery. Queda vacío si no hay lectura o Lunatic Battery no está abierto.</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Variables.Lowest" xml:space="preserve">
+    <value>Batería más baja</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Variables.LowestDescription" xml:space="preserve">
+    <value>El porcentaje de batería más bajo entre los dispositivos que muestra Lunatic Battery. Queda vacío si ninguno tiene lectura o Lunatic Battery no está abierto.</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Errors.NotOpen" xml:space="preserve">
+    <value>Lunatic Battery no está abierto</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Name" xml:space="preserve">
+    <value>Lunatic Battery</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Description" xml:space="preserve">
+    <value>Anillos de batería de tu mouse, teclado, auriculares y joysticks, desde Lunatic Battery.</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.PercentValue" xml:space="preserve">
+    <value>{percent}%</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.NoPercent" xml:space="preserve">
+    <value>--</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.More" xml:space="preserve">
+    <value>+{count}</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.NoDevices" xml:space="preserve">
+    <value>No hay dispositivos para mostrar</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.DeviceLabel" xml:space="preserve">
+    <value>{name}, {percent}%</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.DeviceLabelNoPercent" xml:space="preserve">
+    <value>{name}, sin lectura</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.DeviceLabelCharging" xml:space="preserve">
+    <value>{name}, {percent}%, cargando</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.DeviceLabelLow" xml:space="preserve">
+    <value>{name}, {percent}%, batería baja</value>
+  </data>
 </root>

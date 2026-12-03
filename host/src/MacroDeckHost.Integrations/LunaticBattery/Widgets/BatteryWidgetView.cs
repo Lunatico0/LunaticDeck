@@ -1,0 +1,378 @@
+using System.Globalization;
+using MacroDeck.Ui.Components;
+using MacroDeck.Ui.Dsl;
+using MacroDeck.Ui.Runtime;
+using MacroDeck.Ui.Widgets;
+using MacroDeckHost.Integrations.LunaticBattery.Models;
+using MacroDeckHost.Integrations.LunaticShared;
+using Errors = MacroDeckHost.Localization.AppStrings.Integrations.LunaticBattery.Errors;
+using Strings = MacroDeckHost.Localization.AppStrings.Integrations.LunaticBattery.Widget;
+
+namespace MacroDeckHost.Integrations.LunaticBattery.Widgets;
+
+// 1x1 (and any box that is neither clearly wide nor clearly tall): up to 4 rings in a 2x2 grid, no percent text.
+// Clearly wide: a row of rings with the percent below each. Clearly tall: a column with the percent beside each.
+// More devices than places: the devices to watch plus "+N" (BatteryWidgetLayout.Fit).
+// A ring is 8 segments from 12 o'clock, clockwise; Lunatic Battery says how many are lit. Nothing animates
+// (rule 8). The level is never only a color (rule 9): the lit count, the bolt while charging, the percent in
+// words where there is room, and the accessibility label everywhere.
+internal static class BatteryWidgetView
+{
+	public const string Root = "lunaticBattery";
+
+	public const int Segments = 8;
+
+	// Each segment leaves this many degrees of gap on each side, so the 8 read as separate marks.
+	private const double SegmentGap = 3;
+	private const double OuterRadius = 0.5;
+	private const double InnerRadius = 0.36;
+
+	// Rows and columns get 6 places from this many cells along their long side, 4 below it.
+	private const double LargeExtent = 2.5;
+	private const double WideAspect = 1.5;
+	private const double TallAspect = 0.67;
+
+	// The device glyphs arrived in the second ui.icon group.
+	private const int IconVersion = 2;
+
+	private static readonly UiLength _gridRing = UiLength.Capped(0.36, 44);
+	private static readonly UiLength _lineRing = UiLength.Capped(0.38, 46);
+	private static readonly UiSize _kindIcon = UiSize.Capped(0.16, 20);
+	private static readonly UiSize _boltIcon = UiSize.Capped(0.12, 14);
+	private static readonly UiLength _text = UiLength.Capped(0.1, 12);
+	private static readonly UiLength _minText = UiLength.Capped(0.08, 10);
+	private static readonly UiLength _gap = UiLength.Capped(0.04, 5);
+
+	public static UiElement Build(UiState<BatteryWidgetState> state, int cornerRadius = UiWidgetSafeArea.DefaultCornerRadius)
+	{
+		ArgumentNullException.ThrowIfNull(state);
+
+		var padding = UiWidgetSafeArea.For(cornerRadius);
+
+		return new UiModifier
+		{
+			Key = Root,
+			Opacity = UiValue.From(() => state.Value.IsOpen ? 1d : LunaticPalette.OfflineOpacity),
+			Child = new UiResponsive
+			{
+				Key = "layout",
+				Default = Grid(state, padding),
+				Variants =
+				[
+					new UiResponsiveVariant
+					{
+						MinAspect = WideAspect,
+						MinWidth = LargeExtent,
+						Content = Line("row6", state, padding, BatteryWidgetState.LargeCapacity, true)
+					},
+					new UiResponsiveVariant
+					{
+						MinAspect = WideAspect,
+						Content = Line("row4", state, padding, BatteryWidgetState.SmallCapacity, true)
+					},
+					new UiResponsiveVariant
+					{
+						MaxAspect = TallAspect,
+						MinHeight = LargeExtent,
+						Content = Line("column6", state, padding, BatteryWidgetState.LargeCapacity, false)
+					},
+					new UiResponsiveVariant
+					{
+						MaxAspect = TallAspect,
+						Content = Line("column4", state, padding, BatteryWidgetState.SmallCapacity, false)
+					}
+				]
+			}
+		};
+	}
+
+	internal static string LevelColor(DeviceLevel level)
+	{
+		return level switch
+		{
+			DeviceLevel.High => LunaticPalette.Success,
+			DeviceLevel.Medium => LunaticPalette.Warning,
+			DeviceLevel.Low => LunaticPalette.Danger,
+			DeviceLevel.Charging => LunaticPalette.Info,
+			_ => LunaticPalette.InkMuted
+		};
+	}
+
+	internal static string KindIcon(DeviceKind kind)
+	{
+		return kind switch
+		{
+			DeviceKind.Mouse => UiIcons.DeviceMouse,
+			DeviceKind.Keyboard => UiIcons.DeviceKeyboard,
+			DeviceKind.Headset => UiIcons.DeviceHeadphones,
+			DeviceKind.Gamepad => UiIcons.DeviceGamepad,
+			_ => UiIcons.Battery
+		};
+	}
+
+	// What an older reader draws instead of a version 2 glyph: the nearest version 1 one.
+	internal static string FallbackKindIcon(DeviceKind kind)
+	{
+		return kind switch
+		{
+			DeviceKind.Headset => UiIcons.MusicNote,
+			DeviceKind.Other => UiIcons.Zap,
+			_ => UiIcons.DeviceDesktop
+		};
+	}
+
+	// Segment `index` (0 at 12 o'clock, clockwise) as a closed band between the outer and the inner circle,
+	// in the 0..1 box of a path shape.
+	internal static string SegmentPath(int index)
+	{
+		ArgumentOutOfRangeException.ThrowIfNegative(index);
+		ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Segments);
+
+		var step = 360d / Segments;
+		var from = index * step + SegmentGap;
+		var to = (index + 1) * step - SegmentGap;
+		var outer = Number(OuterRadius);
+		var inner = Number(InnerRadius);
+
+		return $"M{Point(from, OuterRadius)} A{outer} {outer} 0 0 1 {Point(to, OuterRadius)} "
+			+ $"L{Point(to, InnerRadius)} A{inner} {inner} 0 0 0 {Point(from, InnerRadius)} Z";
+	}
+
+	private static string Point(double degrees, double radius)
+	{
+		var radians = degrees * Math.PI / 180d;
+		return Number(0.5 + radius * Math.Sin(radians)) + " " + Number(0.5 - radius * Math.Cos(radians));
+	}
+
+	private static string Number(double value)
+	{
+		return Math.Clamp(Math.Round(value, 4), 0d, 1d).ToString("0.####", CultureInfo.InvariantCulture);
+	}
+
+	private static UiStack Grid(UiState<BatteryWidgetState> state, UiSize padding)
+	{
+		BatteryFit Fit() => state.Value.FitFor(BatteryWidgetState.SmallCapacity);
+
+		return new UiStack
+		{
+			Key = "grid",
+			Direction = UiComponentDirections.Vertical,
+			Align = UiComponentAlignments.Center,
+			Justify = UiComponentJustify.Center,
+			Padding = padding,
+			Gap = _gap,
+			Children =
+			[
+				Message(state),
+				GridRow("gridRow0", [Slot(0, Fit, _gridRing, null), Slot(1, Fit, _gridRing, null)]),
+				GridRow("gridRow1", [Slot(2, Fit, _gridRing, null), Slot(3, Fit, _gridRing, null), More(Fit)])
+			]
+		};
+	}
+
+	private static UiStack GridRow(string key, IReadOnlyList<UiElement> children)
+	{
+		return new UiStack
+		{
+			Key = key,
+			Direction = UiComponentDirections.Horizontal,
+			Align = UiComponentAlignments.Center,
+			Justify = UiComponentJustify.Center,
+			Gap = _gap,
+			Children = children
+		};
+	}
+
+	private static UiStack Line(string key, UiState<BatteryWidgetState> state, UiSize padding, int capacity, bool wide)
+	{
+		BatteryFit Fit() => state.Value.FitFor(capacity);
+
+		var slotDirection = wide ? UiComponentDirections.Vertical : UiComponentDirections.Horizontal;
+
+		return new UiStack
+		{
+			Key = key,
+			Direction = wide ? UiComponentDirections.Horizontal : UiComponentDirections.Vertical,
+			Align = UiComponentAlignments.Center,
+			Justify = UiComponentJustify.Center,
+			Padding = padding,
+			Gap = _gap,
+			Children =
+			[
+				Message(state),
+				.. Enumerable.Range(0, capacity).Select(index => Slot(index, Fit, _lineRing, slotDirection)),
+				More(Fit)
+			]
+		};
+	}
+
+	// One place: the ring, plus the percent below or beside it when `direction` is set.
+	private static UiWhen Slot(int index, Func<BatteryFit> fit, UiLength size, string? direction)
+	{
+		LunaticBatteryDevice? Device() => fit().Shown.ElementAtOrDefault(index);
+
+		return new UiWhen
+		{
+			Key = $"p{index}Gate",
+			Condition = () => fit().Shown.Count > index,
+			Content = () => new UiStack
+			{
+				Key = $"p{index}",
+				Direction = direction ?? UiComponentDirections.Vertical,
+				Align = UiComponentAlignments.Center,
+				Justify = UiComponentJustify.Center,
+				Gap = _gap,
+				Children = direction is null
+					? [Ring(index, Device, size)]
+					: [Ring(index, Device, size), Percent(index, Device)]
+			}
+		};
+	}
+
+	private static UiModifier Ring(int index, Func<LunaticBatteryDevice?> device, UiLength size)
+	{
+		return new UiModifier
+		{
+			Key = $"p{index}ring",
+			Frame = new UiFrame { Width = size, Height = size },
+			AccessibilityLabel = UiText.Optional(() => Label(device())),
+			Child = new UiLayer
+			{
+				Key = $"p{index}layer",
+				Children =
+				[
+					.. Enumerable.Range(0, Segments).Select(segment => new UiShape
+					{
+						Key = $"p{index}seg{segment}",
+						Shape = UiComponentShapes.Path,
+						Path = UiValue.Of(SegmentPath(segment)),
+						Color = UiValue.From(() => device() is { } lit && segment < lit.LitSegments
+							? LevelColor(lit.Level)
+							: LunaticPalette.ControlEdge)
+					}),
+					new UiStack
+					{
+						Key = $"p{index}center",
+						Align = UiComponentAlignments.Center,
+						Justify = UiComponentJustify.Center,
+						Children =
+						[
+							new UiIcon
+							{
+								Key = $"p{index}kind",
+								Icon = UiValue.From(() => KindIcon(device()?.Kind ?? DeviceKind.Other)),
+								Size = _kindIcon,
+								Color = UiValue.Of(LunaticPalette.Ink),
+								RequiredComponentVersion = IconVersion,
+								Fallback = new UiIcon
+								{
+									Key = $"p{index}kindFallback",
+									Icon = UiValue.From(() => FallbackKindIcon(device()?.Kind ?? DeviceKind.Other)),
+									Size = _kindIcon,
+									Color = UiValue.Of(LunaticPalette.Ink)
+								}
+							}
+						]
+					},
+					new UiStack
+					{
+						Key = $"p{index}boltCorner",
+						Direction = UiComponentDirections.Horizontal,
+						Justify = UiComponentJustify.End,
+						Align = UiComponentAlignments.End,
+						Children =
+						[
+							new UiWhen
+							{
+								Key = $"p{index}boltGate",
+								Condition = () => device()?.Level == DeviceLevel.Charging,
+								Content = () => new UiIcon
+								{
+									Key = $"p{index}bolt",
+									Icon = UiIcons.Zap,
+									Size = _boltIcon,
+									Color = UiValue.Of(LunaticPalette.Info)
+								}
+							}
+						]
+					}
+				]
+			}
+		};
+	}
+
+	private static UiTextRun Percent(int index, Func<LunaticBatteryDevice?> device)
+	{
+		return new UiTextRun
+		{
+			Key = $"p{index}percent",
+			Text = UiText.Optional(() => device()?.Percent is { } percent
+				? Strings.PercentValue(percent.ToString(CultureInfo.InvariantCulture))
+				: Strings.NoPercent()),
+			Size = _text,
+			MinSize = _minText,
+			Weight = UiComponentTextWeights.SemiBold,
+			Color = UiValue.From(() => device()?.Level == DeviceLevel.Low ? LunaticPalette.Danger : LunaticPalette.Ink),
+			MaxLines = 1
+		};
+	}
+
+	private static UiWhen More(Func<BatteryFit> fit)
+	{
+		return new UiWhen
+		{
+			Key = "moreGate",
+			Condition = () => fit().More > 0,
+			Content = () => new UiTextRun
+			{
+				Key = "more",
+				Text = UiText.Optional(() => Strings.More(fit().More.ToString(CultureInfo.InvariantCulture))),
+				Size = _text,
+				MinSize = _minText,
+				Weight = UiComponentTextWeights.SemiBold,
+				Color = UiValue.Of(LunaticPalette.InkMuted),
+				MaxLines = 1
+			}
+		};
+	}
+
+	private static UiWhen Message(UiState<BatteryWidgetState> state)
+	{
+		return new UiWhen
+		{
+			Key = "messageGate",
+			Condition = () => state.Value.Devices.Count == 0,
+			Content = () => new UiTextRun
+			{
+				Key = "message",
+				Text = UiText.Optional(() => state.Value.IsOpen ? Strings.NoDevices() : Errors.NotOpen()),
+				Size = _text,
+				MinSize = _minText,
+				Role = UiComponentTextRoles.Secondary,
+				Align = UiComponentAlignments.Center,
+				MaxLines = 3
+			}
+		};
+	}
+
+	private static UiText Label(LunaticBatteryDevice? device)
+	{
+		if (device is null)
+		{
+			return UiText.None();
+		}
+
+		if (device.Percent is not { } value)
+		{
+			return Strings.DeviceLabelNoPercent(device.DisplayName);
+		}
+
+		var percent = value.ToString(CultureInfo.InvariantCulture);
+		return device.Level switch
+		{
+			DeviceLevel.Charging => Strings.DeviceLabelCharging(device.DisplayName, percent),
+			DeviceLevel.Low => Strings.DeviceLabelLow(device.DisplayName, percent),
+			_ => Strings.DeviceLabel(device.DisplayName, percent)
+		};
+	}
+}
