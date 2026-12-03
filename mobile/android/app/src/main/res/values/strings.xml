@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">LunaticDeck</string>
+    <string name="discover_lang" translatable="false">en</string>
+    <string name="discover_title">Choose your PC</string>
+    <string name="discover_searching">Searching your Wi-Fi network</string>
+    <string name="discover_hint">The PC needs LunaticDeck open and has to be on the same network.</string>
+    <string name="discover_found_none">None found yet</string>
+    <string name="discover_found_one">1 found</string>
+    <string name="discover_found_other">%1$d found</string>
+    <string name="discover_add_by_ip">Add by IP</string>
+    <string name="manual_title">Add a PC by IP</string>
+    <string name="manual_address">IP address</string>
+    <string name="manual_port">Port</string>
+    <string name="manual_connect">Connect to the PC</string>
+    <string name="manual_back">Back to the list</string>
+    <string name="manual_error_address_invalid">That address is not valid. Type it like 192.168.0.24.</string>
+    <string name="manual_error_address_not_local">That address is not on your local network. Use the IP the PC has on your Wi-Fi.</string>
+    <string name="manual_error_port_invalid">The port has to be a number from 1 to 65535. If you did not change it, leave 8193.</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_back">Back to the deck</string>
+    <string name="settings_vibration">Vibrate on tap</string>
+    <string name="settings_brightness">Brightness</string>
+    <string name="settings_dim_after">Dim after</string>
+    <string name="settings_dim_1">1 min</string>
+    <string name="settings_dim_5">5 min</string>
+    <string name="settings_dim_15">15 min</string>
+    <string name="settings_dim_never">Never</string>
+    <string name="settings_screensaver">Screensaver</string>
+    <string name="settings_screensaver_hint">Clock, batteries and messages</string>
+    <string name="settings_pc">Connected PC</string>
+    <string name="settings_pc_none">None</string>
+    <string name="settings_switch_pc">Change PC</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_version">Version</string>
+    <string name="language_es" translatable="false">Español</string>
+    <string name="language_en" translatable="false">English</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_install">Update to %1$s</string>
+    <string name="update_checking">Checking for updates</string>
+    <string name="update_up_to_date">You have the latest version.</string>
+    <string name="update_available">A new version is available: %1$s.</string>
+    <string name="update_check_failed">Could not check for updates. Check the internet connection and try again.</string>
+    <string name="update_downloading">Downloading version %1$s</string>
+    <string name="update_download_failed">The update could not be downloaded. Try again in a while.</string>
+    <string name="update_verify_failed">The download did not match the published version and was discarded. Check for updates again.</string>
+    <string name="update_confirm">Confirm the install in the Android window.</string>
+    <string name="update_install_failed">The update was not installed. Try again when you are ready.</string>
+    <string name="offline_title">Connection lost</string>
+    <string name="offline_body">We cannot find %1$s on the network. We keep trying and the deck comes back as soon as it answers.</string>
+    <string name="offline_switch_pc">Change PC</string>
+</resources>

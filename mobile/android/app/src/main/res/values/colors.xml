@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mirrors the ground token in lunatic/design/tokens/lunatic-console.tokens.css. Android XML cannot read the
+         CSS token, and the window needs it so no other color flashes before the page paints. -->
+    <color name="ground">#070C10</color>
+</resources>

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LunaticDeck</title>
+<!-- The design folder is copied from lunatic/design at build time (CopyDesignAssets in app/build.gradle.kts). -->
+<link rel="stylesheet" href="../design/fonts/fonts.css">
+<link rel="stylesheet" href="../design/lunatic-console.tokens.css">
+<link rel="stylesheet" href="offline.css">
+</head>
+<body>
+<main class="screen">
+  <section class="dialog" role="alertdialog" aria-labelledby="offline-title" aria-describedby="offline-body">
+    <div class="heading">
+      <svg class="spinner" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+        <circle class="spinner-track" cx="12" cy="12" r="9"></circle>
+        <path class="spinner-arc" d="M12 3a9 9 0 0 1 9 9"></path>
+      </svg>
+      <span class="title" id="offline-title" data-text="title"></span>
+    </div>
+    <p class="body" id="offline-body" data-text="body"></p>
+    <div class="actions">
+      <button type="button" class="pill" id="switch-pc" data-text="switchPc"></button>
+    </div>
+  </section>
+</main>
+<script src="offline.js"></script>
+</body>
+</html>

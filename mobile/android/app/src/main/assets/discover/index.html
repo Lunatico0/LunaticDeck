@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LunaticDeck</title>
+<!-- The design folder is copied from lunatic/design at build time (CopyDesignAssets in app/build.gradle.kts). -->
+<link rel="stylesheet" href="../design/fonts/fonts.css">
+<link rel="stylesheet" href="../design/lunatic-console.tokens.css">
+<link rel="stylesheet" href="discover.css">
+</head>
+<body>
+<main class="screen">
+  <section class="intro">
+    <div class="brand">
+      <img class="brand-logo" src="../design/icon.svg" alt="">
+      <span class="brand-name">LunaticDeck</span>
+    </div>
+    <h1 class="title" data-text="title"></h1>
+    <div class="status">
+      <svg class="spinner" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+        <circle class="spinner-track" cx="12" cy="12" r="9"></circle>
+        <path class="spinner-arc" d="M12 3a9 9 0 0 1 9 9"></path>
+      </svg>
+      <span data-text="searching"></span>
+    </div>
+    <p class="hint" data-text="hint"></p>
+  </section>
+
+  <section class="panel" id="list-panel">
+    <div class="label" id="found" aria-live="polite"></div>
+    <div class="rows" id="rows"></div>
+    <div class="actions">
+      <button type="button" class="pill" id="add-by-ip">
+        <svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+        <span data-text="addByIp"></span>
+      </button>
+    </div>
+  </section>
+
+  <form class="panel" id="manual-panel" hidden novalidate>
+    <div class="label" data-text="manualTitle"></div>
+    <div class="fields">
+      <label class="field field-address">
+        <span class="field-label" data-text="manualAddress"></span>
+        <input class="input" id="address" type="text" inputmode="url" placeholder="192.168.0.24"
+          autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="manual-error">
+      </label>
+      <label class="field field-port">
+        <span class="field-label" data-text="manualPort"></span>
+        <input class="input" id="port" type="text" inputmode="numeric" autocomplete="off" aria-describedby="manual-error">
+      </label>
+    </div>
+    <p class="error" id="manual-error" role="alert"></p>
+    <div class="actions">
+      <button type="button" class="pill" id="manual-back" data-text="manualBack"></button>
+      <button type="submit" class="pill pill-primary" data-text="manualConnect"></button>
+    </div>
+  </form>
+</main>
+<script src="discover.js"></script>
+</body>
+</html>

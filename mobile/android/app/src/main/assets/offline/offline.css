@@ -1,0 +1,72 @@
+/*
+ * Connection lost, after lunatic/design/screens/telefono/R4Offline.html. The deck is not loaded behind
+ * it, so the dialog sits on the plain ground. Every value comes from lunatic-console.tokens.css; the
+ * amber arc says "waiting" and is static, since nothing moves at rest.
+ */
+:root {
+  --offline-padding-block: calc(var(--space-5) + var(--space-1) / 2);
+  --offline-gap: calc(var(--space-2) + var(--space-1) / 2);
+  --offline-actions-gap: calc(var(--space-1) * 1.5);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--ground);
+  color: var(--ink);
+  font: var(--text-body);
+  -webkit-tap-highlight-color: transparent;
+}
+
+button { font: inherit; color: inherit; margin: 0; }
+
+.screen {
+  height: 100%;
+  padding: var(--space-6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dialog {
+  width: var(--dialog-width);
+  max-width: 100%;
+  padding: var(--offline-padding-block) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--offline-gap);
+  background: var(--surface-raised);
+  border: 1px solid var(--edge-strong);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-float);
+}
+
+.heading { display: flex; align-items: center; gap: var(--offline-gap); }
+
+.spinner { flex: none; fill: none; stroke-width: 2.5; }
+.spinner-track { stroke: var(--edge-strong); }
+.spinner-arc { stroke: var(--warning); stroke-linecap: round; }
+
+.title { font: var(--text-subtitle); }
+
+.body { margin: 0; font: var(--text-body-sm); font-weight: 400; color: var(--ink-muted); overflow-wrap: anywhere; }
+
+.actions { display: flex; gap: var(--space-2); margin-top: var(--offline-actions-gap); }
+
+.pill {
+  height: var(--size-control);
+  padding: 0 var(--space-4);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: var(--text-body);
+  font-weight: 600;
+  background: var(--fill-subtle);
+  border: 1px solid var(--edge-strong);
+  border-radius: var(--radius-pill);
+  transition: transform var(--press-duration);
+}
+
+.pill:active { transform: scale(var(--press-scale)); }

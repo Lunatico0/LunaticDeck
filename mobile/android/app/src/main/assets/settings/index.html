@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LunaticDeck</title>
+<!-- The design folder is copied from lunatic/design at build time (CopyDesignAssets in app/build.gradle.kts). -->
+<link rel="stylesheet" href="../design/fonts/fonts.css">
+<link rel="stylesheet" href="../design/lunatic-console.tokens.css">
+<link rel="stylesheet" href="settings.css">
+</head>
+<body>
+<main class="screen">
+  <header class="top">
+    <button type="button" class="round" id="back" data-label="back">
+      <svg class="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+    </button>
+    <h1 class="title" data-text="title"></h1>
+  </header>
+
+  <div class="columns">
+    <div class="column">
+      <div class="row">
+        <div class="row-text"><div class="row-label" id="vibration-label" data-text="vibration"></div></div>
+        <button type="button" class="switch" id="vibration" role="switch" aria-labelledby="vibration-label"><span class="knob"></span></button>
+      </div>
+      <div class="row">
+        <div class="row-text"><div class="row-label" id="brightness-label" data-text="brightness"></div></div>
+        <div class="slider-group">
+          <input class="slider" id="brightness" type="range" step="1" aria-labelledby="brightness-label">
+          <span class="slider-value" id="brightness-value"></span>
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-text"><div class="row-label" id="dim-label" data-text="dimAfter"></div></div>
+        <div class="segmented" id="dim" role="radiogroup" aria-labelledby="dim-label">
+          <button type="button" class="segment" role="radio" data-value="60" data-text="dim1"></button>
+          <button type="button" class="segment" role="radio" data-value="300" data-text="dim5"></button>
+          <button type="button" class="segment" role="radio" data-value="900" data-text="dim15"></button>
+          <button type="button" class="segment" role="radio" data-value="0" data-text="dimNever"></button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-text">
+          <div class="row-label" id="screensaver-label" data-text="screensaver"></div>
+          <div class="row-hint" data-text="screensaverHint"></div>
+        </div>
+        <button type="button" class="switch" id="screensaver" role="switch" aria-labelledby="screensaver-label"><span class="knob"></span></button>
+      </div>
+    </div>
+
+    <div class="column">
+      <div class="row">
+        <div class="row-text">
+          <div class="row-label" data-text="pc"></div>
+          <div class="row-hint" id="pc-line"></div>
+        </div>
+        <button type="button" class="link" id="switch-pc" data-text="switchPc"></button>
+      </div>
+      <div class="row">
+        <div class="row-text"><div class="row-label" id="language-label" data-text="language"></div></div>
+        <div class="segmented" id="language" role="radiogroup" aria-labelledby="language-label">
+          <button type="button" class="segment" role="radio" data-value="es" data-text="languageEs" lang="es"></button>
+          <button type="button" class="segment" role="radio" data-value="en" data-text="languageEn" lang="en"></button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-text">
+          <div class="row-label">
+            <span data-text="version"></span>
+            <span class="dot" id="update-dot" aria-hidden="true" hidden></span>
+          </div>
+          <div class="row-hint mono" id="version"></div>
+          <div class="row-hint" id="update-text" aria-live="polite"></div>
+        </div>
+        <button type="button" class="pill" id="update"></button>
+      </div>
+    </div>
+  </div>
+</main>
+<script src="settings.js"></script>
+</body>
+</html>

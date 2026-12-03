@@ -1,0 +1,174 @@
+/*
+ * Settings, after lunatic/design/screens/telefono/R4Ajustes.html. Every value comes from
+ * lunatic-console.tokens.css; the few sizes the tokens lack are derived from them below. The design's
+ * radial wash is left out, like on Find PCs: no gradient backgrounds, no backdrop-filter and nothing
+ * that moves at rest.
+ */
+:root {
+  --settings-padding-inline: calc(var(--space-6) + var(--space-1));
+  --settings-round: calc(var(--size-control) - var(--space-1));
+  --settings-row: calc(var(--size-control) + var(--space-2));
+  --settings-gap-tight: calc(var(--space-2) + var(--space-1) / 2);
+  --switch-width: var(--size-control);
+  --switch-height: calc(var(--space-6) + var(--space-1) / 2);
+  --switch-knob: var(--space-5);
+  --switch-inset: calc((var(--switch-height) - var(--switch-knob)) / 2);
+  --slider-width: calc(var(--size-control) * 2 + var(--space-8));
+  --slider-track: calc(var(--space-2) - var(--space-1) / 2);
+  --slider-thumb: var(--space-5);
+  --segment-height: calc(var(--space-6) + var(--space-2) - var(--space-1) / 2);
+  --segment-padding: calc(var(--space-1) * 0.75);
+  --segment-inline: calc(var(--space-2) + var(--space-1) / 2);
+  --update-height: calc(var(--size-control) - var(--space-3) + var(--space-1) / 2);
+  --dot: var(--space-2);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--ground);
+  color: var(--ink);
+  font: var(--text-body);
+  -webkit-tap-highlight-color: transparent;
+}
+
+button, input { font: inherit; color: inherit; margin: 0; }
+button { border: 0; background: none; padding: 0; }
+
+[hidden] { display: none !important; }
+
+.screen {
+  height: 100%;
+  max-width: var(--screen-width);
+  margin: 0 auto;
+  padding: var(--space-6) var(--settings-padding-inline);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.top { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-2); }
+
+.round {
+  width: var(--settings-round);
+  height: var(--settings-round);
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  background: var(--fill-subtle);
+}
+
+.title { margin: 0; font: var(--text-title); }
+
+.icon { flex: none; fill: none; stroke: var(--ink); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+.columns { display: flex; gap: var(--space-8); }
+.column { flex: 1; min-width: 0; }
+
+.row {
+  min-height: var(--settings-row);
+  padding: var(--space-2) 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  border-bottom: 1px solid var(--edge);
+}
+
+.row-text { flex: 1; min-width: 0; }
+.row-label { display: flex; align-items: center; gap: var(--space-2); font: var(--text-body); font-weight: 500; }
+.row-hint { font: var(--text-caption); color: var(--ink-muted); overflow-wrap: anywhere; }
+.mono { font: var(--text-mono-sm); }
+
+.dot { width: var(--dot); height: var(--dot); flex: none; border-radius: var(--radius-pill); background: var(--brand-ink); }
+
+/* Toggle: the knob sits right when on, left when off, so the state never rests on color alone. */
+.switch {
+  width: var(--switch-width);
+  height: var(--switch-height);
+  flex: none;
+  position: relative;
+  border-radius: var(--radius-pill);
+  background: var(--edge-strong);
+}
+
+.switch .knob {
+  position: absolute;
+  top: var(--switch-inset);
+  left: var(--switch-inset);
+  width: var(--switch-knob);
+  height: var(--switch-knob);
+  border-radius: var(--radius-pill);
+  background: var(--ink-muted);
+}
+
+.switch[aria-checked="true"] { background: var(--brand); }
+.switch[aria-checked="true"] .knob { left: auto; right: var(--switch-inset); background: var(--on-brand); }
+
+.slider-group { display: flex; align-items: center; gap: var(--settings-gap-tight); }
+
+.slider {
+  --fill: 100%;
+  width: var(--slider-width);
+  height: var(--slider-thumb);
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  outline: none;
+}
+
+.slider::-webkit-slider-runnable-track {
+  height: var(--slider-track);
+  border-radius: var(--radius-pill);
+  background: linear-gradient(to right, var(--brand) var(--fill), var(--edge-strong) var(--fill));
+}
+
+.slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: var(--slider-thumb);
+  height: var(--slider-thumb);
+  margin-top: calc((var(--slider-track) - var(--slider-thumb)) / 2);
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+}
+
+.slider-value { width: var(--space-8); font: var(--text-mono-sm); color: var(--ink-muted); }
+
+.segmented {
+  display: flex;
+  flex: none;
+  padding: var(--segment-padding);
+  border-radius: var(--radius-pill);
+  background: var(--fill-subtle);
+}
+
+.segment {
+  height: var(--segment-height);
+  padding: 0 var(--segment-inline);
+  border-radius: var(--radius-pill);
+  font: var(--text-caption);
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.segment[aria-checked="true"] { background: var(--brand-soft); color: var(--brand-ink); }
+
+.link { flex: none; font: var(--text-body-sm); font-weight: 600; color: var(--brand-ink); }
+
+.pill {
+  height: var(--update-height);
+  flex: none;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--fill-subtle);
+  border: 1px solid var(--edge-strong);
+  font: var(--text-body-sm);
+}
+
+.pill:disabled { opacity: var(--disabled-opacity); }
+
+.round, .switch, .segment, .link, .pill { transition: transform var(--press-duration); }
+.round:active, .switch:active, .segment:active, .link:active, .pill:active:not(:disabled) { transform: scale(var(--press-scale)); }

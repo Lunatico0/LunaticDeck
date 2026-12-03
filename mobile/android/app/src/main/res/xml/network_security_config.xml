@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The host speaks plain HTTP on the LAN. A network security config can scope cleartext by domain
+     but not by IP range, so cleartext is allowed here and the app itself only ever loads the paired
+     PC, which must have a local address (OriginPolicy, LocalNetwork). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
