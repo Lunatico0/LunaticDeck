@@ -34,13 +34,24 @@ class DiscoverJsonTest {
 
     @Test
     fun encodesTheListOfPcs() {
-        val json = DiscoverJson.pcs(listOf(Pc("PC \"1\"", "192.168.0.24", 8193), Pc("B", "10.0.0.2", 7193)))
+        val json = DiscoverJson.pcs(listOf(Pc("PC \"1\"", "192.168.0.24", 8193), Pc("B", "10.0.0.2", 7193)), null)
         assertEquals(
-            "[{\"key\":\"192.168.0.24:8193\",\"name\":\"PC \\\"1\\\"\",\"host\":\"192.168.0.24\",\"port\":8193}," +
-                "{\"key\":\"10.0.0.2:7193\",\"name\":\"B\",\"host\":\"10.0.0.2\",\"port\":7193}]",
+            "[{\"key\":\"192.168.0.24:8193\",\"name\":\"PC \\\"1\\\"\",\"host\":\"192.168.0.24\",\"port\":8193,\"paired\":false}," +
+                "{\"key\":\"10.0.0.2:7193\",\"name\":\"B\",\"host\":\"10.0.0.2\",\"port\":7193,\"paired\":false}]",
             json,
         )
-        assertEquals("[]", DiscoverJson.pcs(emptyList()))
+        assertEquals("[]", DiscoverJson.pcs(emptyList(), null))
+    }
+
+    @Test
+    fun marksOnlyThePcWithTheSavedKeyAsPaired() {
+        val saved = Pc("PC 1", "192.168.0.24", 8193)
+        val json = DiscoverJson.pcs(listOf(Pc("Renamed", "192.168.0.24", 8193), Pc("B", "10.0.0.2", 7193)), saved)
+        assertEquals(
+            "[{\"key\":\"192.168.0.24:8193\",\"name\":\"Renamed\",\"host\":\"192.168.0.24\",\"port\":8193,\"paired\":true}," +
+                "{\"key\":\"10.0.0.2:7193\",\"name\":\"B\",\"host\":\"10.0.0.2\",\"port\":7193,\"paired\":false}]",
+            json,
+        )
     }
 
     @Test

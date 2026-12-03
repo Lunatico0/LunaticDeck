@@ -8,6 +8,8 @@
     <string name="discover_found_one">1 encontrada</string>
     <string name="discover_found_other">%1$d encontradas</string>
     <string name="discover_add_by_ip">Agregar por IP</string>
+    <string name="discover_badge_paired">Emparejada</string>
+    <string name="discover_badge_new">Nueva</string>
     <string name="manual_title">Agregar una PC por IP</string>
     <string name="manual_address">Dirección IP</string>
     <string name="manual_port">Puerto</string>

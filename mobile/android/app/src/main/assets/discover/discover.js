@@ -68,6 +68,11 @@
     body.appendChild(host);
     button.appendChild(body);
 
+    var badge = document.createElement('span');
+    badge.className = pc.paired ? 'row-badge row-badge-paired' : 'row-badge';
+    badge.textContent = pc.paired ? t('badgePaired') : t('badgeNew');
+    button.appendChild(badge);
+
     button.appendChild(icon('M9 6l6 6-6 6', 'icon-muted'));
     button.addEventListener('click', function () {
       if (bridge) bridge.choose(pc.key);

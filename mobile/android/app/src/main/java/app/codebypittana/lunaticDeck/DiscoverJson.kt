@@ -24,8 +24,9 @@ object DiscoverJson {
         return out.append('"').toString()
     }
 
-    fun pcs(list: List<Pc>): String = list.joinToString(",", "[", "]") { pc ->
-        "{\"key\":${quote(pc.key)},\"name\":${quote(pc.name)},\"host\":${quote(pc.host)},\"port\":${pc.port}}"
+    fun pcs(list: List<Pc>, paired: Pc?): String = list.joinToString(",", "[", "]") { pc ->
+        val isPaired = paired != null && pc.key == paired.key
+        "{\"key\":${quote(pc.key)},\"name\":${quote(pc.name)},\"host\":${quote(pc.host)},\"port\":${pc.port},\"paired\":$isPaired}"
     }
 
     fun strings(values: Map<String, String>): String =

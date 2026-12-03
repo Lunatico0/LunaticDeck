@@ -266,7 +266,7 @@ class MainActivity : Activity(), NativeBridge.Shell, DiscoveryBridge.Shell, Sett
 
     private fun pushPcs(list: List<Pc>) {
         if (!OriginPolicy.isDiscoverPage(webView.url)) return
-        webView.evaluateJavascript("window.LunaticDiscover&&window.LunaticDiscover.render(${DiscoverJson.pcs(list)})", null)
+        webView.evaluateJavascript("window.LunaticDiscover&&window.LunaticDiscover.render(${DiscoverJson.pcs(list, pc)})", null)
     }
 
     private fun setKeepScreenOn(on: Boolean) {
@@ -378,6 +378,8 @@ class MainActivity : Activity(), NativeBridge.Shell, DiscoveryBridge.Shell, Sett
             "foundOne" to text(R.string.discover_found_one),
             "foundOther" to text(R.string.discover_found_other),
             "addByIp" to text(R.string.discover_add_by_ip),
+            "badgePaired" to text(R.string.discover_badge_paired),
+            "badgeNew" to text(R.string.discover_badge_new),
             "manualTitle" to text(R.string.manual_title),
             "manualAddress" to text(R.string.manual_address),
             "manualPort" to text(R.string.manual_port),

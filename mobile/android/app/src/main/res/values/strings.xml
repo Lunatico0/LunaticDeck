@@ -9,6 +9,8 @@
     <string name="discover_found_one">1 found</string>
     <string name="discover_found_other">%1$d found</string>
     <string name="discover_add_by_ip">Add by IP</string>
+    <string name="discover_badge_paired">Paired</string>
+    <string name="discover_badge_new">New</string>
     <string name="manual_title">Add a PC by IP</string>
     <string name="manual_address">IP address</string>
     <string name="manual_port">Port</string>
