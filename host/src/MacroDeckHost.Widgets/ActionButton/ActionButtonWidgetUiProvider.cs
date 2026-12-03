@@ -50,6 +50,7 @@ public sealed class ActionButtonWidgetUiProvider : IBuiltInWidgetUiProvider
 	private readonly TimeProvider _timeProvider;
 	private readonly IIconPackCache _iconPackCache;
 	private readonly VirtualWidgetPress? _virtualPress;
+	private readonly IWidgetRunRegistry? _runs;
 
 	public ActionButtonWidgetUiProvider(
 		IFolderCache folderCache,
@@ -70,8 +71,10 @@ public sealed class ActionButtonWidgetUiProvider : IBuiltInWidgetUiProvider
 		ILocalizationResolver localization,
 		TimeProvider timeProvider,
 		IIconPackCache iconPackCache,
-		VirtualWidgetPress? virtualPress = null)
+		VirtualWidgetPress? virtualPress = null,
+		IWidgetRunRegistry? runs = null)
 	{
+		_runs = runs;
 		_iconPackCache = iconPackCache;
 		_virtualPress = virtualPress;
 		_folderCache = folderCache;
@@ -218,10 +221,15 @@ public sealed class ActionButtonWidgetUiProvider : IBuiltInWidgetUiProvider
 		// neither governs. Without this a freshly opened session paints the stored face until the next
 		// transition happens to push a new one - so a mapped button reopened after its variable moved
 		// (or a deck simply navigated back to) shows the wrong state indefinitely.
-		var resolvedState = stored
-			? await ResolveLiveStateAsync(widget.Id, cancellationToken).ConfigureAwait(false)
-			: null;
+		var live = stored
+			? await ResolveLiveAsync(widget.Id, cancellationToken).ConfigureAwait(false)
+			: default;
+		var resolvedState = live.State;
 		var activeState = new UiState<string?>(resolvedState?.Id ?? config.InitialStateId);
+
+		// Only a stored key on the deck shows tone, running and unavailable: a preview or a virtual key
+		// has no run, no provider and no integration of its own to follow.
+		var keyStatus = stored ? new ActionButtonKeyStatus(live.Tones) : null;
 		var configState = new UiState<ActionButtonWidgetData>(config);
 		var initialLabels
 			= await ResolveInitialLabelsAsync(config,
@@ -255,7 +263,10 @@ public sealed class ActionButtonWidgetUiProvider : IBuiltInWidgetUiProvider
 			variableScopeWidgetId,
 			draftData,
 			virtualWidgetId,
-			_virtualPress);
+			_virtualPress,
+			keyStatus,
+			_runs,
+			_integrations);
 
 		var element = ActionButtonWidgetView.Build(configState,
 			activeState,
@@ -265,7 +276,8 @@ public sealed class ActionButtonWidgetUiProvider : IBuiltInWidgetUiProvider
 			iconProviderState,
 			imageResource,
 			session.BuildEvents(),
-			WidgetSafeArea.RadiusOf(request.Surface));
+			WidgetSafeArea.RadiusOf(request.Surface),
+			keyStatus);
 		var view = new UiView(request.Surface, element);
 
 		session.Attach(view);
@@ -280,16 +292,27 @@ public sealed class ActionButtonWidgetUiProvider : IBuiltInWidgetUiProvider
 	/// <see cref="IWidgetStateService" /> is scoped, and this provider is a singleton.</summary>
 	private async Task<WidgetStateOption?> ResolveLiveStateAsync(Guid? widgetId, CancellationToken cancellationToken)
 	{
+		return (await ResolveLiveAsync(widgetId, cancellationToken).ConfigureAwait(false)).State;
+	}
+
+	/// <summary>Like <see cref="ResolveLiveStateAsync" />, plus the live tone of each state, so a key opens
+	/// already wearing the tone its provider defines for the state it is in.</summary>
+	private async Task<(WidgetStateOption? State, IReadOnlyDictionary<string, string>? Tones)> ResolveLiveAsync(
+		Guid? widgetId,
+		CancellationToken cancellationToken)
+	{
 		if (widgetId is not { } id)
 		{
-			return null;
+			return default;
 		}
 
 		await using var scope = _scopeFactory.CreateAsyncScope();
 		var stateService = scope.ServiceProvider.GetRequiredService<IWidgetStateService>();
 		var resolution = await stateService.Resolve(id, cancellationToken).ConfigureAwait(false);
 
-		return resolution is null ? null : new WidgetStateOption(resolution.StateId, resolution.StateLabel);
+		return resolution is null
+			? default
+			: (new WidgetStateOption(resolution.StateId, resolution.StateLabel), resolution.Tones);
 	}
 
 	/// <summary>Resolves what the widget's icon-provider action currently contributes, so a session opens

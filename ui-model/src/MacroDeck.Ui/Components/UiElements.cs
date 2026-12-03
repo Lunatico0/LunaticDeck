@@ -1043,6 +1043,14 @@ public sealed record UiButton : UiComponentContainer
 	/// heard of.</summary>
 	public UiValue<string> Corner { get; init; }
 
+	/// <summary>What the button's current state means - see <see cref="UiComponentButtonTones" />. Absent is
+	/// neutral, and an older reader ignores the key and keeps the colours it is sent.</summary>
+	public UiValue<string> Tone { get; init; }
+
+	/// <summary>Whether the action behind the button is running right now. Written only while true, so a
+	/// button at rest carries no key at all and an older reader never sees one.</summary>
+	public UiValue<bool> Busy { get; init; }
+
 	/// <inheritdoc />
 	public override string Type => UiComponents.Button;
 
@@ -1072,6 +1080,11 @@ public sealed record UiButton : UiComponentContainer
 		properties.Set(UiComponentProperties.BorderStyle, BorderStyle);
 		properties.Set(UiComponentProperties.BorderColor, BorderColor);
 		properties.Set(UiComponentProperties.Corner, Corner);
+		properties.Set(UiComponentProperties.Tone, Tone);
+		properties.Set(UiComponentProperties.Busy,
+			Busy.IsDeclared
+				? UiValue.Optional(() => Busy.TryEvaluate(out var busy) && busy ? UiValue.Of(true) : UiValue.None<bool>())
+				: default);
 	}
 }
 

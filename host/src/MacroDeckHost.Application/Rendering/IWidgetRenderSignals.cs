@@ -54,6 +54,12 @@ public interface IWidgetRenderSignals
 	/// widget mentions yet. Carries nothing - the subscriber re-renders its own draft for itself.</summary>
 	IDisposable SubscribeVariableChanged(Action handler);
 
+	/// <summary>Subscribes to <paramref name="widgetId" />'s key starting or stopping its action run.
+	/// Raised only when the first run starts and when the last one ends. Two raises can arrive out of
+	/// order across threads, so a subscriber that must end on the truth re-reads
+	/// <c>IWidgetRunRegistry.IsRunning</c> instead of trusting the value it was handed.</summary>
+	IDisposable SubscribeRunning(string widgetId, Action<bool> handler);
+
 	void RaiseStateChanged(WidgetStateUpdatedEvent evt);
 
 	void RaiseLabelChanged(LabelTextUpdatedEvent evt);
@@ -80,6 +86,10 @@ public interface IWidgetRenderSignals
 	/// variable that changed value or was created, deleted or renamed - see
 	/// <see cref="SubscribeVariableChanged" /> for why this one is ungated.</summary>
 	void RaiseVariableChanged();
+
+	/// <summary>Raised by <c>WidgetRunRegistry</c> when <paramref name="widgetId" />'s first run starts
+	/// (<paramref name="running" /> true) and when its last run ends (false).</summary>
+	void RaiseRunningChanged(Guid widgetId, bool running);
 }
 
 public sealed class WidgetRenderSignals : IWidgetRenderSignals
@@ -90,6 +100,7 @@ public sealed class WidgetRenderSignals : IWidgetRenderSignals
 	private readonly SignalRegistry<Guid> _iconInvalidated = new();
 	private readonly SignalRegistry<Unit> _widgetIconChanged = new();
 	private readonly SignalRegistry<Unit> _variableChanged = new();
+	private readonly SignalRegistry<bool> _running = new();
 
 	// Icon invalidation and variable changes have no widget id to key on, unlike the three above - every
 	// subscriber shares this one key and filters for itself.
@@ -130,6 +141,11 @@ public sealed class WidgetRenderSignals : IWidgetRenderSignals
 		return _variableChanged.Subscribe(Unkeyed, _ => handler());
 	}
 
+	public IDisposable SubscribeRunning(string widgetId, Action<bool> handler)
+	{
+		return _running.Subscribe(widgetId, handler);
+	}
+
 	public void RaiseStateChanged(WidgetStateUpdatedEvent evt)
 	{
 		_ = _state.Raise(evt.WidgetId, evt);
@@ -158,6 +174,11 @@ public sealed class WidgetRenderSignals : IWidgetRenderSignals
 	public void RaiseVariableChanged()
 	{
 		_ = _variableChanged.Raise(Unkeyed, default);
+	}
+
+	public void RaiseRunningChanged(Guid widgetId, bool running)
+	{
+		_ = _running.Raise(widgetId.ToString(), running);
 	}
 
 	/// <summary>A signal that carries no data of its own - the subscriber always re-resolves for itself.</summary>

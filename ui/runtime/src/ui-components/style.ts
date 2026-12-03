@@ -88,8 +88,21 @@ export function stackBackground(node: UiNode): string | undefined {
   return nodeBackgroundColor(node, UiComponentProperties.Background);
 }
 
+// Only the two tones the phone styles; anything else, or nothing, is neutral.
+export function buttonTone(node: UiNode): 'active' | 'danger' | undefined {
+  const tone = nodeString(node, UiComponentProperties.Tone);
+  return tone === 'active' || tone === 'danger' ? tone : undefined;
+}
+
+export function buttonBusy(node: UiNode): boolean {
+  return nodeBoolean(node, UiComponentProperties.Busy) === true;
+}
+
 export function buttonBackground(node: UiNode): string {
-  return nodeBackgroundColor(node, UiComponentProperties.Background) ?? 'var(--color-accent)';
+  const fallback = buttonTone(node) === undefined
+    ? 'var(--color-accent)'
+    : 'var(--md-tone-bg, var(--color-accent))';
+  return nodeBackgroundColor(node, UiComponentProperties.Background) ?? fallback;
 }
 
 export function widgetTileTransparent(root: UiNode | null | undefined, box: UiComponentBox | null = null): boolean {

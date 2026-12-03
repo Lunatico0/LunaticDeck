@@ -66,6 +66,21 @@ public class VolumeActionsTests
 	}
 
 	[Test]
+	public async Task MuteVolume_marks_the_muted_state_as_danger()
+	{
+		var provider = new MuteVolumeActionDefinition(new FakeVolumeService());
+
+		var snapshot = await provider.GetActionStateAsync(new Dictionary<string, object?>(), CancellationToken.None);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(snapshot!.States.Single(s => s.Id == "muted").DefaultAppearance?.Tone,
+				Is.EqualTo(ActionStateTones.Danger));
+			Assert.That(snapshot.States.Single(s => s.Id == "unmuted").DefaultAppearance?.Tone, Is.Null);
+		});
+	}
+
+	[Test]
 	public async Task IncreaseVolume_is_noop_when_volume_currently_unavailable()
 	{
 		var volume = new FakeVolumeService { Volume = null };

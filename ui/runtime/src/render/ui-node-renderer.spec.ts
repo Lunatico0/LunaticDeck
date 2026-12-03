@@ -154,6 +154,32 @@ describe('widget node renderer', () => {
     expect(button.style.background).toContain('--color-accent');
   });
 
+  describe('button key states', () => {
+    const buttonEl = () => container.querySelector('.widget-button') as HTMLElement;
+
+    it('exposes tone and busy as attributes and adds, changes and removes them with the node', () => {
+      const handle = mount(node2('ui.button', { tone: 'active', busy: true }));
+      expect(buttonEl().getAttribute('data-md-tone')).toBe('active');
+      expect(buttonEl().getAttribute('data-md-busy')).toBe('true');
+      expect(buttonEl().style.background).toContain('--md-tone-bg');
+
+      handle.update(node2('ui.button', { tone: 'danger' }), { width: 120, height: 120 }, null, 120);
+      expect(buttonEl().getAttribute('data-md-tone')).toBe('danger');
+      expect(buttonEl().hasAttribute('data-md-busy')).toBeFalse();
+
+      handle.update(node2('ui.button'), { width: 120, height: 120 }, null, 120);
+      expect(buttonEl().hasAttribute('data-md-tone')).toBeFalse();
+      expect(buttonEl().style.background).toContain('--color-accent');
+      expect(buttonEl().style.background).not.toContain('--md-tone-bg');
+    });
+
+    it('ignores an unknown tone and a non-boolean busy, as an old host would never send them', () => {
+      mount(node2('ui.button', { tone: 'purple', busy: 'yes' }));
+      expect(buttonEl().hasAttribute('data-md-tone')).toBeFalse();
+      expect(buttonEl().hasAttribute('data-md-busy')).toBeFalse();
+    });
+  });
+
   it('hangs the artwork off the host resource url', () => {
     mount(node('ui.button', { source: { resourceId: 'abc' } }));
     const image = container.querySelector('.widget-button-artwork') as HTMLImageElement;

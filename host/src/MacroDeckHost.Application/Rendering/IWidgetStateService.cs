@@ -20,6 +20,9 @@ public sealed record WidgetStateResolution(
 	/// </summary>
 	public IReadOnlyList<ActionStateDefinition> ProvidedStates { get; init; } = [];
 
+	/// <summary>The live tone of each provided state that has one, read from <see cref="ProvidedStates" />.</summary>
+	public IReadOnlyDictionary<string, string> Tones => WidgetStateTones.From(ProvidedStates);
+
 	/// <summary>
 	/// Identifies the optimistic entry that produced this resolution. Reconciliation must discard the
 	/// result if that entry is no longer current before the state is committed or published.

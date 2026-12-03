@@ -1,5 +1,6 @@
 using MacroDeck.Sdk.Widgets;
 using MacroDeckHost.Application.Actions;
+using MacroDeckHost.Application.Integrations;
 using MacroDeckHost.Application.Rendering;
 using MacroDeckHost.Domain.Common;
 using MacroDeckHost.Domain.Entities;
@@ -30,14 +31,117 @@ public class WidgetTriggerServiceTests
 		RecordingCoordinator coordinator,
 		RecordingStateService stateService,
 		out ServiceProvider services,
-		IWidgetDefaultShortPress? defaultShortPress = null)
+		IWidgetDefaultShortPress? defaultShortPress = null,
+		IIntegrationRegistry? integrations = null,
+		WidgetDerivedStateStore? derivedStates = null)
 	{
 		services = new ServiceCollection().AddSingleton<IActionButtonStateService>(stateService).BuildServiceProvider();
 
 		return new WidgetTriggerService(services.GetRequiredService<IServiceScopeFactory>(),
 			coordinator,
 			defaultShortPress ?? new NoDefaultShortPress(),
-			Serilog.Log.Logger);
+			Serilog.Log.Logger,
+			integrations,
+			derivedStates);
+	}
+
+	private const string DisabledIntegration = "app.test.discord";
+
+	private static readonly string _integrationFlowData = global::System.Text.Json.JsonSerializer.Serialize(new
+	{
+		stateMode = true,
+		states = new[] { new { id = "a" }, new { id = "b" } },
+		flows = global::System.Text.Json.JsonSerializer.Serialize(new[]
+		{
+			new
+			{
+				triggerId = "t",
+				triggerType = "onShortPress",
+				children = new[]
+				{
+					new { id = "b1", type = "action", integrationId = DisabledIntegration, actionId = "mute" }
+				}
+			}
+		})
+	});
+
+	[Test]
+	public async Task A_press_on_a_key_whose_integration_is_disabled_is_refused_before_anything_runs()
+	{
+		var stateService = new RecordingStateService();
+		var coordinator = new RecordingCoordinator();
+		var integrations = new Ui.TogglingIntegrationRegistry();
+		integrations.SetEnabled(DisabledIntegration, false);
+		var service = CreateService(coordinator, stateService, out var services, integrations: integrations);
+		using var _ = services;
+
+		var dispatch = await service.ExecuteAsync(Widget(_integrationFlowData),
+			WidgetTriggerTypes.ShortPress,
+			"client-1",
+			null,
+			CancellationToken.None);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(dispatch.Result?.Status, Is.EqualTo(FlowExecutionStatus.Failed));
+			Assert.That(dispatch.Result?.ErrorCode, Is.EqualTo(ActionExecutionErrorCodes.IntegrationDisabled));
+			Assert.That(coordinator.Runs, Is.Zero, "no flow runs");
+			Assert.That(stateService.AdvanceCalls, Is.Zero, "the state does not advance either");
+		});
+	}
+
+	[Test]
+	public async Task A_press_on_a_key_whose_provider_reports_unavailable_is_refused()
+	{
+		var stateService = new RecordingStateService();
+		var coordinator = new RecordingCoordinator();
+		var derivedStates = new WidgetDerivedStateStore();
+		derivedStates.GetAndSet(_widgetId, "unavailable");
+		var service = CreateService(coordinator,
+			stateService,
+			out var services,
+			integrations: new Ui.TogglingIntegrationRegistry(),
+			derivedStates: derivedStates);
+		using var _ = services;
+
+		var dispatch = await service.ExecuteAsync(Widget(_integrationFlowData),
+			WidgetTriggerTypes.ShortPress,
+			"client-1",
+			null,
+			CancellationToken.None);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(dispatch.Result?.ErrorCode, Is.EqualTo(ActionExecutionErrorCodes.IntegrationDisabled));
+			Assert.That(coordinator.Runs, Is.Zero);
+		});
+	}
+
+	[Test]
+	public async Task A_press_on_a_key_whose_integration_is_enabled_runs_as_before()
+	{
+		var stateService = new RecordingStateService();
+		var coordinator = new RecordingCoordinator();
+		var derivedStates = new WidgetDerivedStateStore();
+		derivedStates.GetAndSet(_widgetId, "a");
+		var service = CreateService(coordinator,
+			stateService,
+			out var services,
+			integrations: new Ui.TogglingIntegrationRegistry(),
+			derivedStates: derivedStates);
+		using var _ = services;
+
+		var dispatch = await service.ExecuteAsync(Widget(_integrationFlowData),
+			WidgetTriggerTypes.ShortPress,
+			"client-1",
+			null,
+			CancellationToken.None);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(dispatch.Result?.Status, Is.EqualTo(FlowExecutionStatus.Succeeded));
+			Assert.That(coordinator.Runs, Is.EqualTo(1));
+		});
 	}
 
 	[Test]

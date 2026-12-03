@@ -27,7 +27,12 @@ internal static class ActionStates
 		};
 
 	public static IReadOnlyList<ActionStateDefinition> OnOff { get; } =
-		Pair("off", MacroDeckStrings.States.Off(), "on", MacroDeckStrings.States.On());
+		Pair("off", MacroDeckStrings.States.Off(), "on", MacroDeckStrings.States.On(), tone: ActionStateTones.Active);
+
+	/// <summary>On and off like <see cref="OnOff" />, ids included so saved buttons keep working, but "on"
+	/// is something to notice rather than something switched on, as a deafened headset is.</summary>
+	public static IReadOnlyList<ActionStateDefinition> Deafen { get; } =
+		Pair("off", MacroDeckStrings.States.Off(), "on", MacroDeckStrings.States.On(), tone: ActionStateTones.Danger);
 
 	public static IReadOnlyList<ActionStateDefinition> ActiveInactive { get; } =
 		Pair("inactive", MacroDeckStrings.States.Inactive(), "active", MacroDeckStrings.States.Active());
@@ -36,7 +41,12 @@ internal static class ActionStates
 		Pair("disabled", MacroDeckStrings.Common.Disabled(), "enabled", MacroDeckStrings.Common.Enabled());
 
 	public static IReadOnlyList<ActionStateDefinition> Mute { get; } =
-		Pair("unmuted", MacroDeckStrings.States.Unmuted(), "muted", MacroDeckStrings.States.Muted(), LiveColor);
+		Pair("unmuted",
+			MacroDeckStrings.States.Unmuted(),
+			"muted",
+			MacroDeckStrings.States.Muted(),
+			LiveColor,
+			ActionStateTones.Danger);
 
 	public static IReadOnlyList<ActionStateDefinition> Visibility { get; } =
 		Pair("hidden", MacroDeckStrings.States.Hidden(), "visible", MacroDeckStrings.States.Visible());
@@ -84,7 +94,8 @@ internal static class ActionStates
 		LocalizedText inactiveLabel,
 		string activeId,
 		LocalizedText activeLabel,
-		string activeColor = ActiveColor)
+		string activeColor = ActiveColor,
+		string? tone = null)
 	{
 		return
 		[
@@ -94,7 +105,7 @@ internal static class ActionStates
 			},
 			new ActionStateDefinition(activeId, activeLabel)
 			{
-				DefaultAppearance = new ActionStateAppearance { BackgroundColor = activeColor }
+				DefaultAppearance = new ActionStateAppearance { BackgroundColor = activeColor, Tone = tone }
 			},
 			Unavailable
 		];

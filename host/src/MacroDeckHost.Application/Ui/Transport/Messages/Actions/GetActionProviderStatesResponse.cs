@@ -12,6 +12,10 @@ public class ActionProviderStateAppearanceDto
 	public string? LabelColor { get; set; }
 
 	public string? IconId { get; set; }
+
+	/// <summary>What the state means (<c>active</c> or <c>danger</c>); null is neutral. Shown for what it is,
+	/// never stored on the button.</summary>
+	public string? Tone { get; set; }
 }
 
 public class ActionProviderStateDto

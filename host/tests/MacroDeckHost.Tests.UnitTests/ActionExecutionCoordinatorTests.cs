@@ -1,4 +1,5 @@
 using MacroDeckHost.Application.Actions;
+using MacroDeckHost.Application.Rendering;
 using MacroDeckHost.Application.Ui.Transport;
 using MacroDeckHost.Application.Ui.Transport.Messages.Actions;
 using Microsoft.Extensions.DependencyInjection;
@@ -276,6 +277,245 @@ public class ActionExecutionCoordinatorTests
 
 		Assert.That(overflow.Result?.ErrorCode, Is.EqualTo(ActionExecutionErrorCodes.Unavailable));
 		GC.KeepAlive(pending);
+	}
+
+	[Test]
+	public async Task An_owned_run_that_finishes_inline_lights_its_key_and_turns_it_off_again()
+	{
+		var (coordinator, runs, changes) = RunTracking();
+		var request = OwnedRequest(out var widgetId);
+
+		var dispatch = await coordinator.RunBoundedAsync(request, _generousBound, CancellationToken.None);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(dispatch.Result, Is.Not.Null);
+			Assert.That(changes.Snapshot(), Is.EqualTo(new[] { true, false }));
+			Assert.That(runs.IsRunning(widgetId), Is.False);
+		});
+	}
+
+	[Test]
+	public async Task A_detached_owned_run_keeps_its_key_running_until_it_finishes()
+	{
+		var (coordinator, runs, changes) = RunTracking();
+		var request = OwnedRequest(out var widgetId);
+		_flow.AddGate(request.ExecutionId);
+
+		var dispatch = await coordinator.RunBoundedAsync(request, _tinyBound, CancellationToken.None);
+		Assert.That(dispatch.Result, Is.Null);
+		Assert.That(runs.IsRunning(widgetId), Is.True);
+
+		_flow.Release(request.ExecutionId, Succeeded(request.ExecutionId));
+		await changes.WaitForAsync(2);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(changes.Snapshot(), Is.EqualTo(new[] { true, false }));
+			Assert.That(runs.IsRunning(widgetId), Is.False);
+		});
+	}
+
+	[Test]
+	public async Task A_detached_owned_run_that_faults_turns_its_key_off()
+	{
+		var (coordinator, runs, changes) = RunTracking();
+		var request = OwnedRequest(out var widgetId);
+		_flow.AddGate(request.ExecutionId);
+
+		await coordinator.RunBoundedAsync(request, _tinyBound, CancellationToken.None);
+		_flow.Fault(request.ExecutionId, new InvalidOperationException("engine bug"));
+		await changes.WaitForAsync(2);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(changes.Snapshot(), Is.EqualTo(new[] { true, false }));
+			Assert.That(runs.IsRunning(widgetId), Is.False);
+		});
+	}
+
+	// The 10 minute cap cancels the same run token the host shutdown does, so stopping the application
+	// drives the identical cancellation path without waiting 10 minutes.
+	[Test]
+	public async Task A_detached_owned_run_cancelled_by_its_run_token_turns_its_key_off()
+	{
+		using var lifetime = new StoppableLifetime();
+		var flow = new RunsUntilCancelledFlowExecutor();
+		await using var services = new ServiceCollection().AddSingleton<IFlowExecutor>(flow).BuildServiceProvider();
+		var signals = new WidgetRenderSignals();
+		var runs = new WidgetRunRegistry(signals);
+		var coordinator = new ActionExecutionCoordinator(services.GetRequiredService<IServiceScopeFactory>(),
+			_transport,
+			lifetime,
+			Log.Logger,
+			runs);
+		var request = OwnedRequest(out var widgetId);
+		var changes = new RunningChanges();
+		using var subscription = signals.SubscribeRunning(widgetId.ToString(), changes.Add);
+
+		var dispatch = await coordinator.RunBoundedAsync(request, _tinyBound, CancellationToken.None);
+		Assert.That(dispatch.Result, Is.Null);
+
+		lifetime.Stop();
+		await changes.WaitForAsync(2);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(changes.Snapshot(), Is.EqualTo(new[] { true, false }));
+			Assert.That(runs.IsRunning(widgetId), Is.False);
+		});
+	}
+
+	[Test]
+	public async Task A_rejected_owned_run_never_lights_its_key()
+	{
+		var (coordinator, runs, changes) = RunTracking();
+		var pending = new List<Task<ActionExecutionDispatch>>();
+		for (var i = 0; i < 20; i++)
+		{
+			var filler = Request();
+			_flow.AddGate(filler.ExecutionId);
+			pending.Add(coordinator.RunBoundedAsync(filler, _generousBound, CancellationToken.None));
+		}
+
+		var overflow = OwnedRequest(out var widgetId);
+		var dispatch = await coordinator.RunBoundedAsync(overflow, _tinyBound, CancellationToken.None);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(dispatch.Result?.ErrorCode, Is.EqualTo(ActionExecutionErrorCodes.Unavailable));
+			Assert.That(changes.Snapshot(), Is.Empty);
+			Assert.That(runs.IsRunning(widgetId), Is.False);
+		});
+		GC.KeepAlive(pending);
+	}
+
+	[Test]
+	public async Task Two_overlapping_runs_of_one_key_raise_once_each_way()
+	{
+		var (coordinator, runs, changes) = RunTracking();
+		var widgetId = OwnerId;
+		var first = OwnedRequest(out _);
+		var second = OwnedRequest(out _);
+		_flow.AddGate(first.ExecutionId);
+		_flow.AddGate(second.ExecutionId);
+
+		await coordinator.RunBoundedAsync(first, _tinyBound, CancellationToken.None);
+		await coordinator.RunBoundedAsync(second, _tinyBound, CancellationToken.None);
+		_flow.Release(first.ExecutionId, Succeeded(first.ExecutionId));
+		await _transport.WaitForSendAsync();
+		Assert.That(runs.IsRunning(widgetId), Is.True, "the second run is still going");
+
+		_flow.Release(second.ExecutionId, Succeeded(second.ExecutionId));
+		await changes.WaitForAsync(2);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(changes.Snapshot(), Is.EqualTo(new[] { true, false }));
+			Assert.That(runs.IsRunning(widgetId), Is.False);
+		});
+	}
+
+	[Test]
+	public async Task A_run_with_no_owner_never_raises()
+	{
+		var runs = new CountingRunRegistry();
+		var coordinator = new ActionExecutionCoordinator(_services.GetRequiredService<IServiceScopeFactory>(),
+			_transport,
+			new NeverStoppingLifetime(),
+			Log.Logger,
+			runs);
+
+		await coordinator.RunBoundedAsync(Request(), _generousBound, CancellationToken.None);
+		await coordinator.RunBoundedAsync((_, _) => Task.FromResult(Succeeded(Guid.NewGuid())),
+			_generousBound,
+			CancellationToken.None);
+
+		Assert.That(runs.Calls, Is.EqualTo(0));
+	}
+
+	private static readonly Guid OwnerId = Guid.NewGuid();
+
+	private (ActionExecutionCoordinator Coordinator, WidgetRunRegistry Runs, RunningChanges Changes) RunTracking()
+	{
+		var signals = new WidgetRenderSignals();
+		var runs = new WidgetRunRegistry(signals);
+		var coordinator = new ActionExecutionCoordinator(_services.GetRequiredService<IServiceScopeFactory>(),
+			_transport,
+			new NeverStoppingLifetime(),
+			Log.Logger,
+			runs);
+		var changes = new RunningChanges();
+		changes.Subscription = signals.SubscribeRunning(OwnerId.ToString(), changes.Add);
+		return (coordinator, runs, changes);
+	}
+
+	private static FlowExecutionRequest OwnedRequest(out Guid widgetId)
+	{
+		widgetId = OwnerId;
+		return new FlowExecutionRequest
+		{
+			Trigger = TriggerSelector.ByType("onShortPress"),
+			OriginClientId = "client-1",
+			OwnerWidgetId = OwnerId
+		};
+	}
+
+	private sealed class RunningChanges
+	{
+		private readonly List<bool> _values = [];
+
+		public IDisposable? Subscription { get; set; }
+
+		public void Add(bool running)
+		{
+			lock (_values)
+			{
+				_values.Add(running);
+			}
+		}
+
+		public bool[] Snapshot()
+		{
+			lock (_values)
+			{
+				return _values.ToArray();
+			}
+		}
+
+		public async Task WaitForAsync(int count)
+		{
+			var deadline = DateTime.UtcNow.AddSeconds(2);
+			while (Snapshot().Length < count)
+			{
+				if (DateTime.UtcNow > deadline)
+				{
+					Assert.Fail("Expected a running change that never arrived.");
+				}
+
+				await Task.Delay(5);
+			}
+		}
+	}
+
+	private sealed class CountingRunRegistry : IWidgetRunRegistry
+	{
+		public int Calls { get; private set; }
+
+		public bool IsRunning(Guid widgetId)
+		{
+			return false;
+		}
+
+		public void RunStarted(Guid widgetId)
+		{
+			Calls++;
+		}
+
+		public void RunEnded(Guid widgetId)
+		{
+			Calls++;
+		}
 	}
 
 	private static FlowExecutionRequest Request(string? originClientId = "client-1", Guid? executionId = null)

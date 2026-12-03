@@ -334,6 +334,14 @@ public static class UiComponentProperties
 	/// as a boolean - see <see cref="UiTextRun.Shadow" />.</summary>
 	public const string Shadow = "shadow";
 
+	/// <summary>What a button's current state means - see <see cref="UiComponentButtonTones" />. Absent means
+	/// neutral, which is also what a reader that does not implement the key draws.</summary>
+	public const string Tone = "tone";
+
+	/// <summary>Whether the action behind a button is running right now, as a boolean. Written only while
+	/// true; a reader that does not implement the key draws the button as it always did.</summary>
+	public const string Busy = "busy";
+
 	/// <summary>The property keys this profile ships.</summary>
 	public static readonly IReadOnlyList<string> WellKnown =
 	[
@@ -344,6 +352,6 @@ public static class UiComponentProperties
 		Digits, Answer, Placeholder, Rotation, OriginX, OriginY, Shape, CornerRadius, StrokeColor,
 		StrokeWidth, Path, Icon, Columns, Rows, MinCellSize, ColumnSpan, RowSpan, StartAngle, EndAngle, On, Selected,
 		Modifiers, Frame, Clip, Mask, Variants, Spans, Overflow, Anchor, Stream, Shadow,
-		TrackColor
+		TrackColor, Tone, Busy
 	];
 }

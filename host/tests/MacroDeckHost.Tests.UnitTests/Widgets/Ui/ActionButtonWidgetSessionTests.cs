@@ -9,6 +9,7 @@ using MacroDeck.Ui.Runtime;
 using MacroDeck.Ui.Testing;
 using MacroDeck.Ui.Components;
 using MacroDeckHost.Application.Actions;
+using MacroDeckHost.Application.Integrations;
 using MacroDeckHost.Application.Rendering;
 using MacroDeckHost.Application.Ui.Transport;
 using MacroDeckHost.Application.Ui.Transport.Messages.Actions;
@@ -764,6 +765,15 @@ public class ActionButtonWidgetSessionTests
 			_variableChangedHandler?.Invoke();
 		}
 
+		public IDisposable SubscribeRunning(string widgetId, Action<bool> handler)
+		{
+			return new NoopSubscription();
+		}
+
+		public void RaiseRunningChanged(Guid widgetId, bool running)
+		{
+		}
+
 		private sealed class NoopSubscription : IDisposable
 		{
 			public void Dispose()
@@ -929,6 +939,161 @@ public class ActionButtonWidgetSessionTests
 		await fixture.Session.DisposeAsync();
 	}
 
+	private const string DiscordIntegration = "app.test.discord";
+
+	private static string IntegrationFlowData(string integrationId)
+	{
+		var flows = JsonSerializer.Serialize(new[]
+		{
+			new
+			{
+				triggerId = "t",
+				triggerType = "onShortPress",
+				children = new[] { new { id = "b1", type = "action", integrationId, actionId = "mute" } }
+			}
+		});
+
+		return JsonSerializer.Serialize(new { stateMode = false, label = "Button", flows });
+	}
+
+	private static bool IsDisabled(UiTestHost host)
+	{
+		return host.ById("actionButton").Property("modifiers") is { } modifiers
+			&& modifiers.TryGetProperty("disabled", out var disabled)
+			&& disabled.ValueKind == JsonValueKind.True;
+	}
+
+	[Test]
+	public async Task A_key_shows_busy_while_its_action_runs_and_drops_it_when_the_run_ends()
+	{
+		var signals = new WidgetRenderSignals();
+		var runs = new WidgetRunRegistry(signals);
+		var fixture = Build(TwoStateData, true, renderSignals: signals, runs: runs);
+
+		Assert.That(fixture.Host.ById("actionButton").HasProperty("busy"), Is.False, "an idle key writes no busy");
+
+		runs.RunStarted(_widgetId);
+		await fixture.Host.SettleAsync();
+		var busyWhileRunning = fixture.Host.ById("actionButton").Flag("busy");
+
+		runs.RunEnded(_widgetId);
+		await fixture.Host.SettleAsync();
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(busyWhileRunning, Is.True);
+			Assert.That(fixture.Host.ById("actionButton").HasProperty("busy"), Is.False);
+		});
+
+		await fixture.Session.DisposeAsync();
+	}
+
+	[Test]
+	public async Task A_key_opened_while_its_action_runs_starts_busy()
+	{
+		var signals = new WidgetRenderSignals();
+		var runs = new WidgetRunRegistry(signals);
+		runs.RunStarted(_widgetId);
+
+		var fixture = Build(TwoStateData, true, renderSignals: signals, runs: runs);
+
+		Assert.That(fixture.Host.ById("actionButton").Flag("busy"), Is.True);
+
+		await fixture.Session.DisposeAsync();
+	}
+
+	[Test]
+	public async Task A_key_whose_integration_is_disabled_opens_disabled_and_follows_availability_changes()
+	{
+		var integrations = new TogglingIntegrationRegistry();
+		integrations.SetEnabled(DiscordIntegration, false);
+
+		var fixture = Build(IntegrationFlowData(DiscordIntegration), true, integrations: integrations);
+		var disabledOnOpen = IsDisabled(fixture.Host);
+
+		integrations.SetEnabled(DiscordIntegration, true);
+		await fixture.Host.SettleAsync();
+		var disabledAfterEnable = IsDisabled(fixture.Host);
+
+		integrations.SetEnabled(DiscordIntegration, false);
+		await fixture.Host.SettleAsync();
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(disabledOnOpen, Is.True);
+			Assert.That(disabledAfterEnable, Is.False);
+			Assert.That(IsDisabled(fixture.Host), Is.True);
+		});
+
+		await fixture.Session.DisposeAsync();
+		Assert.That(integrations.Subscribers, Is.Zero, "a closed key stops listening for availability");
+	}
+
+	[Test]
+	public async Task A_disabled_key_ignores_a_press()
+	{
+		var integrations = new TogglingIntegrationRegistry();
+		integrations.SetEnabled(DiscordIntegration, false);
+		var fixture = Build(IntegrationFlowData(DiscordIntegration), true, integrations: integrations);
+
+		fixture.Host.ById("actionButton").Raise(UiComponentEvents.Press);
+		await fixture.Host.SettleAsync();
+
+		Assert.That(fixture.Trigger.Calls, Is.Empty);
+
+		await fixture.Session.DisposeAsync();
+	}
+
+	[Test]
+	public async Task A_provider_reporting_unavailable_disables_the_key_until_it_reports_a_real_state()
+	{
+		var fixture = Build(TwoStateData, true, integrations: new TogglingIntegrationRegistry());
+
+		fixture.Signals.RaiseStateChanged(new WidgetStateUpdatedEvent
+			{ WidgetId = _widgetId.ToString(), StateId = "unavailable" });
+		await fixture.Host.SettleAsync();
+		var disabledWhileUnavailable = IsDisabled(fixture.Host);
+
+		fixture.Signals.RaiseStateChanged(new WidgetStateUpdatedEvent { WidgetId = _widgetId.ToString(), StateId = "b" });
+		await fixture.Host.SettleAsync();
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(disabledWhileUnavailable, Is.True);
+			Assert.That(IsDisabled(fixture.Host), Is.False);
+		});
+
+		await fixture.Session.DisposeAsync();
+	}
+
+	[Test]
+	public async Task A_live_state_tone_reaches_the_key_and_follows_the_active_state()
+	{
+		var fixture = Build(TwoStateData, true);
+		var tones = new Dictionary<string, string> { ["b"] = "danger" };
+
+		fixture.Signals.RaiseStateChanged(new WidgetStateUpdatedEvent
+			{ WidgetId = _widgetId.ToString(), StateId = "b", Tones = tones });
+		await fixture.Host.SettleAsync();
+		var toneOnB = fixture.Host.ById("actionButton").Text("tone");
+
+		fixture.Signals.RaiseStateChanged(new WidgetStateUpdatedEvent { WidgetId = _widgetId.ToString(), StateId = "a" });
+		await fixture.Host.SettleAsync();
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(toneOnB, Is.EqualTo("danger"));
+			Assert.That(fixture.Host.ById("actionButton").HasProperty("tone"),
+				Is.False,
+				"a state with no tone writes none, and a push without tones keeps the ones it knows");
+			Assert.That(fixture.Host.ById("actionButton").Text("background"),
+				Is.EqualTo("#111111"),
+				"the saved colours stay for readers that know no tone");
+		});
+
+		await fixture.Session.DisposeAsync();
+	}
+
 	private static string FlowData(string blockId)
 	{
 		var flows = JsonSerializer.Serialize(new[]
@@ -948,7 +1113,9 @@ public class ActionButtonWidgetSessionTests
 		IWidgetRenderSignals? renderSignals = null,
 		UiResource? imageResource = null,
 		FakeWidgetIconService? iconService = null,
-		string? variableScopeWidgetId = null)
+		string? variableScopeWidgetId = null,
+		IWidgetRunRegistry? runs = null,
+		IIntegrationRegistry? integrations = null)
 	{
 		var config = ActionButtonWidgetData.Parse(JsonDocument.Parse(data).RootElement);
 		var configState = new UiState<ActionButtonWidgetData>(config);
@@ -978,6 +1145,7 @@ public class ActionButtonWidgetSessionTests
 			.AddScoped<IWidgetIconService>(_ => iconServiceFake)
 			.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true })
 			.GetRequiredService<IServiceScopeFactory>();
+		var keyStatus = new ActionButtonKeyStatus();
 
 		var session = new ActionButtonWidgetSession(configState,
 			activeState,
@@ -998,7 +1166,10 @@ public class ActionButtonWidgetSessionTests
 			labelRenders,
 			interactive,
 			variableScopeWidgetId,
-			interactive ? null : data);
+			interactive ? null : data,
+			keyStatus: keyStatus,
+			runs: runs,
+			integrations: integrations);
 		var element = ActionButtonWidgetView.Build(configState,
 			activeState,
 			labelText,
@@ -1006,7 +1177,8 @@ public class ActionButtonWidgetSessionTests
 			iconResourcesState,
 			iconProviderState,
 			imageResource,
-			session.BuildEvents());
+			session.BuildEvents(),
+			keyStatus: keyStatus);
 		var view = new UiView(new UiSurface { Kind = UiSurfaceKinds.Widget, SessionMode = UiSessionModes.Shared },
 			element);
 
@@ -1180,5 +1352,77 @@ public class ActionButtonWidgetSessionTests
 		{
 			return Task.CompletedTask;
 		}
+	}
+}
+
+/// <summary>An <see cref="IIntegrationRegistry" /> whose <see cref="SetEnabled" /> raises
+/// <see cref="AvailabilityChanged" /> the way the real registry does, and which counts its subscribers so a
+/// test can see a closed session stop listening.</summary>
+internal sealed class TogglingIntegrationRegistry : IIntegrationRegistry
+{
+	private readonly HashSet<string> _disabled = new(StringComparer.Ordinal);
+	private EventHandler<IntegrationAvailabilityChangedEventArgs>? _availabilityChanged;
+
+	public int Subscribers => _availabilityChanged?.GetInvocationList().Length ?? 0;
+
+	public IReadOnlyList<MacroDeck.Sdk.IIntegration> Integrations => [];
+
+	public event EventHandler<IntegrationAvailabilityChangedEventArgs>? AvailabilityChanged
+	{
+		add => _availabilityChanged += value;
+		remove => _availabilityChanged -= value;
+	}
+
+	public MacroDeck.Sdk.Actions.IActionDefinition? FindAction(string integrationId, string actionId)
+	{
+		return null;
+	}
+
+	public MacroDeck.Sdk.Actions.IActionDefinition? FindAction(MacroDeck.Sdk.Identity.QualifiedId id)
+	{
+		return null;
+	}
+
+	public IReadOnlyList<ActionDescriptor> GetActions(bool enabledOnly = true)
+	{
+		return [];
+	}
+
+	public bool IsEnabled(string integrationId)
+	{
+		return !_disabled.Contains(integrationId);
+	}
+
+	public void SetEnabled(string integrationId, bool enabled)
+	{
+		if (enabled)
+		{
+			_disabled.Remove(integrationId);
+		}
+		else
+		{
+			_disabled.Add(integrationId);
+		}
+
+		_availabilityChanged?.Invoke(this,
+			new IntegrationAvailabilityChangedEventArgs { IntegrationId = integrationId, IsAvailable = enabled });
+	}
+
+	public IntegrationOrigin GetOrigin(string integrationId)
+	{
+		return IntegrationOrigin.BuiltIn;
+	}
+
+	public Task<IntegrationRegistrationResult> RegisterAsync(
+		MacroDeck.Sdk.IIntegration integration,
+		IntegrationOrigin origin = IntegrationOrigin.BuiltIn,
+		IntegrationMetadata? metadata = null)
+	{
+		return Task.FromResult(IntegrationRegistrationResult.Success);
+	}
+
+	public Task<bool> UnregisterAsync(string integrationId)
+	{
+		return Task.FromResult(false);
 	}
 }

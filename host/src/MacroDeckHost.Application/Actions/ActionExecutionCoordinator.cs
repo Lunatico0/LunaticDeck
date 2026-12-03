@@ -32,19 +32,24 @@ public sealed class ActionExecutionCoordinator : IActionExecutionCoordinator
 	private readonly IUiTransport _transport;
 	private readonly IHostApplicationLifetime _lifetime;
 	private readonly ILogger _logger;
+	private readonly IWidgetRunRegistry? _runs;
 
 	private int _inFlight;
 
+	/// <param name="runs">Lights the owning widget's key while its run is in flight. Optional so a caller
+	/// that does not care about running keys can leave it out.</param>
 	public ActionExecutionCoordinator(
 		IServiceScopeFactory scopeFactory,
 		IUiTransport transport,
 		IHostApplicationLifetime lifetime,
-		ILogger logger)
+		ILogger logger,
+		IWidgetRunRegistry? runs = null)
 	{
 		_scopeFactory = scopeFactory;
 		_transport = transport;
 		_lifetime = lifetime;
 		_logger = logger.ForContext<ActionExecutionCoordinator>();
+		_runs = runs;
 	}
 
 	public Task<ActionExecutionDispatch> RunBoundedAsync(
@@ -56,6 +61,7 @@ public sealed class ActionExecutionCoordinator : IActionExecutionCoordinator
 			(services, token) => services.GetRequiredService<IFlowExecutor>().ExecuteAsync(request, token),
 			bound,
 			result => PublishStatus(request, result),
+			request.OwnerWidgetId,
 			cancellationToken);
 	}
 
@@ -64,7 +70,7 @@ public sealed class ActionExecutionCoordinator : IActionExecutionCoordinator
 		TimeSpan bound,
 		CancellationToken cancellationToken)
 	{
-		return RunBoundedAsync(Guid.NewGuid(), run, bound, _ => Task.CompletedTask, cancellationToken);
+		return RunBoundedAsync(Guid.NewGuid(), run, bound, _ => Task.CompletedTask, null, cancellationToken);
 	}
 
 	private async Task<ActionExecutionDispatch> RunBoundedAsync(
@@ -72,6 +78,7 @@ public sealed class ActionExecutionCoordinator : IActionExecutionCoordinator
 		Func<IServiceProvider, CancellationToken, Task<FlowExecutionResult>> execute,
 		TimeSpan bound,
 		Func<FlowExecutionResult, Task> detachedCompleted,
+		Guid? ownerWidgetId,
 		CancellationToken cancellationToken)
 	{
 		if (Interlocked.Increment(ref _inFlight) > MaxConcurrentRuns)
@@ -81,6 +88,12 @@ public sealed class ActionExecutionCoordinator : IActionExecutionCoordinator
 				executionId,
 				MaxConcurrentRuns);
 			return new ActionExecutionDispatch(executionId, UnavailableResult(executionId));
+		}
+
+		// Counted only once the run is accepted, so a rejected press never lights its key.
+		if (ownerWidgetId is { } owner)
+		{
+			_runs?.RunStarted(owner);
 		}
 
 		// Linked only to the host's own shutdown token - never the caller's. ASP.NET Core cancels a
@@ -101,6 +114,7 @@ public sealed class ActionExecutionCoordinator : IActionExecutionCoordinator
 		{
 			runCts.Dispose();
 			Interlocked.Decrement(ref _inFlight);
+			EndRun(ownerWidgetId);
 
 			FlowExecutionResult result;
 			try
@@ -116,7 +130,7 @@ public sealed class ActionExecutionCoordinator : IActionExecutionCoordinator
 			return new ActionExecutionDispatch(executionId, result);
 		}
 
-		_ = CompleteDetached(executionId, run, runCts, detachedCompleted);
+		_ = CompleteDetached(executionId, run, runCts, detachedCompleted, ownerWidgetId);
 		return new ActionExecutionDispatch(executionId, null);
 	}
 
@@ -132,7 +146,8 @@ public sealed class ActionExecutionCoordinator : IActionExecutionCoordinator
 		Guid executionId,
 		Task<FlowExecutionResult> run,
 		CancellationTokenSource runCts,
-		Func<FlowExecutionResult, Task> detachedCompleted)
+		Func<FlowExecutionResult, Task> detachedCompleted,
+		Guid? ownerWidgetId)
 	{
 		try
 		{
@@ -159,6 +174,15 @@ public sealed class ActionExecutionCoordinator : IActionExecutionCoordinator
 		{
 			runCts.Dispose();
 			Interlocked.Decrement(ref _inFlight);
+			EndRun(ownerWidgetId);
+		}
+	}
+
+	private void EndRun(Guid? ownerWidgetId)
+	{
+		if (ownerWidgetId is { } owner)
+		{
+			_runs?.RunEnded(owner);
 		}
 	}
 

@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using MacroDeckHost.Application.Rendering;
 using MacroDeck.Localization;
 
@@ -16,4 +17,11 @@ public class WidgetStateUpdatedEvent
 	/// omitted (null) on a push that only changes which state is active.
 	/// </summary>
 	public List<WidgetStateOption>? States { get; set; }
+
+	/// <summary>
+	/// The live tone of each state that has one, for open UI sessions only. Never serialized, so a
+	/// legacy client sees no change on the wire.
+	/// </summary>
+	[JsonIgnore]
+	public IReadOnlyDictionary<string, string>? Tones { get; set; }
 }

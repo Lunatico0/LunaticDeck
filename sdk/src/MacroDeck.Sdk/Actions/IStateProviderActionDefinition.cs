@@ -28,6 +28,28 @@ public sealed record ActionStateAppearance
 	/// as no icon, which the user then has to clear by hand.
 	/// </summary>
 	public string? IconId { get; init; }
+
+	/// <summary>
+	/// What this state means, as one of <see cref="ActionStateTones" />. Null (or
+	/// <see cref="ActionStateTones.Neutral" />) is neutral. Unlike the other fields it is never stored on
+	/// the button: a reader that understands tones reads it live from the provider and paints it over the
+	/// button's colours, and one that does not keeps those colours.
+	/// </summary>
+	public string? Tone { get; init; }
+}
+
+/// <summary>The tones an <see cref="ActionStateAppearance" /> can carry. A value outside this list is read as
+/// neutral.</summary>
+public static class ActionStateTones
+{
+	/// <summary>Nothing to point out. The same as leaving the tone null.</summary>
+	public const string Neutral = "neutral";
+
+	/// <summary>Something is switched on, such as a light or a playing track.</summary>
+	public const string Active = "active";
+
+	/// <summary>Something the user has to notice, such as a muted microphone.</summary>
+	public const string Danger = "danger";
 }
 
 /// <summary>One state a button bound to a state-provider action can show.</summary>

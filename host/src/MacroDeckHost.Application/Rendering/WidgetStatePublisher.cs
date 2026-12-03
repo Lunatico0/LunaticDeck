@@ -77,7 +77,8 @@ public sealed class WidgetStatePublisher : IWidgetStatePublisher
 			WidgetId = id,
 			StateId = result.StateId,
 			StateLabel = result.StateLabel.IsEmpty ? LocalizedText.FromLiteral(result.StateId) : result.StateLabel,
-			States = result.SetChanged ? result.States.ToList() : null
+			States = result.SetChanged ? result.States.ToList() : null,
+			Tones = result.Tones
 		};
 
 		// Raised beside the client push, carrying the exact values it computed, so an open session for

@@ -1,10 +1,12 @@
 using MacroDeckHost.Application.Actions;
+using MacroDeckHost.Application.Integrations;
 using MacroDeckHost.Application.Rendering;
 using MacroDeckHost.Application.Secrets.Approvals;
 using MacroDeckHost.Domain.Common;
 using MacroDeckHost.Domain.Entities;
 using MacroDeckHost.Domain.Enums;
 using MacroDeckHost.Domain.Widgets;
+using MacroDeckHost.Localization;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog;
 
@@ -51,13 +53,19 @@ public sealed class WidgetTriggerService : IWidgetTriggerService
 	private readonly IActionExecutionCoordinator _coordinator;
 	private readonly IWidgetDefaultShortPress _defaultShortPress;
 	private readonly ILogger _logger;
+	private readonly IIntegrationRegistry? _integrations;
+	private readonly WidgetDerivedStateStore? _derivedStates;
 
 	public WidgetTriggerService(
 		IServiceScopeFactory scopeFactory,
 		IActionExecutionCoordinator coordinator,
 		IWidgetDefaultShortPress defaultShortPress,
-		ILogger logger)
+		ILogger logger,
+		IIntegrationRegistry? integrations = null,
+		WidgetDerivedStateStore? derivedStates = null)
 	{
+		_integrations = integrations;
+		_derivedStates = derivedStates;
 		_scopeFactory = scopeFactory;
 		_coordinator = coordinator;
 		_defaultShortPress = defaultShortPress;
@@ -73,6 +81,22 @@ public sealed class WidgetTriggerService : IWidgetTriggerService
 	{
 		ArgumentNullException.ThrowIfNull(widget);
 		ArgumentException.ThrowIfNullOrWhiteSpace(triggerType);
+
+		// The phone already strips a dimmed key's events, but any other client can still send the press.
+		// Refused before the state advance, so a key that cannot run never changes either.
+		if (IsUnavailable(widget))
+		{
+			var executionId = Guid.NewGuid();
+
+			return new ActionExecutionDispatch(executionId,
+				new FlowExecutionResult
+				{
+					ExecutionId = executionId,
+					Status = FlowExecutionStatus.Failed,
+					ErrorCode = ActionExecutionErrorCodes.IntegrationDisabled,
+					ErrorMessage = AppStrings.Errors.Actions.StepIntegrationDisabled()
+				});
+		}
 
 		if (IsShortPress(triggerType))
 		{
@@ -127,6 +151,12 @@ public sealed class WidgetTriggerService : IWidgetTriggerService
 	internal static bool IsShortPress(string triggerType)
 	{
 		return string.Equals(triggerType, WidgetTriggerTypes.ShortPress, StringComparison.OrdinalIgnoreCase);
+	}
+
+	private bool IsUnavailable(WidgetEntity widget)
+	{
+		return widget.Type == WidgetTypeIds.ActionButton
+			&& WidgetAvailability.IsUnavailable(widget.Data, _derivedStates?.TryGet(widget.Id), _integrations);
 	}
 
 	private static bool CyclesStatesOnPress(WidgetEntity widget)

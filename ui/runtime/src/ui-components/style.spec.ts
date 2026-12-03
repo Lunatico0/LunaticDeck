@@ -5,6 +5,7 @@ import {
   buttonBorder,
   buttonFit,
   buttonOpacity,
+  buttonTone,
   chartPlotTop,
   chartPoints,
   nodeAlign,
@@ -97,6 +98,29 @@ describe('widget node presentation', () => {
     it('paints nothing for a stack or a button asked for transparent, rather than the button accent', () => {
       expect(stackBackground(node({ background: 'transparent' }))).toBe('transparent');
       expect(buttonBackground(node({ background: 'transparent' }))).toBe('transparent');
+    });
+  });
+
+  describe('button tone', () => {
+    it('reads only active and danger, and treats anything else as neutral', () => {
+      expect(buttonTone(node({ tone: 'active' }))).toBe('active');
+      expect(buttonTone(node({ tone: 'danger' }))).toBe('danger');
+      expect(buttonTone(node({ tone: 'purple' }))).toBeUndefined();
+      expect(buttonTone(node({ tone: 3 }))).toBeUndefined();
+      expect(buttonTone(node())).toBeUndefined();
+    });
+
+    it('lets the stylesheet own the background of a toned button that sent none', () => {
+      expect(buttonBackground(node({ tone: 'danger' }))).toBe('var(--md-tone-bg, var(--color-accent))');
+    });
+
+    it('keeps a literal colour or transparent over the tone', () => {
+      expect(buttonBackground(node({ tone: 'active', background: '#ff8800' }))).toBe('#ff8800');
+      expect(buttonBackground(node({ tone: 'active', background: 'transparent' }))).toBe('transparent');
+    });
+
+    it('keeps the plain accent for an unknown tone', () => {
+      expect(buttonBackground(node({ tone: 'purple' }))).toBe('var(--color-accent)');
     });
   });
 

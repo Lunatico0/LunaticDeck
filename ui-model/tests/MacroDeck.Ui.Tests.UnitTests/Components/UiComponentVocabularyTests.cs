@@ -65,7 +65,7 @@ public class UiComponentVocabularyTests
 		"endAngle",
 		"on", "selected",
 		"modifiers", "frame", "clip", "mask", "variants", "spans", "overflow", "anchor", "stream", "shadow",
-		"trackColor"
+		"trackColor", "tone", "busy"
 	];
 
 	private static readonly string[] _expectedIconsVersion1 =
@@ -106,6 +106,8 @@ public class UiComponentVocabularyTests
 	private static readonly string[] _expectedVideoStreamKeys = ["stream", "fit", "fill"];
 
 	private static readonly string[] _expectedButtonCorners = ["tile"];
+
+	private static readonly string[] _expectedButtonTones = ["active", "danger"];
 
 	private static readonly string[] _expectedSliderInteractions = ["relative"];
 
@@ -206,6 +208,62 @@ public class UiComponentVocabularyTests
 	public void The_button_corner_set_is_frozen()
 	{
 		Assert.That(UiComponentButtonCorners.WellKnown, Is.EqualTo(_expectedButtonCorners).AsCollection);
+	}
+
+	[Test]
+	public void The_button_tone_set_is_frozen()
+	{
+		Assert.That(UiComponentButtonTones.WellKnown, Is.EqualTo(_expectedButtonTones).AsCollection);
+	}
+
+	[Test]
+	public void A_button_emits_its_tone_and_busy_flag_only_when_set()
+	{
+		var tree = UiViewBuilder.Build(WidgetSurface(),
+			new UiStack
+			{
+				Key = "root",
+				Children =
+				[
+					new UiButton { Key = "plain" },
+					new UiButton { Key = "idle", Busy = false },
+					new UiButton { Key = "muted", Tone = UiComponentButtonTones.Danger, Busy = true }
+				]
+			});
+
+		var buttons = Walk(tree.Root)
+			.Where(node => node.Type == "ui.button")
+			.ToDictionary(node => node.Id.Split('.')[^1], StringComparer.Ordinal);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(buttons["plain"].Properties.ContainsKey("tone"), Is.False);
+			Assert.That(buttons["plain"].Properties.ContainsKey("busy"), Is.False);
+			Assert.That(buttons["idle"].Properties.ContainsKey("busy"), Is.False, "busy is written only while true");
+			Assert.That(buttons["muted"].Properties["tone"].GetString(), Is.EqualTo("danger"));
+			Assert.That(buttons["muted"].Properties["busy"].GetBoolean(), Is.True);
+			Assert.That(buttons["muted"].RequiredComponentVersion, Is.EqualTo(buttons["plain"].RequiredComponentVersion),
+				"tone and busy are plain properties, so they never raise the version a reader needs");
+		});
+	}
+
+	[Test]
+	public void A_reader_that_knows_only_the_first_button_still_draws_a_toned_busy_button()
+	{
+		var button = UiViewBuilder.Build(WidgetSurface(),
+				new UiButton { Key = "muted", Tone = UiComponentButtonTones.Danger, Busy = true })
+			.Root;
+		var older = new UiCapabilities
+		{
+			UiProtocol = new UiVersionRange { Minimum = 3, Maximum = 4 },
+			SupportsAllComponents = false,
+			Components = new Dictionary<string, UiVersionRange>
+			{
+				["ui.button"] = new() { Minimum = 1, Maximum = 1 }
+			}
+		};
+
+		Assert.That(UiCapabilityNegotiator.NegotiateComponent(button, older).IsSupported, Is.True);
 	}
 
 	[Test]
@@ -511,6 +569,8 @@ public class UiComponentVocabularyTests
 					BorderStyle = UiComponentBorderStyles.Static,
 					BorderColor = "#4f8cff",
 					Corner = UiComponentButtonCorners.Tile,
+					Tone = UiComponentButtonTones.Active,
+					Busy = true,
 					MainSize = 0.3,
 					Fill = false,
 					Events =

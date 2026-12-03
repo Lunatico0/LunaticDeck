@@ -502,6 +502,28 @@ public static class UiComponentButtonCorners
 }
 
 /// <summary>
+/// What a button's current state means, carried in <see cref="UiComponentProperties.Tone" />.
+///
+/// <para>
+/// <b>Absence is neutral</b>, and there is deliberately no value spelling it. A tone-aware reader paints the
+/// tone over any colour the button is sent; <b>an older reader ignores this key</b> and keeps those colours,
+/// which still draws the button. That is why this is a property rather than a component version.
+/// </para>
+/// </summary>
+public static class UiComponentButtonTones
+{
+	/// <summary>Something is switched on.</summary>
+	public const string Active = "active";
+
+	/// <summary>Something the user has to notice, such as a muted microphone.</summary>
+	public const string Danger = "danger";
+
+	/// <summary>The tones this profile ships. A reader draws a value it does not know as neutral, rather than
+	/// failing the tree.</summary>
+	public static readonly IReadOnlyList<string> WellKnown = [Active, Danger];
+}
+
+/// <summary>
 /// How a pointer on a <see cref="UiSlider" /> maps to its level, carried in
 /// <see cref="UiComponentProperties.Interaction" />.
 ///

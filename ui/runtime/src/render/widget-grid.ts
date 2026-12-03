@@ -7,10 +7,17 @@ import { DEFAULT_EMPTY_CELL_STYLE, EmptyCellStyle } from '../domain/folder.inter
 import { paintOrder } from '../grid/grid-layout.util';
 import { GridGeometry, GridMetrics } from '../grid/grid-metrics';
 import { UiNode } from '../ui-framework/ui-node.interface';
-import { findInteractiveNode, treeClaimsGesture } from '../ui-framework/node-gestures';
+import { findInteractiveNode, nodeIsDisabledRegion, treeClaimsGesture } from '../ui-framework/node-gestures';
 import { effectiveTreeRoot } from '../ui-framework/responsive';
 import { UiComponentBox } from '../ui-framework/layout';
-import { widgetTileBorder, widgetTileFilled, widgetTileTransparent } from '../ui-components/style';
+import {
+  buttonBusy,
+  buttonTone,
+  widgetTileBorder,
+  widgetTileFilled,
+  widgetTileTransparent,
+} from '../ui-components/style';
+import { UiComponents } from '../ui-components/ui-component-types';
 import { PressFeedback } from './press-feedback';
 import { TapSequencer } from '../ui-components/tap-sequencer';
 import { hasRunnableFlow } from '../domain/deck-navigation.util';
@@ -22,6 +29,8 @@ import { supportsCustomProperties, widgetRadiusFallbackCss } from './custom-prop
 import { setStyle } from './dom-writes';
 
 const LONG_PRESS_MS = 600;
+// A busy key only shows as running once it has stayed busy this long, so an action that ends at once never flashes.
+export const BUSY_FLASH_GUARD_MS = 250;
 
 let surfaceSequence = 0;
 
@@ -103,6 +112,39 @@ interface Tile {
   longPressFired: boolean;
   treePressed: boolean;
   taps: TapSequencer;
+  busyTimer: ReturnType<typeof setTimeout> | null;
+  running: boolean;
+}
+
+interface TileKeyState {
+  tone: 'active' | 'danger' | undefined;
+  busy: boolean;
+  unavailable: boolean;
+}
+
+const NO_KEY_STATE: TileKeyState = { tone: undefined, busy: false, unavailable: false };
+
+// The key's own state, read through the single-child wrappers a host puts around it (the disabled
+// modifier). Anything that is not a button under such wrappers carries no key state.
+function keyStateOf(root: UiNode | null): TileKeyState {
+  let node = root;
+  let unavailable = false;
+  while (node !== null) {
+    if (nodeIsDisabledRegion(node)) unavailable = true;
+    if (node.type === UiComponents.Button) return { tone: buttonTone(node), busy: buttonBusy(node), unavailable };
+    const children = node.children;
+    if (node.type !== UiComponents.Modifier || children === undefined || children.length !== 1) break;
+    node = children[0];
+  }
+  return NO_KEY_STATE;
+}
+
+function setFlag(element: HTMLElement, name: string, on: boolean): void {
+  if (on) {
+    if (!element.hasAttribute(name)) element.setAttribute(name, '');
+  } else if (element.hasAttribute(name)) {
+    element.removeAttribute(name);
+  }
 }
 
 export function renderWidgetGrid(
@@ -313,6 +355,8 @@ export function renderWidgetGrid(
       longPressFired: false,
       treePressed: false,
       taps: new TapSequencer(),
+      busyTimer: null,
+      running: false,
     };
     tile.press = new PressFeedback(() => paintPressed(tile));
 
@@ -321,8 +365,39 @@ export function renderWidgetGrid(
     return tile;
   }
 
+  function stopBusyTimer(tile: Tile): void {
+    if (tile.busyTimer === null) return;
+    clearTimeout(tile.busyTimer);
+    tile.busyTimer = null;
+  }
+
+  function paintKeyState(tile: Tile, tree: UiNode | undefined, box: UiComponentBox): void {
+    const state = tree === undefined ? NO_KEY_STATE : keyStateOf(effectiveTreeRoot(tree, box));
+    const element = tile.element;
+
+    if (state.tone === undefined) {
+      if (element.hasAttribute('data-tone')) element.removeAttribute('data-tone');
+    } else if (element.getAttribute('data-tone') !== state.tone) {
+      element.setAttribute('data-tone', state.tone);
+    }
+    setFlag(element, 'data-unavailable', state.unavailable);
+
+    if (!state.busy) {
+      stopBusyTimer(tile);
+      tile.running = false;
+      setFlag(element, 'data-running', false);
+    } else if (!tile.running && tile.busyTimer === null) {
+      tile.busyTimer = setTimeout(() => {
+        tile.busyTimer = null;
+        tile.running = true;
+        setFlag(element, 'data-running', true);
+      }, BUSY_FLASH_GUARD_MS);
+    }
+  }
+
   function destroyTile(tile: Tile): void {
     if (tile.longPressTimer !== null) clearTimeout(tile.longPressTimer);
+    stopBusyTimer(tile);
     tile.taps.dispose();
     tile.press.dispose();
     if (tile.mounted) tile.mounted.destroy();
@@ -424,6 +499,8 @@ export function renderWidgetGrid(
     else tile.element.classList.remove('deck-grid-tile-transparent');
     if (widgetTileFilled(tree, box)) tile.element.classList.add('deck-grid-tile-filled');
     else tile.element.classList.remove('deck-grid-tile-filled');
+
+    paintKeyState(tile, tree, box);
 
     if (tree === undefined) {
       if (tile.mounted) {

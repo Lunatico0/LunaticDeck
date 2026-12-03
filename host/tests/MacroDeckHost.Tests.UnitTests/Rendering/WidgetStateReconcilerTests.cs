@@ -590,6 +590,56 @@ public class WidgetStateReconcilerTests
 		RecordingFlowExecutor Flow,
 		WidgetDerivedStateStore Store);
 
+	[Test]
+	public async Task The_reconciliation_carries_the_live_tones_of_the_provider_states()
+	{
+		var widget = BoundButton(Guid.NewGuid());
+		var publisher = new RecordingStatePublisher();
+		var reconciler = new WidgetStateReconciler(new TonedStateService(),
+			new WidgetDerivedStateStore(),
+			new RecordingVariableService(),
+			new RecordingFlowExecutor(),
+			publisher,
+			new FakeFolderCache(widget),
+			new NotSupportedWidgetService(),
+			new WidgetDataWriteLock(),
+			TestLocalization.Preferences,
+			TestLocalization.Resolver,
+			Log.Logger,
+			TestStateChangeFlowRunner.Create());
+
+		var result = await reconciler.Reconcile(widget.Id);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(result.Tones, Is.EqualTo(new Dictionary<string, string> { ["on"] = "danger" }));
+			Assert.That(publisher.Published.Single().Tones, Is.EqualTo(result.Tones));
+		});
+	}
+
+	private sealed class TonedStateService : IWidgetStateService
+	{
+		public Task<WidgetStateResolution?> Resolve(Guid widgetId, CancellationToken cancellationToken = default)
+		{
+			return Task.FromResult<WidgetStateResolution?>(new WidgetStateResolution("on", "On", [], false)
+			{
+				ProvidedStates =
+				[
+					new MacroDeck.Sdk.Actions.ActionStateDefinition("off", "Off"),
+					new MacroDeck.Sdk.Actions.ActionStateDefinition("on", "On")
+					{
+						DefaultAppearance = new MacroDeck.Sdk.Actions.ActionStateAppearance { Tone = "danger" }
+					}
+				]
+			});
+		}
+
+		public TimeSpan? GetProviderPollInterval(Guid widgetId)
+		{
+			return null;
+		}
+	}
+
 	private sealed class PerWidgetStateService : IWidgetStateService
 	{
 		private readonly ConcurrentDictionary<Guid, string> _states = new();

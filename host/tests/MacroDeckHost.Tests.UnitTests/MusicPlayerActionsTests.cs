@@ -93,6 +93,21 @@ internal sealed class MusicPlayerActionsTests
 		Assert.That(snapshot!.ActiveStateId, Is.EqualTo("unavailable"));
 	}
 
+	[Test]
+	public async Task TogglePlayPause_MarksPlayingAsActive()
+	{
+		var provider = Provider(new FakeMusicPlayer(), "toggle-play-pause");
+
+		var snapshot = await provider.GetActionStateAsync(_noParameters, CancellationToken.None);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(snapshot!.States.Single(s => s.Id == "playing").DefaultAppearance?.Tone,
+				Is.EqualTo(ActionStateTones.Active));
+			Assert.That(snapshot.States.Single(s => s.Id == "paused").DefaultAppearance?.Tone, Is.Null);
+		});
+	}
+
 	private static readonly Dictionary<string, object?> _noParameters = new(StringComparer.Ordinal);
 
 	private static readonly string[] _shuffleStateIds = ["off", "on", "unavailable"];

@@ -108,6 +108,49 @@ internal sealed class ActionsContractTests : CapabilityContractFixture
 	}
 
 	[Test]
+	public async Task A_state_tone_round_trips_from_the_plugin_to_the_host_and_the_editor()
+	{
+		var stateProvider = new TestStateProviderAction("provide-state")
+		{
+			SnapshotToReturn = new ActionStateSnapshot(
+				[
+					new ActionStateDefinition("unmuted", "Unmuted")
+					{
+						DefaultAppearance = new ActionStateAppearance { BackgroundColor = "#2f855a" }
+					},
+					new ActionStateDefinition("muted", "Muted")
+					{
+						DefaultAppearance = new ActionStateAppearance
+						{
+							BackgroundColor = "#c53030", Tone = ActionStateTones.Danger
+						}
+					}
+				],
+				"muted")
+		};
+
+		var integration = await ConnectAsync([new ActionsCapabilityHandler([new TestIntegration(stateProvider)])],
+			[Action("provide-state")],
+			[CapabilityKinds.Actions]);
+
+		var snapshot = await ((IStateProviderActionDefinition)integration.Actions.Single(a => a.Id == "provide-state"))
+			.GetActionStateAsync(new Dictionary<string, object?>(), CancellationToken.None);
+		var editor = await new GetActionProviderStatesRequestMessageHandler(IntegrationRegistry,
+				Serilog.Core.Logger.None)
+			.Handle(new GetActionProviderStatesRequest { IntegrationId = integration.Id, ActionId = "provide-state" },
+				CancellationToken.None);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(snapshot!.States.Select(s => s.DefaultAppearance?.Tone),
+				Is.EqualTo(new[] { null, "danger" }));
+			Assert.That(editor.Error, Is.Null);
+			Assert.That(editor.States.Select(s => s.DefaultAppearance?.Tone),
+				Is.EqualTo(new[] { null, "danger" }));
+		});
+	}
+
+	[Test]
 	public async Task A_plugin_action_declaring_a_role_exposes_it_on_the_host()
 	{
 		var launcher = new TestRoleAction("launch", ActionRoles.LaunchApplication);

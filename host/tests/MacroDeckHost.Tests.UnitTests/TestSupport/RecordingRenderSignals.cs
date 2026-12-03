@@ -85,6 +85,18 @@ internal sealed class RecordingRenderSignals : IWidgetRenderSignals
 		VariableChanges++;
 	}
 
+	public IDisposable SubscribeRunning(string widgetId, Action<bool> handler)
+	{
+		return NoopDisposable.Instance;
+	}
+
+	public List<(Guid WidgetId, bool Running)> RunningChanges { get; } = [];
+
+	public void RaiseRunningChanged(Guid widgetId, bool running)
+	{
+		RunningChanges.Add((widgetId, running));
+	}
+
 	private sealed class NoopDisposable : IDisposable
 	{
 		public static readonly NoopDisposable Instance = new();

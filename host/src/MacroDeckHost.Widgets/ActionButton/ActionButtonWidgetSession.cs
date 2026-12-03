@@ -10,6 +10,7 @@ using MacroDeck.Ui.Model.Resources;
 using MacroDeck.Ui.Runtime;
 using MacroDeck.Ui.Components;
 using MacroDeckHost.Application.HostLocking;
+using MacroDeckHost.Application.Integrations;
 using MacroDeckHost.Application.Profiles;
 using MacroDeckHost.Application.Rendering;
 using MacroDeckHost.Application.Ui.Sessions.InProcess;
@@ -64,6 +65,13 @@ internal sealed class ActionButtonWidgetSession : IUiSession, IOriginAwareUiSess
 	private readonly string? _draftData;
 	private readonly string? _virtualWidgetId;
 	private readonly VirtualWidgetPress? _virtualPress;
+	private readonly ActionButtonKeyStatus? _keyStatus;
+	private readonly IWidgetRunRegistry? _runs;
+	private readonly IIntegrationRegistry? _integrations;
+
+	// The integrations this key's enabled action blocks call, re-read on every stored-data change. Guarded
+	// by _viewSync.
+	private IReadOnlySet<string> _integrationIds = new HashSet<string>();
 
 	// A synthetic subscriber identity, exactly like a connected client's connection id would be, so this
 	// session can register itself in the same trackers a legacy WebSocket subscription uses: that is what
@@ -77,6 +85,8 @@ internal sealed class ActionButtonWidgetSession : IUiSession, IOriginAwareUiSess
 	private IDisposable? _iconInvalidatedSubscription;
 	private IDisposable? _widgetIconChangedSubscription;
 	private IDisposable? _variableChangedSubscription;
+	private IDisposable? _runningSubscription;
+	private bool _availabilitySubscribed;
 
 	// The label-subscription state key currently registered in _labelSubscriptions, or null when the
 	// active state's label is not a Liquid template and so nothing is registered at all.
@@ -158,7 +168,10 @@ internal sealed class ActionButtonWidgetSession : IUiSession, IOriginAwareUiSess
 		string? variableScopeWidgetId = null,
 		string? draftData = null,
 		string? virtualWidgetId = null,
-		VirtualWidgetPress? virtualPress = null)
+		VirtualWidgetPress? virtualPress = null,
+		ActionButtonKeyStatus? keyStatus = null,
+		IWidgetRunRegistry? runs = null,
+		IIntegrationRegistry? integrations = null)
 	{
 		ArgumentNullException.ThrowIfNull(configState);
 		ArgumentNullException.ThrowIfNull(activeState);
@@ -200,6 +213,9 @@ internal sealed class ActionButtonWidgetSession : IUiSession, IOriginAwareUiSess
 		_draftData = draftData;
 		_virtualWidgetId = virtualWidgetId;
 		_virtualPress = virtualPress;
+		_keyStatus = keyStatus;
+		_runs = runs;
+		_integrations = integrations;
 		_activeStateIsExplicit = configState.Peek().StoredActiveStateId is not null;
 	}
 
@@ -291,6 +307,72 @@ internal sealed class ActionButtonWidgetSession : IUiSession, IOriginAwareUiSess
 		_dataSignalSubscription = _renderSignals.SubscribeDataChanged(widgetKey, OnDataChanged);
 		_iconInvalidatedSubscription = _renderSignals.SubscribeIconInvalidated(OnIconInvalidated);
 		_widgetIconChangedSubscription = _renderSignals.SubscribeWidgetIconChanged(widgetKey, ScheduleIconResolution);
+
+		if (_keyStatus is not null)
+		{
+			lock (_viewSync)
+			{
+				_integrationIds = WidgetAvailability.IntegrationIds(_widget.Data);
+			}
+
+			// Subscribe first and seed after, so a run or a toggle that lands in between is never missed.
+			_runningSubscription = _renderSignals.SubscribeRunning(widgetKey, _ => RefreshRunning());
+
+			if (_integrations is not null)
+			{
+				_integrations.AvailabilityChanged += OnAvailabilityChanged;
+				_availabilitySubscribed = true;
+			}
+
+			RefreshRunning();
+
+			lock (_viewSync)
+			{
+				RefreshAvailability();
+			}
+		}
+	}
+
+	/// <summary>Re-reads the run registry rather than trusting the raised value: two raises can arrive out
+	/// of order across threads, and the key has to end on the truth.</summary>
+	private void RefreshRunning()
+	{
+		lock (_viewSync)
+		{
+			if (_disposed || _keyStatus is null)
+			{
+				return;
+			}
+
+			using (_view!.Batch())
+			{
+				_keyStatus.Running.Value = _runs?.IsRunning(_widget.Id) ?? false;
+			}
+		}
+	}
+
+	private void OnAvailabilityChanged(object? sender, IntegrationAvailabilityChangedEventArgs e)
+	{
+		lock (_viewSync)
+		{
+			RefreshAvailability();
+		}
+	}
+
+	/// <summary>Callers hold <see cref="_viewSync" />.</summary>
+	private void RefreshAvailability()
+	{
+		if (_disposed || _keyStatus is null)
+		{
+			return;
+		}
+
+		var unavailable = WidgetAvailability.IsUnavailable(_integrationIds, _activeState.Peek(), _integrations);
+
+		using (_view!.Batch())
+		{
+			_keyStatus.Unavailable.Value = unavailable;
+		}
 	}
 
 	public UiTree BuildTree()
@@ -368,6 +450,12 @@ internal sealed class ActionButtonWidgetSession : IUiSession, IOriginAwareUiSess
 		_iconInvalidatedSubscription?.Dispose();
 		_widgetIconChangedSubscription?.Dispose();
 		_variableChangedSubscription?.Dispose();
+		_runningSubscription?.Dispose();
+
+		if (_availabilitySubscribed)
+		{
+			_integrations!.AvailabilityChanged -= OnAvailabilityChanged;
+		}
 
 		if (_interactive)
 		{
@@ -564,6 +652,9 @@ internal sealed class ActionButtonWidgetSession : IUiSession, IOriginAwareUiSess
 
 		_activeStateIsExplicit = true;
 		RekeyLabelSubscription(stateId, isLiquid);
+
+		// A provider reporting "unavailable" disables the key until it reports a real state again.
+		RefreshAvailability();
 	}
 
 	/// <summary>Callers already hold <see cref="_viewSync" /> (see the call sites), which is what makes the
@@ -607,7 +698,16 @@ internal sealed class ActionButtonWidgetSession : IUiSession, IOriginAwareUiSess
 	{
 		lock (_viewSync)
 		{
-			ApplyActiveState(evt.StateId);
+			using (_view!.Batch())
+			{
+				// Null on a push that did not resolve tones; keep the last ones then.
+				if (_keyStatus is not null && evt.Tones is { } tones)
+				{
+					_keyStatus.Tones.Value = tones;
+				}
+
+				ApplyActiveState(evt.StateId);
+			}
 		}
 	}
 
@@ -674,6 +774,12 @@ internal sealed class ActionButtonWidgetSession : IUiSession, IOriginAwareUiSess
 			}
 
 			RekeyLabelSubscription(stateId, isLiquid);
+
+			if (_keyStatus is not null)
+			{
+				_integrationIds = WidgetAvailability.IntegrationIds(widget.Data);
+				RefreshAvailability();
+			}
 		}
 
 		ScheduleIconResolution();

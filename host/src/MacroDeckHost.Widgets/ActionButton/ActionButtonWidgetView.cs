@@ -31,7 +31,8 @@ internal static class ActionButtonWidgetView
 		UiState<WidgetIconResolution> iconProvider,
 		UiResource? imageResource,
 		IReadOnlyList<UiEventHandler> events,
-		int cornerRadius = WidgetSafeArea.DefaultCornerRadius)
+		int cornerRadius = WidgetSafeArea.DefaultCornerRadius,
+		ActionButtonKeyStatus? keyStatus = null)
 	{
 		ArgumentNullException.ThrowIfNull(config);
 		ArgumentNullException.ThrowIfNull(activeState);
@@ -65,7 +66,7 @@ internal static class ActionButtonWidgetView
 			Fallback = labelRow
 		};
 
-		return new UiButton
+		var button = new UiButton
 		{
 			Key = "actionButton",
 			Padding = WidgetSafeArea.For(cornerRadius),
@@ -119,6 +120,15 @@ internal static class ActionButtonWidgetView
 
 				return color is null ? UiValue.None<string>() : UiValue.Of(color);
 			}),
+			// Live only: the tone comes from the provider's current state definition and busy from the run
+			// registry, so neither is ever saved. The saved colors stay, for readers that ignore both.
+			Tone = keyStatus is null
+				? default
+				: UiValue.Optional(() =>
+					keyStatus.Tones.Value.TryGetValue(activeState.Value ?? string.Empty, out var tone)
+						? UiValue.Of(tone)
+						: UiValue.None<string>()),
+			Busy = keyStatus is null ? default : UiValue.From(() => keyStatus.Running.Value),
 			Events = events,
 			Children =
 			[
@@ -148,6 +158,20 @@ internal static class ActionButtonWidgetView
 				}),
 				Children = [label]
 			}
+		};
+
+		if (keyStatus is null)
+		{
+			return button;
+		}
+
+		// Merges into the button's own node as modifiers.disabled, which also strips its events while the
+		// key's integration is off or its provider reports it unavailable.
+		return new UiModifier
+		{
+			Key = "actionButtonStatus",
+			Disabled = UiValue.From(() => keyStatus.Unavailable.Value),
+			Child = button
 		};
 	}
 

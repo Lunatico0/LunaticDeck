@@ -9,9 +9,11 @@ import {
   buttonArtworkTransform,
   buttonBackground,
   buttonBorder,
+  buttonBusy,
   buttonFit,
   buttonOpacity,
   buttonTakesTileCorner,
+  buttonTone,
   buttonZoom,
   nodeAlign,
   nodeGapPx,
@@ -152,6 +154,9 @@ export function paintStackLayout<TState>(
   const tileCorner = isButton && !ctx.isTreeRoot && buttonTakesTileCorner(node);
   ctx.setClass(element, 'widget-node-root', isButton && ctx.isTreeRoot);
   ctx.setClass(element, 'widget-tile-corner', tileCorner);
+  // Key states for the stylesheet to draw; absent on a node that never sends them, so an old host paints as before.
+  ctx.setAttribute(element, 'data-md-tone', isButton ? buttonTone(node) ?? null : null);
+  ctx.setAttribute(element, 'data-md-busy', isButton && buttonBusy(node) ? 'true' : null);
   if (!nodeModifierOwns(node, ctx, 'background')) {
     ctx.setStyle(element, 'background', isButton ? buttonBackground(node) : stackBackground(node) ?? null);
   }

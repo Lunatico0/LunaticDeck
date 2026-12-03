@@ -30,7 +30,7 @@ internal static class DiscordActions
 				resolver,
 				state => state.SelfDeafened,
 				(target, _) => DiscordVoicePatches.Deafen(target),
-				ActionStates.OnOff),
+				ActionStates.Deafen),
 
 			new VoiceToggleActionDefinition("noise-suppression",
 				AppStrings.Integrations.Discord.Actions.NoiseSuppression.Name(),

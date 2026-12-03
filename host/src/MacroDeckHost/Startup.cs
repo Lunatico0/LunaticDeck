@@ -566,6 +566,7 @@ public class Startup
 		services.AddScoped<IWidgetAppearanceService, WidgetAppearanceService>();
 		services.AddScoped<IWidgetStyleService, WidgetStyleService>();
 		services.AddScoped<IFlowExecutor, FlowExecutor>();
+		services.AddSingleton<IWidgetRunRegistry, WidgetRunRegistry>();
 		services.AddSingleton<IActionExecutionCoordinator, ActionExecutionCoordinator>();
 		services.AddScoped<IScriptRunner, ScriptRunner>();
 		services.AddScoped<IVariableService, VariableService>();

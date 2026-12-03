@@ -140,6 +140,10 @@ public sealed record ActionStateAppearanceDto
 	public string? LabelColor { get; init; }
 
 	public string? IconId { get; init; }
+
+	/// <summary>Mirrors <c>ActionStateAppearance.Tone</c>. Additive and optional: absent on the wire means
+	/// neutral, which is how a plugin built before this field existed still serializes.</summary>
+	public string? Tone { get; init; }
 }
 
 /// <summary>One state of a <c>state</c> operation reply, mirroring <c>MacroDeck.Sdk.Actions.ActionStateDefinition</c>.</summary>

@@ -301,7 +301,7 @@ public static class MusicPlayerActions
 	[
 		new("playing", MacroDeckStrings.States.Playing())
 		{
-			DefaultAppearance = new ActionStateAppearance { BackgroundColor = "#2f855a" }
+			DefaultAppearance = new ActionStateAppearance { BackgroundColor = "#2f855a", Tone = ActionStateTones.Active }
 		},
 		new("paused", MacroDeckStrings.States.Paused())
 		{

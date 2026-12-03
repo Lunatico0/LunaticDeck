@@ -15,7 +15,7 @@ internal sealed class MuteVolumeActionDefinition : IDynamicOptionsActionDefiniti
 		},
 		new("muted", AppStrings.Integrations.System.Actions.MuteVolume.MutedLabel())
 		{
-			DefaultAppearance = new ActionStateAppearance { BackgroundColor = "#c53030" }
+			DefaultAppearance = new ActionStateAppearance { BackgroundColor = "#c53030", Tone = ActionStateTones.Danger }
 		},
 		new("unavailable", AppStrings.Integrations.System.Actions.MuteVolume.UnavailableLabel())
 		{

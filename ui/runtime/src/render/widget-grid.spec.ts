@@ -2,7 +2,7 @@ import { GridWidget } from '../domain/widget.interface';
 import { UiNode } from '../ui-framework/ui-node.interface';
 import { PRESS_FEEDBACK_MIN_VISIBLE_MS } from './press-feedback';
 import { UiRenderHost } from './ui-render-host';
-import { renderWidgetGrid } from './widget-grid';
+import { BUSY_FLASH_GUARD_MS, renderWidgetGrid } from './widget-grid';
 
 const host: UiRenderHost = {
   localization: { translate: (scope, key) => `${scope}:${key}` },
@@ -1095,6 +1095,136 @@ describe('runtime widget grid', () => {
       expect(aTile.style.height).toBe(before.height);
       expect(surface.style.getPropertyValue('--widget-scale')).toBe(before.scale);
       expect(container.querySelectorAll('.deck-grid-cell').length).toBe(cellCount);
+    });
+  });
+
+  describe('button key states on the tile', () => {
+    const button = (properties: Record<string, unknown> = {}, disabled = false): UiNode => {
+      const inner = { id: 'btn', type: 'ui.button', properties: { events: ['press'], ...properties } } as UiNode;
+      return disabled
+        ? ({ id: 'wrap', type: 'ui.modifier', properties: { modifiers: { disabled: true } }, children: [inner] }) as UiNode
+        : inner;
+    };
+
+    beforeEach(() => jasmine.clock().install());
+    afterEach(() => jasmine.clock().uninstall());
+
+    const tileA = () => container.querySelector('[data-widget-id="a"]') as HTMLElement | null;
+
+    it('adds, changes and removes data-tone with the tree, and ignores an unknown tone', () => {
+      const handle = mount();
+      let current = button({ tone: 'active' });
+      handle.update([widget('a', 0, 0)], () => current);
+      expect(tileA()!.getAttribute('data-tone')).toBe('active');
+
+      current = button({ tone: 'danger' });
+      handle.updateWidget('a');
+      expect(tileA()!.getAttribute('data-tone')).toBe('danger');
+
+      current = button({ tone: 'purple' });
+      handle.updateWidget('a');
+      expect(tileA()!.hasAttribute('data-tone')).toBeFalse();
+
+      current = button({ tone: 'active' });
+      handle.updateWidget('a');
+      current = button();
+      handle.updateWidget('a');
+      expect(tileA()!.hasAttribute('data-tone')).toBeFalse();
+    });
+
+    it('sets data-running only once busy has held for the guard delay', () => {
+      const handle = mount();
+      handle.update([widget('a', 0, 0)], () => button({ busy: true }));
+      expect(tileA()!.hasAttribute('data-running')).toBeFalse();
+
+      jasmine.clock().tick(BUSY_FLASH_GUARD_MS - 1);
+      expect(tileA()!.hasAttribute('data-running')).toBeFalse();
+      jasmine.clock().tick(1);
+      expect(tileA()!.hasAttribute('data-running')).toBeTrue();
+      expect(BUSY_FLASH_GUARD_MS).toBe(250);
+    });
+
+    it('does not restart the delay on every repaint while busy stays true', () => {
+      const handle = mount();
+      handle.update([widget('a', 0, 0)], () => button({ busy: true }));
+      jasmine.clock().tick(200);
+      handle.updateWidget('a');
+      jasmine.clock().tick(50);
+      expect(tileA()!.hasAttribute('data-running')).toBeTrue();
+    });
+
+    it('never sets data-running when busy ends before the delay, and clears it when busy ends after', () => {
+      const handle = mount();
+      let current = button({ busy: true });
+      handle.update([widget('a', 0, 0)], () => current);
+      jasmine.clock().tick(100);
+      current = button();
+      handle.updateWidget('a');
+      jasmine.clock().tick(1000);
+      expect(tileA()!.hasAttribute('data-running')).toBeFalse();
+
+      current = button({ busy: true });
+      handle.updateWidget('a');
+      jasmine.clock().tick(BUSY_FLASH_GUARD_MS);
+      expect(tileA()!.hasAttribute('data-running')).toBeTrue();
+      current = button();
+      handle.updateWidget('a');
+      expect(tileA()!.hasAttribute('data-running')).toBeFalse();
+    });
+
+    it('clears the pending delay when the tile is removed', () => {
+      const handle = mount();
+      handle.update([widget('a', 0, 0)], () => button({ busy: true }));
+      const element = tileA()!;
+      // The mock clock cannot be spied on, so the installed clearTimeout is wrapped by hand.
+      const mockClear = globalThis.clearTimeout;
+      const cleared: unknown[] = [];
+      globalThis.clearTimeout = ((id?: Parameters<typeof clearTimeout>[0]) => {
+        cleared.push(id);
+        mockClear(id);
+      }) as typeof clearTimeout;
+      try {
+        handle.update([], () => undefined);
+      } finally {
+        globalThis.clearTimeout = mockClear;
+      }
+      expect(cleared.length).toBe(1);
+      jasmine.clock().tick(1000);
+      expect(element.hasAttribute('data-running')).toBeFalse();
+    });
+
+    it('sets data-unavailable while the button modifier is disabled, and drops it after', () => {
+      const handle = mount();
+      let current = button({}, true);
+      handle.update([widget('a', 0, 0)], () => current);
+      expect(tileA()!.hasAttribute('data-unavailable')).toBeTrue();
+
+      current = button();
+      handle.updateWidget('a');
+      expect(tileA()!.hasAttribute('data-unavailable')).toBeFalse();
+    });
+
+    it('sets nothing for a tree that sends none of the three', () => {
+      const handle = mount();
+      handle.update([widget('a', 0, 0)], () => button());
+      expect(tileA()!.hasAttribute('data-tone')).toBeFalse();
+      expect(tileA()!.hasAttribute('data-running')).toBeFalse();
+      expect(tileA()!.hasAttribute('data-unavailable')).toBeFalse();
+    });
+
+    it('does not fire the widget lifecycle when a disabled tile is pressed', () => {
+      const fired: string[] = [];
+      const handle = renderWidgetGrid(container, {
+        host,
+        geometry: { cols: 5, rows: 3 },
+        onWidgetTrigger: (widgetId, triggerType) => fired.push(`${widgetId}:${triggerType}`),
+      });
+      handle.update([widget('a', 0, 0)], () => button({}, true));
+
+      press(container.querySelector('.deck-grid-tile-surface') as HTMLElement);
+      jasmine.clock().tick(1000);
+
+      expect(fired).toEqual([]);
     });
   });
 });

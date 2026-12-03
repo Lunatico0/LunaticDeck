@@ -73,6 +73,7 @@ public class ComponentProfileConformanceFixtureTests
 		yield return "conformance-action-button-labels-overflow-plain-tree.json";
 		yield return "conformance-action-button-labels-overflow-start-tree.json";
 		yield return "conformance-action-button-labels-overflow-end-tree.json";
+		yield return "conformance-action-button-states-tree.json";
 	}
 
 	private static readonly string[] _firstFitLayouts = ["conformance.group.inline", "conformance.group.stacked"];

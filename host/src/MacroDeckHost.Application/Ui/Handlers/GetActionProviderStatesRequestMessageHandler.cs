@@ -38,7 +38,8 @@ public class GetActionProviderStatesRequestMessageHandler
 					Label = appearance.Label,
 					BackgroundColor = appearance.BackgroundColor,
 					LabelColor = appearance.LabelColor,
-					IconId = appearance.IconId
+					IconId = appearance.IconId,
+					Tone = appearance.Tone
 				}
 				: null
 		};

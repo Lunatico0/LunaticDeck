@@ -377,6 +377,34 @@ internal sealed class DiscordActionsTests
 		Assert.That(snapshot!.ActiveStateId, Is.EqualTo("push-to-talk"));
 	}
 
+	[Test]
+	public async Task The_voice_toggles_tell_the_phone_which_state_needs_attention()
+	{
+		var actions = DiscordActions.Create(() => null, new StubWebhookClient());
+
+		async Task<IReadOnlyList<ActionStateDefinition>> StatesOf(string id)
+		{
+			var provider = (IStateProviderActionDefinition)actions.Single(a => a.Id == id);
+			return (await provider.GetActionStateAsync(_noParameters, CancellationToken.None))!.States;
+		}
+
+		var mute = await StatesOf("mute");
+		var deafen = await StatesOf("deafen");
+		var noiseSuppression = await StatesOf("noise-suppression");
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(mute.Single(s => s.Id == "muted").DefaultAppearance?.Tone, Is.EqualTo(ActionStateTones.Danger));
+			Assert.That(mute.Single(s => s.Id == "unmuted").DefaultAppearance?.Tone, Is.Null);
+			Assert.That(deafen.Select(s => s.Id), Is.EqualTo(new[] { "off", "on", "unavailable" }),
+				"saved deafen buttons keep their state ids");
+			Assert.That(deafen.Single(s => s.Id == "on").DefaultAppearance?.Tone, Is.EqualTo(ActionStateTones.Danger));
+			Assert.That(deafen.Single(s => s.Id == "off").DefaultAppearance?.Tone, Is.Null);
+			Assert.That(noiseSuppression.Single(s => s.Id == "on").DefaultAppearance?.Tone,
+				Is.EqualTo(ActionStateTones.Active));
+		});
+	}
+
 	private static readonly Dictionary<string, object?> _noParameters = new(StringComparer.Ordinal);
 
 	private static ActionExecutionContext Context()

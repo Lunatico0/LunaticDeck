@@ -46,6 +46,9 @@ public sealed record WidgetStateReconciliation(
 	public static readonly WidgetStateReconciliation None = new(null, null, [], false, false, false);
 
 	public WidgetOptimisticStateVersion? OptimisticState { get; init; }
+
+	/// <summary>The live tone of each state that has one, carried to open sessions only.</summary>
+	public IReadOnlyDictionary<string, string> Tones { get; init; } = WidgetStateTones.None;
 }
 
 public sealed class WidgetStateReconciler : IWidgetStateReconciler
@@ -170,7 +173,8 @@ public sealed class WidgetStateReconciler : IWidgetStateReconciler
 			transitioned,
 			resolution.ProviderSetChanged)
 		{
-			OptimisticState = resolution.OptimisticState
+			OptimisticState = resolution.OptimisticState,
+			Tones = resolution.Tones
 		};
 
 		// Announced before the flow it triggers, never after: a client that learns the transition only
