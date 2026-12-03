@@ -49,6 +49,12 @@ internal sealed class FakeBatteryStream : Stream
 		_incoming.Writer.TryWrite(Encoding.UTF8.GetBytes(line + "\n"));
 	}
 
+	// Bytes exactly as given, with no line break added.
+	public void PushRaw(string text)
+	{
+		_incoming.Writer.TryWrite(Encoding.UTF8.GetBytes(text));
+	}
+
 	// The server went away: the next read returns 0.
 	public void End()
 	{

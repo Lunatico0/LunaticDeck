@@ -1,4 +1,3 @@
-using System.Text;
 using MacroDeck.Localization;
 using MacroDeck.Sdk;
 using MacroDeck.Sdk.Actions;
@@ -257,7 +256,7 @@ public sealed class LunaticBatteryIntegration
 					// buffers and never reads, so a first write would wait forever and no snapshot would arrive.
 					failures = 0;
 
-					using var reader = new StreamReader(stream, new UTF8Encoding(false), false, 4096, leaveOpen: true);
+					var reader = new BatteryLineReader(stream);
 					while (await reader.ReadLineAsync(token).ConfigureAwait(false) is { } line)
 					{
 						// Unknown types, unknown versions and garbage are skipped; the connection stays.
@@ -273,6 +272,11 @@ public sealed class LunaticBatteryIntegration
 			catch (OperationCanceledException) when (token.IsCancellationRequested)
 			{
 				return;
+			}
+			catch (BatteryLineTooLongException ex)
+			{
+				// The connection ends on the first such line, so this is logged once per connection.
+				Logger.Warning(ex, "Lunatic Battery sent a line over the limit; closing the pipe and connecting again with backoff");
 			}
 			catch (Exception ex)
 			{

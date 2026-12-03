@@ -81,6 +81,35 @@ public class LunaticBatteryIntegrationTests
 		Assert.That(_pipe.Opened, Has.Count.EqualTo(1));
 	}
 
+	// A real snapshot is under 2 KiB. A line that grows past 64 KiB with no line break ends the connection before
+	// the host holds more of it: nothing from it is published and the client connects again after the usual wait.
+	[Test]
+	public async Task ALineLongerThan64KiB_CutsTheConnection_PublishesNothing_AndReconnects()
+	{
+		await _battery.StartAsync(_api);
+		await Eventually(() => _pipe.Last is not null);
+		var first = _pipe.Last!;
+
+		first.PushRaw(new string(' ', 64 * 1024) + BatteryJson.Snapshot(Mouse));
+
+		await Eventually(() => first.IsDisposed);
+		await Eventually(() => _time.ActiveDueTimes.SequenceEqual([_time.Now + TimeSpan.FromSeconds(5)]));
+		Assert.Multiple(() =>
+		{
+			Assert.That(_battery.Current.IsOpen, Is.False);
+			Assert.That(_battery.Current.Devices, Is.Empty);
+			Assert.That(_api.DeclarationChanges, Is.Zero);
+			Assert.That(_pipe.Opened, Has.Count.EqualTo(1));
+		});
+
+		_time.Advance(TimeSpan.FromSeconds(5));
+		await Eventually(() => _pipe.Opened.Count == 2);
+		_pipe.Last!.Push(BatteryJson.Snapshot(Mouse));
+
+		await Eventually(() => _battery.Current.IsOpen);
+		Assert.That(_battery.Current.Devices.Select(device => device.Id), Is.EqualTo(new[] { "razer-1" }));
+	}
+
 	[Test]
 	public async Task WhileConnected_NoTimerRuns_AndOnlyOneReadIsPending()
 	{
