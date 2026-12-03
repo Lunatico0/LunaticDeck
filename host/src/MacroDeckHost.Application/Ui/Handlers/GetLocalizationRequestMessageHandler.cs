@@ -25,11 +25,31 @@ public class GetLocalizationRequestMessageHandler
 		_timeFormat = timeFormat;
 	}
 
+	// The languages the product ships, with or without a region.
+	private static readonly string[] _productLanguages = ["es", "en"];
+
+	private static bool IsProductCulture(string? culture)
+	{
+		if (!LocalizationCultureValidation.IsValid(culture))
+		{
+			return false;
+		}
+
+		var language = culture!.Trim().Split('-')[0];
+		return _productLanguages.Contains(language, StringComparer.OrdinalIgnoreCase);
+	}
+
 	public async ValueTask<GetLocalizationResponse> Handle(
 		GetLocalizationRequest request,
 		CancellationToken cancellationToken)
 	{
 		var settings = await _preferences.GetLocalization();
+
+		// Only for this answer, never stored: the phone asks in its own language while the host keeps its own.
+		if (IsProductCulture(request.Culture))
+		{
+			settings = settings with { Culture = request.Culture!.Trim() };
+		}
 
 		var translations = new Dictionary<string, string>(StringComparer.Ordinal);
 		var availableCultures = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);

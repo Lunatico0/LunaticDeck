@@ -19,8 +19,8 @@ public class LocalizationController : ControllerBase
 
 	[HttpGet]
 	[Authorize(Policy = AuthPolicies.ClientAccess)]
-	public Task<GetLocalizationResponse> Get(CancellationToken ct)
+	public Task<GetLocalizationResponse> Get([FromQuery] string? culture, CancellationToken ct)
 	{
-		return _get.Handle(new GetLocalizationRequest(), ct).AsTask();
+		return _get.Handle(new GetLocalizationRequest { Culture = culture }, ct).AsTask();
 	}
 }

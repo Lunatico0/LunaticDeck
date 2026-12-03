@@ -27,8 +27,11 @@ public class GetLocalizationRequestMessageHandlerTests
 			return Task.FromResult(new LocalizationSettings(Culture));
 		}
 
+		public int Saves { get; private set; }
+
 		public Task<LocalizationSettings> SetLocalization(string? culture)
 		{
+			Saves++;
 			throw new NotSupportedException();
 		}
 
@@ -243,6 +246,70 @@ public class GetLocalizationRequestMessageHandlerTests
 			Assert.That(response.Translations, Does.Not.ContainKey($"{scopeB}:OnlyA"));
 			Assert.That(response.Translations, Does.Not.ContainKey($"{scopeA}:OnlyB"));
 		});
+	}
+
+	private static async Task<GetLocalizationResponse> Ask(
+		FakeLocalizationPreferenceService preferences,
+		string? culture)
+	{
+		var catalogs = new LocalizationCatalogRegistry();
+		catalogs.Register(MacroDeckStrings.LocalizationCatalog);
+		var handler = new GetLocalizationRequestMessageHandler(preferences,
+			catalogs,
+			new LocalizationResolver(catalogs),
+			new TimeFormatResolver(preferences, new NoSystemHourCycle()));
+
+		return await handler.Handle(new GetLocalizationRequest { Culture = culture }, CancellationToken.None);
+	}
+
+	private const string SaveKey = $"{LocalizationScope.MacroDeck}:Common.Save";
+
+	[TestCase("es", "es")]
+	[TestCase("es-AR", "es-AR")]
+	[TestCase("en-US", "en-US")]
+	[TestCase("EN", "EN")]
+	public async Task A_valid_product_culture_in_the_request_is_used_for_that_response(string asked, string served)
+	{
+		var preferences = new FakeLocalizationPreferenceService { Culture = "en" };
+
+		var response = await Ask(preferences, asked);
+
+		var spanish = asked.StartsWith("es", StringComparison.OrdinalIgnoreCase);
+		Assert.Multiple(() =>
+		{
+			Assert.That(response.Culture, Is.EqualTo(served));
+			Assert.That(response.Translations[SaveKey],
+				spanish ? Is.EqualTo("Guardar") : Is.EqualTo("Save"));
+		});
+	}
+
+	[TestCase("de-DE")]
+	[TestCase("zz-ZZ-garbage")]
+	[TestCase("not a culture")]
+	[TestCase("")]
+	[TestCase("   ")]
+	[TestCase(null)]
+	public async Task An_invalid_missing_or_unsupported_culture_in_the_request_answers_with_the_hosts_own(string? asked)
+	{
+		var preferences = new FakeLocalizationPreferenceService { Culture = "es" };
+
+		var response = await Ask(preferences, asked);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(response.Culture, Is.EqualTo("es"));
+			Assert.That(response.Translations[SaveKey], Is.EqualTo("Guardar"));
+		});
+	}
+
+	[Test]
+	public async Task A_culture_in_the_request_saves_nothing()
+	{
+		var preferences = new FakeLocalizationPreferenceService { Culture = "en" };
+
+		await Ask(preferences, "es-AR");
+
+		Assert.That(preferences.Saves, Is.Zero);
 	}
 
 	[TestCase("de-DE", AppPreferenceService.TimeFormat24H, HourCycles.H23, true)]
