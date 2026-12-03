@@ -160,6 +160,34 @@ internal sealed class BatteryWidgetViewTests
 		});
 	}
 
+	[TestCase(2, 1, "row4")]
+	[TestCase(1, 2, "column4")]
+	public void Line_WithSeveralDevices_SpreadsThemEvenly(int width, int height, string line)
+	{
+		var host = Render(Snapshot(30, 21), width, height);
+
+		// Space-between with an empty stack at each end: the edges get the same space as between devices.
+		var stack = host.ByType(UiComponents.Stack).Single(node => node.Id.EndsWith("." + line, StringComparison.Ordinal));
+		Assert.Multiple(() =>
+		{
+			Assert.That(stack.Text("justify"), Is.EqualTo(UiComponentJustify.SpaceBetween));
+			Assert.That(stack.Children[0].Id, Does.EndWith(".edgeStart"));
+			Assert.That(stack.Children[^1].Id, Does.EndWith(".edgeEnd"));
+			Assert.That(stack.Children[0].Children, Is.Empty);
+			Assert.That(stack.Children[^1].Children, Is.Empty);
+		});
+	}
+
+	[TestCase(2, 1, "row4")]
+	[TestCase(1, 2, "column4")]
+	public void Line_WithOneDevice_KeepsItCentered(int width, int height, string line)
+	{
+		var host = Render(Snapshot(30), width, height);
+
+		var stack = host.ByType(UiComponents.Stack).Single(node => node.Id.EndsWith("." + line, StringComparison.Ordinal));
+		Assert.That(stack.Text("justify"), Is.EqualTo(UiComponentJustify.Center));
+	}
+
 	[Test]
 	public void Wide_WithMoreThanFit_ShowsPlusN()
 	{
@@ -225,6 +253,29 @@ internal sealed class BatteryWidgetViewTests
 		{
 			Assert.That(PercentNode(host, 0).Text("color"), Is.EqualTo(LunaticPalette.Danger));
 			Assert.That(PercentNode(host, 1).Text("color"), Is.EqualTo(LunaticPalette.Ink));
+		});
+	}
+
+	[TestCase(2, 1)]
+	[TestCase(1, 1)]
+	public void LowDevice_DrawsItsKindIconInDanger_OthersInInk(int width, int height)
+	{
+		var snapshot = BatteryProtocol.Parse(BatteryJson.Snapshot(
+			BatteryJson.Device("a", "A", 8, level: "Low", lit: 1),
+			BatteryJson.Device("b", "B", 80, level: "High", lit: 7)))!;
+
+		var host = Render(snapshot, width, height);
+
+		var kinds = host.ByType(UiComponents.Icon)
+			.Where(node => node.Id.EndsWith("kind", StringComparison.Ordinal))
+			.ToDictionary(node => node.Id[(node.Id.LastIndexOf('.') + 1)..], node => node.Text("color"));
+		Assert.Multiple(() =>
+		{
+			Assert.That(kinds["p0kind"], Is.EqualTo(LunaticPalette.Danger));
+			if (kinds.TryGetValue("p1kind", out var other))
+			{
+				Assert.That(other, Is.EqualTo(LunaticPalette.Ink));
+			}
 		});
 	}
 

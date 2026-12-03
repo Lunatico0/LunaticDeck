@@ -196,16 +196,25 @@ internal static class BatteryWidgetView
 			Key = key,
 			Direction = wide ? UiComponentDirections.Horizontal : UiComponentDirections.Vertical,
 			Align = UiComponentAlignments.Center,
-			Justify = UiComponentJustify.Center,
+			// Several devices spread evenly: space-between plus an empty stack at each end, so the edges get the
+			// same space as between devices (the model has no space-evenly). One alone, or the message, stays centered.
+			Justify = UiValue.From(() => Fit().Shown.Count > 1 ? UiComponentJustify.SpaceBetween : UiComponentJustify.Center),
 			Padding = padding,
 			Gap = _gap,
 			Children =
 			[
+				Edge("edgeStart"),
 				Message(state),
 				.. Enumerable.Range(0, capacity).Select(index => Slot(index, Fit, _lineRing, slotDirection)),
-				More(Fit)
+				More(Fit),
+				Edge("edgeEnd")
 			]
 		};
+	}
+
+	private static UiStack Edge(string key)
+	{
+		return new UiStack { Key = key, Children = [] };
 	}
 
 	// One place: the ring, plus the percent below or beside it.
@@ -262,14 +271,15 @@ internal static class BatteryWidgetView
 								Key = $"p{index}kind",
 								Icon = UiValue.From(() => KindIcon(device()?.Kind ?? DeviceKind.Other)),
 								Size = _kindIcon,
-								Color = UiValue.Of(LunaticPalette.Ink),
+								// Low battery also turns the glyph red, so it stands out with only 1 or 2 lit segments.
+								Color = UiValue.From(() => KindColor(device())),
 								RequiredComponentVersion = IconVersion,
 								Fallback = new UiIcon
 								{
 									Key = $"p{index}kindFallback",
 									Icon = UiValue.From(() => FallbackKindIcon(device()?.Kind ?? DeviceKind.Other)),
 									Size = _kindIcon,
-									Color = UiValue.Of(LunaticPalette.Ink)
+									Color = UiValue.From(() => KindColor(device()))
 								}
 							}
 						]
@@ -299,6 +309,11 @@ internal static class BatteryWidgetView
 				]
 			}
 		};
+	}
+
+	private static string KindColor(LunaticBatteryDevice? device)
+	{
+		return device?.Level == DeviceLevel.Low ? LunaticPalette.Danger : LunaticPalette.Ink;
 	}
 
 	private static UiTextRun Percent(int index, Func<LunaticBatteryDevice?> device, UiLength size, UiLength minSize)
