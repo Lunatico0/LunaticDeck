@@ -78,6 +78,15 @@ body,
 }
 
 /*
+ * The connecting panel also shows the rail. Its auto margins take the free space, so the rail stays
+ * on the left edge and the panel centres in what is left, instead of both centring side by side.
+ */
+.wc-root-railed > .wc-panel {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/*
  * The modal chrome, shared by every dialog this client opens: a modal an action opened here, the
  * client settings and the device-setup wizard. The three used to be three sheets' worth of near
  * copies and had drifted into three different-looking dialogs (issue #873), so the surface, the
