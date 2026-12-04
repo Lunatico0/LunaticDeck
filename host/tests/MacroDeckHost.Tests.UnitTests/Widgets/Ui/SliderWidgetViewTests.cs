@@ -138,8 +138,8 @@ public class SliderWidgetViewTests
 
 		Assert.Multiple(() =>
 		{
-			Assert.That(fallback.Text("startColor"), Is.EqualTo("#2196f3"));
-			Assert.That(fallback.Text("endColor"), Is.EqualTo("#2196f3"));
+			Assert.That(fallback.Text("startColor"), Is.EqualTo("#14b8a6"));
+			Assert.That(fallback.Text("endColor"), Is.EqualTo("#14b8a6"));
 		});
 	}
 

@@ -51,6 +51,8 @@ using MacroDeck.Sdk.Companion;
 using MacroDeckHost.CompanionApp;
 using MacroDeckHost.Application.CompanionApp;
 using MacroDeckHost.Infrastructure.CompanionApp;
+using MacroDeckHost.Application.PluginPackages;
+using MacroDeckHost.Infrastructure.PluginPackages;
 using MacroDeckHost.Application.Logging;
 using MacroDeckHost.Application.MusicPlayer;
 using MacroDeckHost.Application.Notifications;
@@ -485,6 +487,7 @@ public class Startup
 		services.AddSingleton<ScreenSaverProviderHost>();
 		services.AddSingleton<ScreenSaverFallbackRecovery>();
 		services.AddSingleton<IScreenSaverUiSessionOpener, ScreenSaverUiSessionOpener>();
+		services.AddSingleton<IUiSessionVisibility, UiSessionVisibility>();
 		services.AddSingleton<VideoStreamProviderRegistry>();
 		services.AddSingleton<IVideoStreamRelay, VideoStreamRelay>();
 		services.AddSingleton(new VideoStreamRelayOptions());
@@ -826,6 +829,11 @@ public class Startup
 		services.AddSingleton<ICompanionAppReleaseClient, CompanionAppReleaseClient>();
 		services.AddSingleton<CompanionAppService>();
 		services.AddHostedService<CompanionAppBackgroundService>();
+		// Plugin packages: asked of GitHub only when api/plugin-packages is read, never in the background.
+		services.AddHttpClient(PluginPackageReleaseClient.HttpClientName)
+			.ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
+		services.AddSingleton<IPluginPackageReleaseClient, PluginPackageReleaseClient>();
+		services.AddSingleton<IPluginPackageCatalog, PluginPackageCatalog>();
 		services.AddSingleton<IIntegrationConfigMutationCoordinator, IntegrationConfigMutationCoordinator>();
 		services.AddSingleton<IntegrationInitializer>();
 		services.AddSingleton<IIntegrationLifecycle, IntegrationLifecycle>();
@@ -867,6 +875,7 @@ public class Startup
 		services.AddSingleton<IApplicationFocusWatcher, FocusedApplicationWatcher>();
 		services.AddSingleton<HostLockState>();
 		services.AddSingleton<IHostLockState>(sp => sp.GetRequiredService<HostLockState>());
+		services.AddSingleton<IDeckPauseState, DeckPauseState>();
 		services.AddSingleton<IRunningApplicationCatalog, RunningApplicationCatalog>();
 		services.AddSingleton<IMusicPlayerRegistry, MusicPlayerRegistry>();
 		services.AddSingleton<IMusicPlayerStateCache, MusicPlayerStateCache>();
@@ -909,6 +918,10 @@ public class Startup
 		services.AddSingleton<IIconStorage, FileSystemIconStorage>();
 		services.AddSingleton<IIconProcessor, ImageSharpIconProcessor>();
 		services.AddSingleton<IAppIconExtractor, AppIconExtractor>();
+		services.AddSingleton<IInstalledAppScanner>(provider =>
+			new StartMenuInstalledAppScanner(provider.GetRequiredService<Serilog.ILogger>()));
+		services.AddSingleton<IInstalledAppsService, InstalledAppsService>();
+		services.AddSingleton<InstalledAppIconCache>(_ => new InstalledAppIconCache());
 		services.AddSingleton<IApplicationPathResolver, ApplicationPathResolver>();
 		services.AddSingleton<IIconImageFallbackStore, ImageSharpIconFallbackStore>();
 		services.AddSingleton<IIconVariantDeriver, ImageSharpIconVariantDeriver>();

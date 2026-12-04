@@ -13,6 +13,7 @@ using MacroDeckHost.Application.HostLocking;
 using MacroDeckHost.Application.Integrations;
 using MacroDeckHost.Application.Profiles;
 using MacroDeckHost.Application.Rendering;
+using MacroDeckHost.Application.Ui.Sessions;
 using MacroDeckHost.Application.Ui.Sessions.InProcess;
 using MacroDeckHost.Application.Ui.Transport;
 using MacroDeckHost.Application.Ui.Transport.Messages;
@@ -41,7 +42,7 @@ namespace MacroDeckHost.Widgets.ActionButton;
 /// then <see cref="Attach" /> once the resulting <see cref="UiView" /> exists.
 /// </para>
 /// </summary>
-internal sealed class ActionButtonWidgetSession : IUiSession, IOriginAwareUiSession
+internal sealed class ActionButtonWidgetSession : IUiSession, IOriginAwareUiSession, IHostUiSessionBound
 {
 	private readonly UiState<ActionButtonWidgetData> _configState;
 	private readonly UiState<string?> _activeState;
@@ -49,6 +50,11 @@ internal sealed class ActionButtonWidgetSession : IUiSession, IOriginAwareUiSess
 	private readonly UiState<IReadOnlyList<string?>> _extraLabelTexts;
 	private readonly UiState<IReadOnlyDictionary<WidgetIconReference, UiResource>> _iconResourcesState;
 	private readonly UiState<WidgetIconResolution> _iconProviderState;
+
+	// Which resolved icons came from an SVG, so the view can tint only those. Both are null for a session
+	// built without the knowledge, which then never tints.
+	private readonly UiState<IReadOnlySet<WidgetIconReference>>? _vectorIconsState;
+	private readonly Func<WidgetIconReference, bool>? _isVectorIcon;
 	private readonly WidgetEntity _widget;
 	private readonly IFolderCache _folderCache;
 	private readonly IWidgetTriggerService _triggerService;
@@ -104,6 +110,14 @@ internal sealed class ActionButtonWidgetSession : IUiSession, IOriginAwareUiSess
 	private readonly Lock _viewSync = new();
 
 	private UiView? _view;
+
+	// The Display preset's value, image and progress. Null for a button the provider built without one.
+	private readonly ActionButtonDisplayState? _display;
+	private ActionButtonDisplayDriver? _displayDriver;
+	private string? _hostSessionId;
+	private readonly TimeProvider? _timeProvider;
+	private readonly IUiSessionVisibility? _visibility;
+	private readonly Serilog.ILogger? _logger;
 
 	// Guarded by _viewSync - see DisposeAsync's own comment for why the barrier has to live there.
 	private bool _disposed;
@@ -171,7 +185,13 @@ internal sealed class ActionButtonWidgetSession : IUiSession, IOriginAwareUiSess
 		VirtualWidgetPress? virtualPress = null,
 		ActionButtonKeyStatus? keyStatus = null,
 		IWidgetRunRegistry? runs = null,
-		IIntegrationRegistry? integrations = null)
+		IIntegrationRegistry? integrations = null,
+		ActionButtonDisplayState? display = null,
+		TimeProvider? timeProvider = null,
+		IUiSessionVisibility? visibility = null,
+		Serilog.ILogger? logger = null,
+		UiState<IReadOnlySet<WidgetIconReference>>? vectorIconsState = null,
+		Func<WidgetIconReference, bool>? isVectorIcon = null)
 	{
 		ArgumentNullException.ThrowIfNull(configState);
 		ArgumentNullException.ThrowIfNull(activeState);
@@ -217,9 +237,22 @@ internal sealed class ActionButtonWidgetSession : IUiSession, IOriginAwareUiSess
 		_runs = runs;
 		_integrations = integrations;
 		_activeStateIsExplicit = configState.Peek().StoredActiveStateId is not null;
+		_display = display;
+		_timeProvider = timeProvider;
+		_visibility = visibility;
+		_logger = logger;
+		_vectorIconsState = vectorIconsState;
+		_isVectorIcon = isVectorIcon;
 	}
 
 	private bool IsVirtual => _virtualWidgetId is not null;
+
+	/// <inheritdoc />
+	public void BindHostUiSession(string sessionId)
+	{
+		_hostSessionId = sessionId;
+		_displayDriver?.BindHostSession(sessionId);
+	}
 
 	public event EventHandler? Changed;
 
@@ -260,6 +293,29 @@ internal sealed class ActionButtonWidgetSession : IUiSession, IOriginAwareUiSess
 		ArgumentNullException.ThrowIfNull(view);
 
 		_view = view;
+
+		if (_display is not null)
+		{
+			// Variables resolve against the stored widget on a deck tile, and against the draft's scope widget
+			// (or globally) on a preview or a virtual key.
+			_displayDriver = new ActionButtonDisplayDriver(_display,
+				_renderSignals,
+				_scopeFactory,
+				_configState.Peek,
+				_interactive && !IsVirtual ? _widget.Id.ToString() : _variableScopeWidgetId,
+				ApplyDisplay,
+				_timeProvider,
+				// Only a real key a client uses runs a Display script: a preview or a virtual key never does.
+				_interactive && !IsVirtual ? _visibility : null,
+				_logger);
+			_displayDriver.Sync(false);
+
+			if (_hostSessionId is not null)
+			{
+				_displayDriver.BindHostSession(_hostSessionId);
+			}
+		}
+
 		_view.Changed += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
 		_view.HandlerFaulted += (_, fault)
 			=> Faulted?.Invoke(this, new UiSessionFaultedEventArgs(fault.Exception.Message, fault.Exception));
@@ -487,6 +543,15 @@ internal sealed class ActionButtonWidgetSession : IUiSession, IOriginAwareUiSess
 		await AwaitCancelled(iconResolveTask).ConfigureAwait(false);
 		await AwaitCancelled(labelResolveTask).ConfigureAwait(false);
 
+		if (_displayDriver is not null)
+		{
+			await _displayDriver.DisposeAsync().ConfigureAwait(false);
+		}
+		else
+		{
+			_display?.Dispose();
+		}
+
 		_lifetime.Dispose();
 	}
 
@@ -603,7 +668,7 @@ internal sealed class ActionButtonWidgetSession : IUiSession, IOriginAwareUiSess
 
 		var evt = ActionExecutionDtoMapper.ToStatusEvent(result, _widget.Id.ToString(), triggerType);
 
-		if (!ActionExecutionDtoMapper.IsSuccess(evt.Status))
+		if (ActionExecutionDtoMapper.IsFailure(evt.Status))
 		{
 			await _uiTransport.SendToGroup(UiClientGroups.For(originClientId), evt, cancellationToken)
 				.ConfigureAwait(false);
@@ -783,6 +848,25 @@ internal sealed class ActionButtonWidgetSession : IUiSession, IOriginAwareUiSess
 		}
 
 		ScheduleIconResolution();
+		_displayDriver?.Sync(true);
+	}
+
+	// The display driver's write path: the cheap cell writes only, under the same lock and batch as every
+	// other mutation of this view. The driver does its rendering and file reading outside it.
+	private void ApplyDisplay(Action apply)
+	{
+		lock (_viewSync)
+		{
+			if (_disposed || _view is null)
+			{
+				return;
+			}
+
+			using (_view.Batch())
+			{
+				apply();
+			}
+		}
 	}
 
 	/// <summary>
@@ -829,6 +913,7 @@ internal sealed class ActionButtonWidgetSession : IUiSession, IOriginAwareUiSess
 				using (_view!.Batch())
 				{
 					_iconResourcesState.Value = withoutStale;
+					PublishVectorIcons([], current.Keys.Where(reference => IsIconPackMatch(reference, iconId)));
 				}
 			}
 		}
@@ -960,8 +1045,29 @@ internal sealed class ActionButtonWidgetSession : IUiSession, IOriginAwareUiSess
 			using (_view!.Batch())
 			{
 				_iconResourcesState.Value = merged;
+				PublishVectorIcons(resolved.Keys, []);
 			}
 		}
+	}
+
+	/// <summary>Records which of <paramref name="added" /> came from an SVG and forgets <paramref name="removed" />,
+	/// so the vector flag always matches the resource it was read with. Called inside the view batch and under
+	/// <see cref="_viewSync" />.</summary>
+	private void PublishVectorIcons(IEnumerable<WidgetIconReference> added, IEnumerable<WidgetIconReference> removed)
+	{
+		if (_vectorIconsState is null || _isVectorIcon is null)
+		{
+			return;
+		}
+
+		var next = _vectorIconsState.Peek().Except(removed).Except(added).ToHashSet();
+
+		foreach (var reference in added.Where(_isVectorIcon))
+		{
+			next.Add(reference);
+		}
+
+		_vectorIconsState.Value = next;
 	}
 
 	/// <summary>

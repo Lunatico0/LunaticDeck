@@ -1,5 +1,6 @@
 using System.Globalization;
 using MacroDeck.Ui.Dsl;
+using MacroDeck.Ui.Model.References;
 using MacroDeck.Ui.Model.Resources;
 using MacroDeck.Ui.Runtime;
 using MacroDeck.Ui.Components;
@@ -22,6 +23,13 @@ internal static class ActionButtonWidgetView
 	private const double BaseLabelBoxPadding = 0.03;
 	private const double LabelBoxRadius = 0.03;
 
+	// The Display preset's value text is a fixed large size, well above the 0.14 default label, and its
+	// progress bar a fixed thin track. The percentage becomes a position out of 100 * DisplayProgressScale ms.
+	private const double DisplayValueSize = 0.32;
+	private const double DisplayBarThickness = 0.08;
+	private const double DisplayPadding = 0.06;
+	private const long DisplayProgressScale = 1000;
+
 	public static UiElement Build(
 		UiState<ActionButtonWidgetData> config,
 		UiState<string?> activeState,
@@ -32,7 +40,9 @@ internal static class ActionButtonWidgetView
 		UiResource? imageResource,
 		IReadOnlyList<UiEventHandler> events,
 		int cornerRadius = WidgetSafeArea.DefaultCornerRadius,
-		ActionButtonKeyStatus? keyStatus = null)
+		ActionButtonKeyStatus? keyStatus = null,
+		ActionButtonDisplayState? display = null,
+		UiState<IReadOnlySet<WidgetIconReference>>? vectorIcons = null)
 	{
 		ArgumentNullException.ThrowIfNull(config);
 		ArgumentNullException.ThrowIfNull(activeState);
@@ -66,6 +76,12 @@ internal static class ActionButtonWidgetView
 			Fallback = labelRow
 		};
 
+		bool Overlay()
+		{
+			return display is not null
+				&& config.Value.DisplayMode is ActionButtonDisplayModes.Value or ActionButtonDisplayModes.Progress;
+		}
+
 		var button = new UiButton
 		{
 			Key = "actionButton",
@@ -78,34 +94,34 @@ internal static class ActionButtonWidgetView
 				return background is null ? UiValue.None<string>() : UiValue.Of(background);
 			}),
 			Source = UiValue.Optional(() =>
-				Backdrop(config, activeState, iconResources, iconProvider, imageResource).Source),
+				Backdrop(config, activeState, iconResources, iconProvider, imageResource, display, vectorIcons).Source),
 			Fit = UiValue.Optional(()
-				=> BackdropDisplay(config, activeState, iconResources, iconProvider, imageResource) is
+				=> BackdropDisplay(config, activeState, iconResources, iconProvider, imageResource, display, vectorIcons) is
 					{ Fit: ActionButtonIconDisplay.Cover }
 					? UiValue.Of(ActionButtonIconDisplay.Cover)
 					: UiValue.None<string>()),
 			Zoom = UiValue.Optional(() =>
-				BackdropDisplay(config, activeState, iconResources, iconProvider, imageResource) is { } d
+				BackdropDisplay(config, activeState, iconResources, iconProvider, imageResource, display, vectorIcons) is { } d
 				&& d.Zoom != 100
 					? UiValue.Of(d.Zoom / 100.0)
 					: UiValue.None<double>()),
 			OffsetX = UiValue.Optional(() =>
-				BackdropDisplay(config, activeState, iconResources, iconProvider, imageResource) is { } d
+				BackdropDisplay(config, activeState, iconResources, iconProvider, imageResource, display, vectorIcons) is { } d
 				&& d.OffsetX != 0
 					? UiValue.Of(d.OffsetX / 100.0)
 					: UiValue.None<double>()),
 			OffsetY = UiValue.Optional(() =>
-				BackdropDisplay(config, activeState, iconResources, iconProvider, imageResource) is { } d
+				BackdropDisplay(config, activeState, iconResources, iconProvider, imageResource, display, vectorIcons) is { } d
 				&& d.OffsetY != 0
 					? UiValue.Of(d.OffsetY / 100.0)
 					: UiValue.None<double>()),
 			Opacity = UiValue.Optional(() =>
-				BackdropDisplay(config, activeState, iconResources, iconProvider, imageResource) is { } d
+				BackdropDisplay(config, activeState, iconResources, iconProvider, imageResource, display, vectorIcons) is { } d
 				&& d.Opacity != 100
 					? UiValue.Of(d.Opacity / 100.0)
 					: UiValue.None<double>()),
 			Tint = UiValue.Optional(() =>
-				Backdrop(config, activeState, iconResources, iconProvider, imageResource).Tint is { } tint
+				Backdrop(config, activeState, iconResources, iconProvider, imageResource, display, vectorIcons).Tint is { } tint
 					? UiValue.Of(tint)
 					: UiValue.None<string>()),
 			BorderStyle = UiValue.Optional(() =>
@@ -135,14 +151,22 @@ internal static class ActionButtonWidgetView
 				new UiWhen
 				{
 					Key = "labels-flat",
-					Condition = () => !config.Value.UsesLabelLayer,
+					Condition = () => !config.Value.UsesLabelLayer && !Overlay(),
 					Content = () => labelRow
 				},
 				new UiWhen
 				{
 					Key = "labels-layered",
-					Condition = () => config.Value.UsesLabelLayer,
+					Condition = () => config.Value.UsesLabelLayer && !Overlay(),
 					Content = () => labelLayer
+				},
+				// Display preset, value and progress modes: the value sits under the same labels, which use
+				// the layered form here so each label keeps its own position over it.
+				new UiWhen
+				{
+					Key = "display",
+					Condition = Overlay,
+					Content = () => DisplayOverlay(config, activeState, display!, labelLayer)
 				}
 			],
 			Fallback = new UiStack
@@ -172,6 +196,74 @@ internal static class ActionButtonWidgetView
 			Key = "actionButtonStatus",
 			Disabled = UiValue.From(() => keyStatus.Unavailable.Value),
 			Child = button
+		};
+	}
+
+	/// <summary>The Display preset's value and progress modes. The value is large centered text; progress is a
+	/// bar along the bottom edge that reuses <c>macrodeck.progress-bar</c> with a halted reference whose position
+	/// is the percentage. The labels come after, so they draw on top.</summary>
+	private static UiLayer DisplayOverlay(
+		UiState<ActionButtonWidgetData> config,
+		UiState<string?> activeState,
+		ActionButtonDisplayState display,
+		UiLayer labelLayer)
+	{
+		return new UiLayer
+		{
+			// Short on purpose: node ids are capped at 128 characters and the primary label sits deep below this.
+			Key = "dv",
+			Fill = UiValue.Of(true),
+			Children =
+			[
+				new UiStack
+				{
+					Key = "displayStack",
+					Direction = UiComponentDirections.Vertical,
+					Padding = UiSize.FromBasis(DisplayPadding),
+					Justify = UiValue.From(() => config.Value.DisplayMode == ActionButtonDisplayModes.Progress
+						? UiComponentJustify.End
+						: UiComponentJustify.Center),
+					Children =
+					[
+						new UiWhen
+						{
+							Key = "displayValueGate",
+							Condition = () => config.Value.DisplayMode == ActionButtonDisplayModes.Value
+								&& !string.IsNullOrEmpty(display.Text.Value),
+							Content = () => new UiTextRun
+							{
+								Key = "displayValue",
+								Text = UiText.From(() => display.Text.Value ?? string.Empty),
+								Size = UiSize.FromBasis(DisplayValueSize),
+								Align = UiComponentAlignments.Center,
+								Color = UiValue.From(() => Appearance(config, activeState).PrimaryLabel.Color),
+								FontFace = UiValue.Optional(() =>
+									Appearance(config, activeState).PrimaryLabel.FontFace is { } face
+										? UiValue.Of(face)
+										: UiValue.None<string>()),
+								Wrap = UiValue.Of(true)
+							}
+						},
+						new UiWhen
+						{
+							Key = "displayProgressGate",
+							Condition = () => config.Value.DisplayMode == ActionButtonDisplayModes.Progress,
+							Content = () => new UiProgressBar
+							{
+								Key = "displayProgress",
+								MainSize = DisplayBarThickness,
+								Thickness = DisplayBarThickness,
+								Value = UiValue.From(() => UiProgressReference.Halted(
+									(long)Math.Round(ActionButtonDisplayState.ParsePercent(display.Text.Value)
+										* DisplayProgressScale),
+									DateTimeOffset.UnixEpoch,
+									100 * DisplayProgressScale))
+							}
+						}
+					]
+				},
+				labelLayer
+			]
 		};
 	}
 
@@ -345,8 +437,20 @@ internal static class ActionButtonWidgetView
 		UiState<string?> activeState,
 		UiState<IReadOnlyDictionary<WidgetIconReference, UiResource>> iconResources,
 		UiState<WidgetIconResolution> iconProvider,
-		UiResource? imageResource)
+		UiResource? imageResource,
+		ActionButtonDisplayState? displayState,
+		UiState<IReadOnlySet<WidgetIconReference>>? vectorIcons)
 	{
+		// A Display button in image mode draws its local file as the key background. A path that is not a
+		// valid image leaves the image cell empty and falls through to whatever the button drew before.
+		if (displayState is not null
+			&& config.Value.DisplayMode == ActionButtonDisplayModes.Image
+			&& displayState.Image.Value is { } displayImage)
+		{
+			return new ResolvedBackdrop(UiValue.Of(displayImage),
+				new ActionButtonIconDisplay { Fit = ActionButtonIconDisplay.Cover });
+		}
+
 		var icon = config.Value.ResolveIcon(activeState.Value);
 		var display = icon?.Display;
 
@@ -359,7 +463,11 @@ internal static class ActionButtonWidgetView
 
 		if (icon is not null && iconResources.Value.TryGetValue(icon.Icon, out var iconResource))
 		{
-			return new ResolvedBackdrop(UiValue.Of(iconResource), display, icon.Color);
+			var isVector = vectorIcons?.Value.Contains(icon.Icon) ?? false;
+
+			return new ResolvedBackdrop(UiValue.Of(iconResource),
+				display,
+				config.Value.IconTint(activeState.Value, icon, isVector));
 		}
 
 		// The legacy imageUrl face is drawn only as a last resort, when no icon resolves at all - never
@@ -377,9 +485,11 @@ internal static class ActionButtonWidgetView
 		UiState<string?> activeState,
 		UiState<IReadOnlyDictionary<WidgetIconReference, UiResource>> iconResources,
 		UiState<WidgetIconResolution> iconProvider,
-		UiResource? imageResource)
+		UiResource? imageResource,
+		ActionButtonDisplayState? display,
+		UiState<IReadOnlySet<WidgetIconReference>>? vectorIcons)
 	{
-		return Backdrop(config, activeState, iconResources, iconProvider, imageResource).Display;
+		return Backdrop(config, activeState, iconResources, iconProvider, imageResource, display, vectorIcons).Display;
 	}
 
 	private static string JustifyFor(string labelPosition)

@@ -13,7 +13,7 @@ internal static class SliderWidgetView
 	// The brand accent from ui/angular/projects/desktop-ui/src/styles/_themes.scss, used by the range-bar
 	// fallback when no colour is configured - a range bar's colours are literals, never a role, so there is
 	// no theme accent for it to fall back on the way the interactive slider's own LevelColor does.
-	private const string DefaultAccent = "#2196f3";
+	private const string DefaultAccent = "#14b8a6";
 
 	// The retired client's PREVIEW_PERCENTAGE: what an unbound slider showed in the editor.
 	private const double UnboundPreviewLevel = 0.65;

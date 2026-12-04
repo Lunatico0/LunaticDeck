@@ -6,6 +6,7 @@ using MacroDeck.Ui.Testing;
 using MacroDeck.Ui.Components;
 using MacroDeckHost.Application.Rendering;
 using MacroDeckHost.Domain.Widgets;
+using MacroDeckHost.LunaticDesign;
 using MacroDeckHost.Widgets.ActionButton;
 
 namespace MacroDeckHost.Tests.UnitTests.Widgets.Ui;
@@ -389,7 +390,7 @@ public class ActionButtonWidgetViewTests
 	{
 		var icons = new Dictionary<WidgetIconReference, UiResource>
 			{ [WidgetIconReference.IconPack("icon-a")] = Icon() };
-		var tinted = Render(new { iconId = "icon-a", iconColor = "#FF8800" }, icons);
+		var tinted = Render(new { iconId = "icon-a", iconColor = "#FF8800" }, icons, vectorIconIds: "icon-a");
 		var untinted = Render(new { iconId = "icon-a" }, icons);
 		var reset = Render(new { iconId = "icon-a", iconColor = "" }, icons);
 
@@ -407,6 +408,7 @@ public class ActionButtonWidgetViewTests
 		var data = new
 		{
 			stateMode = true,
+			tintSvgIcons = false,
 			iconColor = "#00ff00",
 			states = new object[]
 			{
@@ -634,6 +636,146 @@ public class ActionButtonWidgetViewTests
 		});
 	}
 
+	private static UiResource Icon(string id)
+	{
+		return new UiResource { ResourceId = id };
+	}
+
+	private static string? SourceId(UiTestNode button)
+	{
+		return button.HasProperty("source")
+			? button.Property("source")!.Value.GetProperty("resourceId").GetString()
+			: null;
+	}
+
+	private static object TwoStates(object? tintSvgIcons, object normalAppearance, object onAppearance)
+	{
+		return new
+		{
+			stateMode = true,
+			tintSvgIcons,
+			states = new object[]
+			{
+				new { id = "off", label = "Off", appearance = normalAppearance },
+				new { id = "on", label = "On", appearance = onAppearance }
+			}
+		};
+	}
+
+	private static readonly IReadOnlyDictionary<WidgetIconReference, UiResource> TwoIcons
+		= new Dictionary<WidgetIconReference, UiResource>
+		{
+			[WidgetIconReference.IconPack("icon-a")] = Icon("res-a"),
+			[WidgetIconReference.IconPack("icon-b")] = Icon("res-b")
+		};
+
+	[Test]
+	public void A_state_without_its_own_icon_shows_the_icon_of_the_first_state()
+	{
+		var data = TwoStates(null, new { iconId = "icon-a" }, new { });
+
+		var on = Render(data, TwoIcons, activeStateId: "on");
+
+		Assert.That(SourceId(on.ById("actionButton")), Is.EqualTo("res-a"));
+	}
+
+	[Test]
+	public void A_state_with_its_own_icon_keeps_it_instead_of_the_first_states()
+	{
+		var data = TwoStates(null, new { iconId = "icon-a" }, new { iconId = "icon-b" });
+
+		var on = Render(data, TwoIcons, activeStateId: "on");
+
+		Assert.That(SourceId(on.ById("actionButton")), Is.EqualTo("res-b"));
+	}
+
+	[Test]
+	public void When_the_first_state_has_no_icon_either_no_state_draws_one()
+	{
+		var data = TwoStates(null, new { }, new { });
+
+		var off = Render(data, TwoIcons, activeStateId: "off");
+		var on = Render(data, TwoIcons, activeStateId: "on");
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(off.ById("actionButton").HasProperty("source"), Is.False);
+			Assert.That(on.ById("actionButton").HasProperty("source"), Is.False);
+		});
+	}
+
+	[Test]
+	public void A_vector_icon_is_tinted_with_the_state_icon_colour_when_tinting_is_on()
+	{
+		var data = TwoStates(true, new { iconId = "icon-a", iconColor = "#ff0000" }, new { });
+
+		var off = Render(data, TwoIcons, activeStateId: "off", vectorIconIds: "icon-a");
+
+		Assert.That(off.ById("actionButton").Text("tint"), Is.EqualTo("#ff0000"));
+	}
+
+	[Test]
+	public void A_vector_icon_without_a_colour_uses_the_main_text_colour_in_the_first_state_and_teal_in_an_active_one()
+	{
+		var data = TwoStates(null, new { iconId = "icon-a" }, new { });
+
+		var off = Render(data, TwoIcons, activeStateId: "off", vectorIconIds: "icon-a");
+		var on = Render(data, TwoIcons, activeStateId: "on", vectorIconIds: "icon-a");
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(off.ById("actionButton").Text("tint"), Is.EqualTo(LunaticPalette.Ink));
+			Assert.That(on.ById("actionButton").Text("tint"), Is.EqualTo(LunaticPalette.BrandInk));
+		});
+	}
+
+	[Test]
+	public void A_raster_icon_is_never_tinted_even_with_a_colour_while_tinting_is_on()
+	{
+		var data = TwoStates(true, new { iconId = "icon-a", iconColor = "#ff0000" }, new { });
+
+		var off = Render(data, TwoIcons, activeStateId: "off");
+		var on = Render(data, TwoIcons, activeStateId: "on");
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(off.ById("actionButton").HasProperty("tint"), Is.False);
+			Assert.That(on.ById("actionButton").HasProperty("tint"), Is.False);
+		});
+	}
+
+	[Test]
+	public void With_tinting_off_a_vector_icon_has_no_default_colour_and_a_set_colour_still_tints_any_icon()
+	{
+		var plain = TwoStates(false, new { iconId = "icon-a" }, new { });
+		var coloured = TwoStates(false, new { iconId = "icon-a", iconColor = "#00ff00" }, new { });
+
+		var vectorPlain = Render(plain, TwoIcons, activeStateId: "off", vectorIconIds: "icon-a");
+		var vectorColoured = Render(coloured, TwoIcons, activeStateId: "off", vectorIconIds: "icon-a");
+		var rasterColoured = Render(coloured, TwoIcons, activeStateId: "off");
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(vectorPlain.ById("actionButton").HasProperty("tint"), Is.False);
+			Assert.That(vectorColoured.ById("actionButton").Text("tint"), Is.EqualTo("#00ff00"));
+			Assert.That(rasterColoured.ById("actionButton").Text("tint"), Is.EqualTo("#00ff00"));
+		});
+	}
+
+	[Test]
+	public void An_inherited_icon_takes_the_tint_of_the_state_that_shows_it()
+	{
+		var data = TwoStates(null, new { iconId = "icon-a", iconColor = "#ff0000" }, new { });
+
+		var on = Render(data, TwoIcons, activeStateId: "on", vectorIconIds: "icon-a");
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(SourceId(on.ById("actionButton")), Is.EqualTo("res-a"));
+			Assert.That(on.ById("actionButton").Text("tint"), Is.EqualTo(LunaticPalette.BrandInk));
+		});
+	}
+
 	private static UiResource Icon()
 	{
 		return new UiResource { ResourceId = "res-1" };
@@ -673,7 +815,8 @@ public class ActionButtonWidgetViewTests
 		IReadOnlyDictionary<WidgetIconReference, UiResource>? icons = null,
 		UiResource? imageResource = null,
 		WidgetIconResolution? iconProvider = null,
-		string? activeStateId = null)
+		string? activeStateId = null,
+		params string[] vectorIconIds)
 	{
 		var config = ActionButtonWidgetData.Parse(JsonSerializer.SerializeToElement(data));
 		var configState = new UiState<ActionButtonWidgetData>(config);
@@ -689,7 +832,9 @@ public class ActionButtonWidgetViewTests
 				?? new Dictionary<WidgetIconReference, UiResource>()),
 			new UiState<WidgetIconResolution>(iconProvider ?? WidgetIconResolution.Inactive),
 			imageResource,
-			[]);
+			[],
+			vectorIcons: new UiState<IReadOnlySet<WidgetIconReference>>(
+				vectorIconIds.Select(WidgetIconReference.IconPack).ToHashSet()));
 
 		return UiTestHost.Render(element,
 			new UiSurface { Kind = UiSurfaceKinds.Widget, SessionMode = UiSessionModes.Shared });

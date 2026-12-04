@@ -7,6 +7,7 @@ using MacroDeckHost.Application.Widgets;
 using MacroDeckHost.Domain.Entities;
 using MacroDeckHost.Domain.Enums;
 using MacroDeckHost.Domain.Widgets;
+using Scriban.Runtime;
 
 namespace MacroDeckHost.Application.Rendering;
 
@@ -55,6 +56,18 @@ public sealed class LabelTextService : ILabelTextService
 		var labelText = !string.IsNullOrEmpty(stateLabel) ? stateLabel : rootLabel;
 		var primary = await Render(widgetId, state, PrimaryLabelNumber, labelText);
 
+		// Only the primary label has an empty text, and only when a template rendered to nothing: a button
+		// with no template at all, the error placeholder and the extra labels keep their own behaviour.
+		if (string.IsNullOrWhiteSpace(primary) && !string.IsNullOrEmpty(labelText))
+		{
+			var emptyText = model.StateMode ? ReadString(model.FindState(state)?.Appearance, "emptyText") : null;
+			emptyText = !string.IsNullOrWhiteSpace(emptyText) ? emptyText : ReadString(model.Data, "emptyText");
+			if (!string.IsNullOrWhiteSpace(emptyText))
+			{
+				primary = emptyText;
+			}
+		}
+
 		var extraLabels = ActionButtonLabelJson.ActiveExtraLabels(model, state);
 		var extras = new List<string?>(extraLabels.Count);
 		foreach (var extraLabel in extraLabels)
@@ -102,6 +115,40 @@ public sealed class LabelTextService : ILabelTextService
 		try
 		{
 			resolved = await _templateRenderer.RenderAsync(label, scope, request.ScopeRefId);
+		}
+		catch (Exception exception) when (exception is not OperationCanceledException)
+		{
+			_failures.PreviewFailed(exception);
+			return VariableTemplateRenderer.UnavailablePlaceholder;
+		}
+
+		return string.IsNullOrEmpty(resolved) ? null : resolved;
+	}
+
+	public async Task<string?> ResolveScriptPreview(
+		LabelImagePreviewRequest request,
+		string? scriptOutput,
+		CancellationToken cancellationToken = default)
+	{
+		await _readiness.WhenReady.WaitAsync(cancellationToken);
+
+		var label = request.Label ?? string.Empty;
+		var scope = string.IsNullOrEmpty(request.ScopeRefId) ? VariableScope.Global : VariableScope.Widget;
+		string resolved;
+		try
+		{
+			var variables = await _templateRenderer.CreateContextAsync(scope, request.ScopeRefId);
+
+			// A fresh root, never an edit in place: the context's root may be shared with other renders.
+			var root = new ScriptObject
+			{
+				["vars"] = variables.ScribanObject["vars"],
+				["event"] = new ScriptObject(),
+				["script"] = scriptOutput ?? string.Empty,
+			};
+
+			resolved = _templateRenderer.Render(label,
+				new VariableContext(new Dictionary<string, VariableEntity>(StringComparer.Ordinal), root));
 		}
 		catch (Exception exception) when (exception is not OperationCanceledException)
 		{

@@ -93,7 +93,8 @@ public class WidgetIconReferenceMigrationTests
 			Assert.That(offAppearance.ContainsKey("icon"), Is.False, "off never had an icon and must not acquire one");
 
 			Assert.That(onIcon!.Icon, Is.EqualTo(WidgetIconReference.IconPack(IconA)), "state on renders ICON_A");
-			Assert.That(offIcon, Is.Null, "state off renders no image and specifically not ICON_C");
+			Assert.That(offIcon!.Icon, Is.EqualTo(WidgetIconReference.IconPack(IconA)),
+				"state off has no icon of its own, so it shows the first state's (Same as Normal), never the legacy root ICON_C");
 		});
 
 		var afterFirstMigration = widget.Data;

@@ -115,7 +115,7 @@ public class AppPreferenceServiceTests
 		Assert.Multiple(() =>
 		{
 			Assert.That(settings.ThemeMode, Is.EqualTo("system"));
-			Assert.That(settings.AccentColor, Is.EqualTo("#2196F3"));
+			Assert.That(settings.AccentColor, Is.EqualTo("#14B8A6"));
 		});
 	}
 
@@ -156,7 +156,7 @@ public class AppPreferenceServiceTests
 		Assert.Multiple(() =>
 		{
 			Assert.That(applied.ThemeMode, Is.EqualTo("system"));
-			Assert.That(applied.AccentColor, Is.EqualTo("#2196F3"));
+			Assert.That(applied.AccentColor, Is.EqualTo("#14B8A6"));
 		});
 	}
 
@@ -170,7 +170,7 @@ public class AppPreferenceServiceTests
 		Assert.Multiple(() =>
 		{
 			Assert.That(applied.ThemeMode, Is.EqualTo("system"));
-			Assert.That(applied.AccentColor, Is.EqualTo("#2196F3"));
+			Assert.That(applied.AccentColor, Is.EqualTo("#14B8A6"));
 		});
 	}
 

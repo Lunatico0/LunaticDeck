@@ -142,7 +142,7 @@ public class AppearanceSettingsHandlersTests
 		Assert.Multiple(() =>
 		{
 			Assert.That(updated.ThemeMode, Is.EqualTo("system"));
-			Assert.That(updated.AccentColor, Is.EqualTo("#2196F3"));
+			Assert.That(updated.AccentColor, Is.EqualTo("#14B8A6"));
 			Assert.That(updated.FontFamily, Is.Empty);
 		});
 	}

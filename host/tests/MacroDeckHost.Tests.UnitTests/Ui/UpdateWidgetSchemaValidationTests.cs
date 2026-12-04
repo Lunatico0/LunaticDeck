@@ -178,6 +178,103 @@ public class UpdateWidgetSchemaValidationTests
 	}
 
 	[Test]
+	public async Task Display_preset_and_emptyText_are_accepted_and_saved()
+	{
+		var service = new RecordingWidgetService();
+		var handler = CreateHandler(service);
+		var data = "{\"label\":\"{{ vars.x }}\",\"preset\":\"display\",\"emptyText\":\"Nada sonando\"}";
+
+		var response = await handler.Handle(Request(WidgetTypeIds.ActionButton, data), CancellationToken.None);
+
+		Assert.That(response.Success, Is.True, TestLocalization.Resolve(response.Error?.Message ?? default));
+		var saved = JsonNode.Parse(service.Updated!.Data!)!.AsObject();
+		Assert.Multiple(() =>
+		{
+			Assert.That((string?)saved["preset"], Is.EqualTo("display"));
+			Assert.That((string?)saved["emptyText"], Is.EqualTo("Nada sonando"));
+		});
+	}
+
+	[Test]
+	public async Task An_unknown_preset_is_rejected_before_it_reaches_the_widget_service()
+	{
+		var service = new RecordingWidgetService();
+		var handler = CreateHandler(service);
+
+		var response = await handler.Handle(Request(WidgetTypeIds.ActionButton, "{\"preset\":\"banner\"}"),
+			CancellationToken.None);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(response.Success, Is.False);
+			Assert.That(service.Updated, Is.Null);
+		});
+	}
+
+	[TestCase(5)]
+	[TestCase(30)]
+	[TestCase(60)]
+	[TestCase(300)]
+	public async Task A_display_script_source_with_an_allowed_interval_is_accepted(int seconds)
+	{
+		var service = new RecordingWidgetService();
+		var handler = CreateHandler(service);
+		var data = "{\"preset\":\"display\",\"displaySource\":\"script\",\"scriptId\":\""
+			+ Guid.NewGuid()
+			+ "\",\"scriptIntervalSeconds\":"
+			+ seconds
+			+ "}";
+
+		var response = await handler.Handle(Request(WidgetTypeIds.ActionButton, data), CancellationToken.None);
+
+		Assert.That(response.Success, Is.True, TestLocalization.Resolve(response.Error?.Message ?? default));
+	}
+
+	[Test]
+	public async Task Display_source_and_script_fields_accept_null()
+	{
+		var service = new RecordingWidgetService();
+		var handler = CreateHandler(service);
+		var data = "{\"preset\":\"display\",\"displaySource\":null,\"scriptId\":null,\"scriptIntervalSeconds\":null}";
+
+		var response = await handler.Handle(Request(WidgetTypeIds.ActionButton, data), CancellationToken.None);
+
+		Assert.That(response.Success, Is.True, TestLocalization.Resolve(response.Error?.Message ?? default));
+	}
+
+	[TestCase("{\"scriptIntervalSeconds\":10}")]
+	[TestCase("{\"scriptIntervalSeconds\":\"30\"}")]
+	[TestCase("{\"displaySource\":\"feed\"}")]
+	[TestCase("{\"scriptId\":42}")]
+	public async Task A_display_script_field_out_of_its_allowed_values_is_rejected(string data)
+	{
+		var service = new RecordingWidgetService();
+		var handler = CreateHandler(service);
+
+		var response = await handler.Handle(Request(WidgetTypeIds.ActionButton, data), CancellationToken.None);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(response.Success, Is.False);
+			Assert.That(service.Updated, Is.Null);
+		});
+	}
+
+	[TestCase("{\"tintSvgIcons\":true}", true)]
+	[TestCase("{\"tintSvgIcons\":false}", true)]
+	[TestCase("{\"tintSvgIcons\":null}", true)]
+	[TestCase("{\"tintSvgIcons\":\"yes\"}", false)]
+	public async Task The_svg_tint_switch_accepts_a_boolean_or_null_and_rejects_anything_else(string data, bool accepted)
+	{
+		var service = new RecordingWidgetService();
+		var handler = CreateHandler(service);
+
+		var response = await handler.Handle(Request(WidgetTypeIds.ActionButton, data), CancellationToken.None);
+
+		Assert.That(response.Success, Is.EqualTo(accepted), TestLocalization.Resolve(response.Error?.Message ?? default));
+	}
+
+	[Test]
 	public async Task Restyling_an_alias_only_toggle_bag_saves_successfully()
 	{
 		var data = WidgetAppearanceJson.ParseDataBag(

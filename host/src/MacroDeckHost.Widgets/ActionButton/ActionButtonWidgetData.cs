@@ -4,6 +4,8 @@ using MacroDeckHost.Application.Actions;
 using MacroDeckHost.Application.Widgets;
 using MacroDeckHost.Domain.Common;
 using MacroDeckHost.Domain.Widgets;
+using MacroDeckHost.LunaticDesign;
+using MacroDeckHost.Application.Caching;
 
 namespace MacroDeckHost.Widgets.ActionButton;
 
@@ -415,6 +417,47 @@ public sealed class ActionButtonWidgetData
 		};
 	}
 
+	/// <summary>The stored <c>preset</c>; only <c>display</c> unlocks <see cref="DisplayMode" />.</summary>
+	public string? Preset => ReadString(_model.Data, "preset");
+
+	/// <summary>The mode the button draws its <see cref="DisplayValue" /> in. Anything but a known non-text
+	/// mode, and any preset other than <c>display</c>, is <see cref="ActionButtonDisplayModes.Text" />, which
+	/// is today's behaviour.</summary>
+	public string DisplayMode
+		=> string.Equals(Preset, "display", StringComparison.Ordinal)
+			? ActionButtonDisplayModes.Normalize(ReadString(_model.Data, "displayMode"))
+			: ActionButtonDisplayModes.Text;
+
+	/// <summary>The stored value template, as written. Meaningful only while <see cref="DisplayMode" /> is not
+	/// <c>text</c>.</summary>
+	public string? DisplayValue => ReadString(_model.Data, "displayValue");
+
+	/// <summary>Whether the button draws something over or behind its labels from a rendered value.</summary>
+	public bool UsesDisplayValue
+		=> DisplayMode != ActionButtonDisplayModes.Text && !string.IsNullOrWhiteSpace(DisplayValue);
+
+	/// <summary>The root <c>emptyText</c>, as written.</summary>
+	public string? EmptyText => ReadString(_model.Data, "emptyText");
+
+	/// <summary>The script a Display runs for <c>{{ script }}</c>: set only with the display preset, the script
+	/// source and a valid id.</summary>
+	public Guid? DisplayScriptId
+		=> string.Equals(Preset, "display", StringComparison.Ordinal)
+		   && string.Equals(ReadString(_model.Data, "displaySource"), "script", StringComparison.Ordinal)
+		   && Guid.TryParse(ReadString(_model.Data, "scriptId"), out var id)
+			? id
+			: null;
+
+	/// <summary>How often the display script runs: 5, 30, 60 or 300 seconds, 30 when unset or unknown.</summary>
+	public TimeSpan DisplayScriptInterval
+		=> ReadDouble(_model.Data, "scriptIntervalSeconds") switch
+		{
+			5 => TimeSpan.FromSeconds(5),
+			60 => TimeSpan.FromSeconds(60),
+			300 => TimeSpan.FromSeconds(300),
+			_ => TimeSpan.FromSeconds(30),
+		};
+
 	public int ExtraLabelSlots => ActionButtonLabelJson.ExtraLabelSlots(_model);
 
 	public bool UsesLabelLayer
@@ -457,7 +500,8 @@ public sealed class ActionButtonWidgetData
 	}
 
 	/// <summary>The icon for <paramref name="stateId" /> (or the root icon when not in state mode),
-	/// with its own framing - never falling back to another state's or the root's icon (issue #291).
+	/// with its own framing - never falling back to the root's icon (issue #291). The one fallback is a
+	/// state with no icon of its own, which shows the first state's.
 	/// <c>null</c> when that appearance configures no icon at all. Reads the typed <c>icon</c> shape
 	/// first and a legacy bare <c>iconId</c> second, tolerant forever regardless of whether this widget
 	/// has ever passed through <c>WidgetIconReferenceMigration</c>.</summary>
@@ -465,14 +509,32 @@ public sealed class ActionButtonWidgetData
 	{
 		if (StateMode)
 		{
-			var appearance = _model.FindState(stateId)?.Appearance;
+			var state = _model.FindState(stateId);
+			var appearance = state?.Appearance;
 			var reference = ReadIcon(appearance);
 
-			return reference is null
-				? null
-				: new ActionButtonIcon(reference.Value,
+			if (reference is not null)
+			{
+				return new ActionButtonIcon(reference.Value,
 					ActionButtonIconDisplay.Parse(appearance?["iconDisplay"] as JsonObject),
 					WidgetColor.Normalize(ReadString(appearance, "iconColor")));
+			}
+
+			// "Same as Normal": a known state with no icon of its own shows the first state's icon and framing.
+			// Only the colour stays the state's own, since the tint belongs to the state that is showing.
+			if (state is not null && States.Count > 0 && !ReferenceEquals(state, States[0]))
+			{
+				var normal = States[0].Appearance;
+				var inherited = ReadIcon(normal);
+
+				return inherited is null
+					? null
+					: new ActionButtonIcon(inherited.Value,
+						ActionButtonIconDisplay.Parse(normal?["iconDisplay"] as JsonObject),
+						WidgetColor.Normalize(ReadString(appearance, "iconColor")));
+			}
+
+			return null;
 		}
 
 		var root = _model.Data;
@@ -498,6 +560,33 @@ public sealed class ActionButtonWidgetData
 			: new ActionButtonIcon(legacyReference.Value,
 				ActionButtonIconDisplay.Parse(legacy?["iconDisplay"] as JsonObject),
 				WidgetColor.Normalize(ReadString(legacy, "iconColor")));
+	}
+
+	/// <summary>Whether SVG icons are tinted with the colour of the state that shows them. Stored as
+	/// <c>tintSvgIcons</c>; unset means on.</summary>
+	public bool TintSvgIcons => ReadBool(_model.Data, "tintSvgIcons") ?? true;
+
+	/// <summary>The tint for <paramref name="icon" /> drawn in <paramref name="stateId" />, or <c>null</c> for none.
+	/// With <see cref="TintSvgIcons" /> on, only a vector icon is tinted: with the state's own colour, else the main
+	/// text colour in the first state and the teal of "on" in any other. Raster icons are never tinted. With it off,
+	/// only an explicit colour tints, and it tints any icon.</summary>
+	public string? IconTint(string? stateId, ActionButtonIcon icon, bool isVector)
+	{
+		ArgumentNullException.ThrowIfNull(icon);
+
+		if (!TintSvgIcons)
+		{
+			return icon.Color;
+		}
+
+		if (!isVector)
+		{
+			return null;
+		}
+
+		var active = StateMode && stateId is not null && States.Count > 0 && States[0].Id != stateId;
+
+		return icon.Color ?? (active ? LunaticPalette.BrandInk : LunaticPalette.Ink);
 	}
 
 	/// <summary>Every distinct icon reference used anywhere in this button's data, so a session can
@@ -557,5 +646,30 @@ public sealed class ActionButtonWidgetData
 	private static double? ReadDouble(JsonObject? data, string key)
 	{
 		return data?[key] is JsonValue value && value.TryGetValue<double>(out var d) ? d : null;
+	}
+}
+
+/// <summary>Which resolved icon references came from an SVG import, read from the icon's stored original format
+/// because the rasterised WebP the view draws no longer says so.</summary>
+internal static class ActionButtonVectorIcons
+{
+	private const string SvgFormat = "Svg";
+
+	public static Func<WidgetIconReference, bool> From(IIconPackCache cache)
+	{
+		ArgumentNullException.ThrowIfNull(cache);
+
+		return reference => reference.Type == WidgetIconReference.IconPackType
+			&& Guid.TryParse(reference.Reference, out var id)
+			&& string.Equals(cache.GetIconById(id)?.OriginalFormat, SvgFormat, StringComparison.OrdinalIgnoreCase);
+	}
+
+	public static IReadOnlySet<WidgetIconReference> Of(
+		Func<WidgetIconReference, bool>? isVector,
+		IEnumerable<WidgetIconReference> references)
+	{
+		return isVector is null
+			? new HashSet<WidgetIconReference>()
+			: references.Where(isVector).ToHashSet();
 	}
 }

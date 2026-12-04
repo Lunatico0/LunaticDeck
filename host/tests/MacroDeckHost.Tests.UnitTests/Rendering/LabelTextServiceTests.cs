@@ -371,6 +371,35 @@ public class LabelTextServiceTests
 	}
 
 	[Test]
+	public async Task ResolveScriptPreview_exposes_the_script_output_as_top_level_script_beside_vars()
+	{
+		var registry = new VariableRegistry();
+		registry.Upsert(Text("unit", "C"));
+		var service = Service(ReadySignal(), registry);
+
+		var text = await service.ResolveScriptPreview(
+			new LabelImagePreviewRequest { Label = "{{ script }} {{ vars.unit }}" },
+			"72");
+
+		Assert.That(text, Is.EqualTo("72 C"));
+	}
+
+	[Test]
+	public async Task ResolveScriptPreview_renders_an_empty_script_as_nothing_and_a_broken_template_as_the_placeholder()
+	{
+		var service = Service(ReadySignal(), new VariableRegistry());
+
+		var empty = await service.ResolveScriptPreview(new LabelImagePreviewRequest { Label = "{{ script }}" }, null);
+		var broken = await service.ResolveScriptPreview(new LabelImagePreviewRequest { Label = "{{ script }" }, "x");
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(empty, Is.Null);
+			Assert.That(broken, Is.EqualTo(VariableTemplateRenderer.UnavailablePlaceholder));
+		});
+	}
+
+	[Test]
 	public async Task ResolveTexts_renders_every_label_and_contains_a_broken_template_to_its_own_label()
 	{
 		var widget = Button(Guid.NewGuid(),
@@ -412,6 +441,101 @@ public class LabelTextServiceTests
 			Assert.That(b.Primary, Is.EqualTo("B"));
 			Assert.That(b.Extras, Is.Empty);
 		});
+	}
+
+	[Test]
+	public async Task ResolveTexts_shows_emptyText_when_the_primary_template_renders_empty()
+	{
+		var widget = Button(Guid.NewGuid(), "{\"label\":\"{{ vars.x }}\",\"emptyText\":\"Nada sonando\"}");
+		var registry = new VariableRegistry();
+		registry.Upsert(Text("x", ""));
+		var service = Service(ReadySignal(), registry, widget);
+
+		Assert.That(await ResolveText(service, widget.Id, "off"), Is.EqualTo("Nada sonando"));
+
+		registry.Upsert(Text("x", "   "));
+		Assert.That(await ResolveText(service, widget.Id, "off"), Is.EqualTo("Nada sonando"));
+	}
+
+	[Test]
+	public async Task ResolveTexts_keeps_the_rendered_text_when_it_is_not_empty_despite_emptyText()
+	{
+		var widget = Button(Guid.NewGuid(), "{\"label\":\"{{ vars.x }}\",\"emptyText\":\"Nada sonando\"}");
+		var registry = new VariableRegistry();
+		registry.Upsert(Text("x", "Hola"));
+		var service = Service(ReadySignal(), registry, widget);
+
+		Assert.That(await ResolveText(service, widget.Id, "off"), Is.EqualTo("Hola"));
+	}
+
+	[Test]
+	public async Task ResolveTexts_stays_empty_without_emptyText_or_with_a_blank_one()
+	{
+		var registry = new VariableRegistry();
+		registry.Upsert(Text("x", ""));
+		var without = Button(Guid.NewGuid(), "{\"label\":\"{{ vars.x }}\"}");
+		var blank = Button(Guid.NewGuid(), "{\"label\":\"{{ vars.x }}\",\"emptyText\":\"\"}");
+		var service = Service(ReadySignal(), registry, without, blank);
+
+		Assert.Multiple(async () =>
+		{
+			Assert.That(await ResolveText(service, without.Id, "off"), Is.Null);
+			Assert.That(await ResolveText(service, blank.Id, "off"), Is.Null);
+		});
+	}
+
+	[Test]
+	public async Task ResolveTexts_does_not_apply_emptyText_to_extra_labels_nor_to_a_missing_template()
+	{
+		var registry = new VariableRegistry();
+		registry.Upsert(Text("x", ""));
+		var widget = Button(Guid.NewGuid(),
+			"{\"label\":\"{{ vars.x }}\",\"emptyText\":\"E\",\"extraLabels\":[{\"id\":\"a\",\"label\":\"{{ vars.x }}\"}]}");
+		var noLabel = Button(Guid.NewGuid(), "{\"emptyText\":\"E\"}");
+		var service = Service(ReadySignal(), registry, widget, noLabel);
+
+		var texts = await service.ResolveTexts(widget.Id, "off");
+
+		Assert.Multiple(async () =>
+		{
+			Assert.That(texts.Primary, Is.EqualTo("E"));
+			Assert.That(texts.Extras, Is.EqualTo(new string?[] { null }));
+			Assert.That(await ResolveText(service, noLabel.Id, "off"), Is.Null);
+		});
+	}
+
+	[TestCase("{{ vars.x }}", "Hola", "Hola")]
+	[TestCase("{{ x }}", "Hola", "")]
+	[TestCase("{{ vars.x | default: 'Nada' }}", "", "Nada")]
+	[TestCase("{{ vars.x | default: 'Nada' }}", "Hola", "Hola")]
+	[TestCase("{{ vars.missing | default: 'Nada' }}", "Hola", "Nada")]
+	[TestCase("{{ vars.x ?? 'Nada' }}", "", "n/v")]
+	public async Task ResolveTexts_documents_the_variable_syntax_a_label_accepts(
+		string template,
+		string value,
+		string expected)
+	{
+		var widget = Button(Guid.NewGuid(), JsonSerializer.Serialize(new { label = template }));
+		var registry = new VariableRegistry();
+		registry.Upsert(Text("x", value));
+		var service = Service(ReadySignal(), registry, widget);
+
+		var text = await ResolveText(service, widget.Id, "off");
+
+		Assert.That(text ?? string.Empty, Is.EqualTo(expected));
+	}
+
+	private static VariableEntity Text(string name, string value)
+	{
+		return new VariableEntity
+		{
+			Id = Guid.NewGuid(),
+			Name = name,
+			Scope = VariableScope.Global,
+			Type = VariableType.Text,
+			Classification = VariableClassification.User,
+			Value = value
+		};
 	}
 
 	private static async Task<string?> ResolveText(

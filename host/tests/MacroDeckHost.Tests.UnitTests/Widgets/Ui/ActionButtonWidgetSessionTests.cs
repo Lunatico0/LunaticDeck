@@ -11,6 +11,8 @@ using MacroDeck.Ui.Components;
 using MacroDeckHost.Application.Actions;
 using MacroDeckHost.Application.Integrations;
 using MacroDeckHost.Application.Rendering;
+using MacroDeckHost.Application.Ui.Resources;
+using MacroDeckHost.Application.Ui.Sessions;
 using MacroDeckHost.Application.Ui.Transport;
 using MacroDeckHost.Application.Ui.Transport.Messages.Actions;
 using MacroDeckHost.Application.Ui.Transport.Messages.Widgets;
@@ -18,8 +20,10 @@ using MacroDeckHost.Application.Widgets;
 using MacroDeckHost.Domain.Entities;
 using MacroDeckHost.Domain.Widgets;
 using MacroDeckHost.Infrastructure.BackgroundServices;
+using MacroDeckHost.Tests.UnitTests.Delegation;
 using MacroDeckHost.Tests.UnitTests.TestSupport;
 using MacroDeckHost.Tests.UnitTests.Triggers;
+using MacroDeckHost.LunaticDesign;
 using MacroDeckHost.Widgets.ActionButton;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -415,6 +419,32 @@ public class ActionButtonWidgetSessionTests
 		});
 
 		await fixture.Session.DisposeAsync();
+	}
+
+	[Test]
+	public async Task An_icon_that_resolves_late_is_tinted_only_when_it_came_from_an_svg()
+	{
+		var withIcon = TwoStateData.Replace("\"appearance\":{\"label\":\"Off\",\"backgroundColor\":\"#111111\"}",
+			"\"appearance\":{\"label\":\"Off\",\"backgroundColor\":\"#111111\",\"iconId\":\"icon-new\"}");
+		var vector = Build(TwoStateData, true, isVectorIcon: reference => reference.Reference == "icon-new");
+		var raster = Build(TwoStateData, true, isVectorIcon: _ => false);
+
+		foreach (var fixture in new[] { vector, raster })
+		{
+			fixture.Signals.RaiseDataChanged(new WidgetEntity
+				{ Id = _widgetId, Type = WidgetTypeIds.ActionButton, Data = withIcon });
+			await fixture.Session.WaitForIconResolutionAsync();
+			await fixture.Host.SettleAsync();
+		}
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(vector.Host.ById("actionButton").Text("tint"), Is.EqualTo(LunaticPalette.Ink));
+			Assert.That(raster.Host.ById("actionButton").HasProperty("tint"), Is.False);
+		});
+
+		await vector.Session.DisposeAsync();
+		await raster.Session.DisposeAsync();
 	}
 
 	[Test]
@@ -1094,6 +1124,50 @@ public class ActionButtonWidgetSessionTests
 		await fixture.Session.DisposeAsync();
 	}
 
+	[Test]
+	public async Task The_session_hands_its_host_session_id_to_the_display_script()
+	{
+		const string hostSessionId = "0193b0c0aa0b7c3e8d1f2a3b4c5d6e7f";
+		var data = JsonSerializer.Serialize(new
+		{
+			stateMode = false,
+			label = "Display",
+			preset = "display",
+			displayMode = "value",
+			displayValue = "{{ script }}",
+			emptyText = "sin datos",
+			displaySource = "script",
+			scriptId = "11111111-1111-1111-1111-111111111111",
+			scriptIntervalSeconds = 5,
+		});
+		var time = new FakeTimeProvider();
+		var visibility = new RecordingVisibility();
+		var fixture = Build(data,
+			true,
+			display: new ActionButtonDisplayState(new UiResourceStore()),
+			timeProvider: time,
+			visibility: visibility);
+
+		time.Advance(TimeSpan.Zero);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(time.ActiveTimerCount, Is.Zero, "without the id the script has no timer");
+			Assert.That(visibility.Checked, Is.Empty);
+		});
+
+		fixture.Session.BindHostUiSession(hostSessionId);
+		time.Advance(TimeSpan.Zero);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(time.ActiveTimerCount, Is.EqualTo(1));
+			Assert.That(visibility.Checked, Is.EqualTo(new[] { hostSessionId }));
+		});
+
+		await fixture.Session.DisposeAsync();
+	}
+
 	private static string FlowData(string blockId)
 	{
 		var flows = JsonSerializer.Serialize(new[]
@@ -1115,7 +1189,11 @@ public class ActionButtonWidgetSessionTests
 		FakeWidgetIconService? iconService = null,
 		string? variableScopeWidgetId = null,
 		IWidgetRunRegistry? runs = null,
-		IIntegrationRegistry? integrations = null)
+		IIntegrationRegistry? integrations = null,
+		ActionButtonDisplayState? display = null,
+		TimeProvider? timeProvider = null,
+		IUiSessionVisibility? visibility = null,
+		Func<WidgetIconReference, bool>? isVectorIcon = null)
 	{
 		var config = ActionButtonWidgetData.Parse(JsonDocument.Parse(data).RootElement);
 		var configState = new UiState<ActionButtonWidgetData>(config);
@@ -1127,6 +1205,8 @@ public class ActionButtonWidgetSessionTests
 		var iconResourcesState
 			= new UiState<IReadOnlyDictionary<WidgetIconReference, UiResource>>(
 				new Dictionary<WidgetIconReference, UiResource>());
+		var vectorIconsState = new UiState<IReadOnlySet<WidgetIconReference>>(
+			ActionButtonVectorIcons.Of(isVectorIcon, config.AllIconReferences()));
 		var widget = new WidgetEntity { Id = _widgetId, Type = WidgetTypeIds.ActionButton, Data = data };
 		var folderCache = new StubFolderCache();
 		var folder = folderCache.AddFolder(widget);
@@ -1169,7 +1249,12 @@ public class ActionButtonWidgetSessionTests
 			interactive ? null : data,
 			keyStatus: keyStatus,
 			runs: runs,
-			integrations: integrations);
+			integrations: integrations,
+			display: display,
+			timeProvider: timeProvider,
+			visibility: visibility,
+			vectorIconsState: vectorIconsState,
+			isVectorIcon: isVectorIcon);
 		var element = ActionButtonWidgetView.Build(configState,
 			activeState,
 			labelText,
@@ -1178,7 +1263,8 @@ public class ActionButtonWidgetSessionTests
 			iconProviderState,
 			imageResource,
 			session.BuildEvents(),
-			keyStatus: keyStatus);
+			keyStatus: keyStatus,
+			vectorIcons: vectorIconsState);
 		var view = new UiView(new UiSurface { Kind = UiSurfaceKinds.Widget, SessionMode = UiSessionModes.Shared },
 			element);
 
@@ -1196,6 +1282,54 @@ public class ActionButtonWidgetSessionTests
 			iconServiceFake,
 			folder,
 			labelRenders);
+	}
+
+	/// <summary>Records each visibility check and never reports the session visible, so no script runs.</summary>
+	private sealed class RecordingVisibility : IUiSessionVisibility
+	{
+		private readonly Lock _gate = new();
+		private readonly List<string> _checked = [];
+
+		public IReadOnlyList<string> Checked
+		{
+			get
+			{
+				lock (_gate)
+				{
+					return [.. _checked];
+				}
+			}
+		}
+
+		public bool IsVisible(string sessionId)
+		{
+			lock (_gate)
+			{
+				_checked.Add(sessionId);
+			}
+
+			return false;
+		}
+
+		public IDisposable SubscribeRestEnded(string sessionId, Action callback)
+		{
+			return new NoSubscription(_gate);
+		}
+
+		public IDisposable SubscribeAttached(string sessionId, Action callback)
+		{
+			return new NoSubscription(_gate);
+		}
+
+		private sealed class NoSubscription(Lock gate) : IDisposable
+		{
+			public void Dispose()
+			{
+				lock (gate)
+				{
+				}
+			}
+		}
 	}
 
 	private sealed record SessionFixture(

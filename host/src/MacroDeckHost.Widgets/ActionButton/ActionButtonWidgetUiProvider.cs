@@ -12,9 +12,11 @@ using MacroDeckHost.Application.Profiles;
 using MacroDeckHost.Application.Rendering;
 using MacroDeckHost.Application.Services;
 using MacroDeckHost.Application.Ui.Resources;
+using MacroDeckHost.Application.Ui.Sessions;
 using MacroDeckHost.Application.Ui.Sessions.InProcess;
 using MacroDeckHost.Application.Ui.Transport;
 using MacroDeckHost.Application.Ui.Transport.Messages.Widgets;
+using MacroDeckHost.Application.Variables;
 using MacroDeckHost.Application.Widgets;
 using MacroDeckHost.Domain.Entities;
 using MacroDeckHost.Domain.Widgets;
@@ -51,6 +53,8 @@ public sealed class ActionButtonWidgetUiProvider : IBuiltInWidgetUiProvider
 	private readonly IIconPackCache _iconPackCache;
 	private readonly VirtualWidgetPress? _virtualPress;
 	private readonly IWidgetRunRegistry? _runs;
+	private readonly IUiSessionVisibility? _visibility;
+	private readonly Serilog.ILogger? _logger;
 
 	public ActionButtonWidgetUiProvider(
 		IFolderCache folderCache,
@@ -72,9 +76,13 @@ public sealed class ActionButtonWidgetUiProvider : IBuiltInWidgetUiProvider
 		TimeProvider timeProvider,
 		IIconPackCache iconPackCache,
 		VirtualWidgetPress? virtualPress = null,
-		IWidgetRunRegistry? runs = null)
+		IWidgetRunRegistry? runs = null,
+		IUiSessionVisibility? visibility = null,
+		Serilog.ILogger? logger = null)
 	{
 		_runs = runs;
+		_visibility = visibility;
+		_logger = logger;
 		_iconPackCache = iconPackCache;
 		_virtualPress = virtualPress;
 		_folderCache = folderCache;
@@ -184,6 +192,9 @@ public sealed class ActionButtonWidgetUiProvider : IBuiltInWidgetUiProvider
 		}
 
 		var iconResourcesState = new UiState<IReadOnlyDictionary<WidgetIconReference, UiResource>>(iconResources);
+		var isVectorIcon = ActionButtonVectorIcons.From(_iconPackCache);
+		var vectorIconsState = new UiState<IReadOnlySet<WidgetIconReference>>(
+			ActionButtonVectorIcons.Of(isVectorIcon, iconResources.Keys));
 
 		var imageResource = ActionButtonImageResource.TryParse(config.ImageUrl, out var content, out var mediaType)
 			? _resourceStore.Register(new UiResourceRegistration
@@ -242,6 +253,14 @@ public sealed class ActionButtonWidgetUiProvider : IBuiltInWidgetUiProvider
 		var labelText = new UiState<string?>(initialLabels.Primary);
 		var extraLabelTexts = new UiState<IReadOnlyList<string?>>(initialLabels.Extras);
 
+		// The Display preset's first frame, so a value, bar or image is already there when the view opens.
+		var display = new ActionButtonDisplayState(_resourceStore);
+		await SeedDisplayAsync(display,
+				config,
+				interactive && virtualWidgetId is null ? widget.Id.ToString() : variableScopeWidgetId,
+				cancellationToken)
+			.ConfigureAwait(false);
+
 		var session = new ActionButtonWidgetSession(configState,
 			activeState,
 			labelText,
@@ -266,7 +285,13 @@ public sealed class ActionButtonWidgetUiProvider : IBuiltInWidgetUiProvider
 			_virtualPress,
 			keyStatus,
 			_runs,
-			_integrations);
+			_integrations,
+			display,
+			_timeProvider,
+			_visibility,
+			_logger,
+			vectorIconsState,
+			isVectorIcon);
 
 		var element = ActionButtonWidgetView.Build(configState,
 			activeState,
@@ -277,7 +302,9 @@ public sealed class ActionButtonWidgetUiProvider : IBuiltInWidgetUiProvider
 			imageResource,
 			session.BuildEvents(),
 			WidgetSafeArea.RadiusOf(request.Surface),
-			keyStatus);
+			keyStatus,
+			display,
+			vectorIconsState);
 		var view = new UiView(request.Surface, element);
 
 		session.Attach(view);
@@ -361,6 +388,37 @@ public sealed class ActionButtonWidgetUiProvider : IBuiltInWidgetUiProvider
 					variableScopeWidgetId,
 					cancellationToken)
 				.ConfigureAwait(false);
+	}
+
+	/// <summary>Renders <c>displayValue</c> once, through the renderer the labels use, and applies it. A literal
+	/// value skips the renderer; a button that does not use the value leaves the display empty.</summary>
+	private async Task SeedDisplayAsync(
+		ActionButtonDisplayState display,
+		ActionButtonWidgetData config,
+		string? scopeId,
+		CancellationToken cancellationToken)
+	{
+		if (!config.UsesDisplayValue)
+		{
+			display.Update(config, null);
+
+			return;
+		}
+
+		var rendered = config.DisplayValue;
+
+		if (VariableTemplateRenderer.ContainsLiquid(rendered))
+		{
+			await using var scope = _scopeFactory.CreateAsyncScope();
+			var labelTextService = scope.ServiceProvider.GetRequiredService<ILabelTextService>();
+
+			rendered = await labelTextService.ResolvePreview(
+					new LabelImagePreviewRequest { Label = rendered, ScopeRefId = scopeId },
+					cancellationToken)
+				.ConfigureAwait(false);
+		}
+
+		display.Update(config, rendered);
 	}
 
 	private static string? VariableScopeWidgetId(UiSurface surface)

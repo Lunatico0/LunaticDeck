@@ -1126,6 +1126,41 @@ Cierra la aplicación que usa el puerto (o un LunaticDeck que aún esté en ejec
   <data name="Bootstrapper.Menu.Window" xml:space="preserve">
     <value>Ventana</value>
   </data>
+  <data name="Bootstrapper.Tray.ActiveProfile" xml:space="preserve">
+    <value>Perfil activo</value>
+  </data>
+  <data name="Bootstrapper.Tray.CheckUpdates" xml:space="preserve">
+    <value>Buscar actualizaciones</value>
+  </data>
+  <data name="Bootstrapper.Tray.HostUnreachable" xml:space="preserve">
+    <value>El servicio de LunaticDeck no responde</value>
+  </data>
+  <data name="Bootstrapper.Tray.NoPhone" xml:space="preserve">
+    <value>Sin teléfono</value>
+  </data>
+  <data name="Bootstrapper.Tray.OpenEditor" xml:space="preserve">
+    <value>Abrir editor</value>
+  </data>
+  <data name="Bootstrapper.Tray.PairPhone" xml:space="preserve">
+    <value>Emparejar teléfono</value>
+  </data>
+  <data name="Bootstrapper.Tray.PauseDeck" xml:space="preserve">
+    <value>Pausar el deck</value>
+  </data>
+  <data name="Bootstrapper.Tray.PhoneConnected" xml:space="preserve">
+    <value>{name} conectado</value>
+    <comment>[name:string]</comment>
+  </data>
+  <data name="Bootstrapper.UpdateWindow.NewVersionHeading" xml:space="preserve">
+    <value>Hay una versión nueva</value>
+  </data>
+  <data name="Bootstrapper.UpdateWindow.VersionChange" xml:space="preserve">
+    <value>{current} → {next}</value>
+    <comment>[current:string][next:string]</comment>
+  </data>
+  <data name="Bootstrapper.UpdateWindow.PhoneNote" xml:space="preserve">
+    <value>El teléfono se reconecta solo cuando LunaticDeck vuelve a abrir.</value>
+  </data>
   <data name="Bootstrapper.Tray.Quit" xml:space="preserve">
     <value>Salir</value>
   </data>
@@ -1249,7 +1284,7 @@ Esta copia portátil no se actualiza sola. Descarga el ZIP portátil desde el si
     <comment>[percent:int]</comment>
   </data>
   <data name="Bootstrapper.UpdateWindow.DownloadingStatus" xml:space="preserve">
-    <value>Descargando… {percent}%</value>
+    <value>Descargando {percent} %</value>
     <comment>[percent:int]</comment>
   </data>
   <data name="Bootstrapper.UpdateWindow.EtaMinutesLeft.One" xml:space="preserve">
@@ -1287,7 +1322,7 @@ Esta copia portátil no se actualiza sola. Descarga el ZIP portátil desde el si
     <value>Leer las notas de la versión en GitHub</value>
   </data>
   <data name="Bootstrapper.UpdateWindow.RestartNow" xml:space="preserve">
-    <value>Reiniciar ahora</value>
+    <value>Reiniciar y actualizar</value>
   </data>
   <data name="Bootstrapper.UpdateWindow.TryAgain" xml:space="preserve">
     <value>Reintentar</value>
@@ -1569,6 +1604,224 @@ Esta copia portátil no se actualiza sola. Descarga el ZIP portátil desde el si
   <data name="Deck.ImportWidgetsHeading" xml:space="preserve">
     <value>Importar widgets</value>
   </data>
+  <data name="Deck.Inspector.ActionHeading" xml:space="preserve">
+    <value>Acción</value>
+  </data>
+  <data name="Deck.Inspector.ActionNone" xml:space="preserve">
+    <value>Sin acción</value>
+  </data>
+  <data name="Deck.Inspector.ChangeAction" xml:space="preserve">
+    <value>Cambiar acción</value>
+  </data>
+  <data name="Deck.Inspector.DeleteSelected" xml:space="preserve">
+    <value>Eliminar {count} widgets</value>
+    <comment>[count:int]</comment>
+  </data>
+  <data name="Deck.Inspector.DeleteWidget" xml:space="preserve">
+    <value>Eliminar widget</value>
+  </data>
+  <data name="Deck.Inspector.Display.AddLine" xml:space="preserve">
+    <value>Agregar línea</value>
+  </data>
+  <data name="Deck.Inspector.Display.EmptyHeading" xml:space="preserve">
+    <value>SI NO HAY DATOS</value>
+  </data>
+  <data name="Deck.Inspector.Display.EmptyText" xml:space="preserve">
+    <value>Texto a mostrar</value>
+  </data>
+  <data name="Deck.Inspector.Display.Eyebrow" xml:space="preserve">
+    <value>WIDGET</value>
+  </data>
+  <data name="Deck.Inspector.Display.FilePath" xml:space="preserve">
+    <value>Ruta del archivo</value>
+  </data>
+  <data name="Deck.Inspector.Display.FilePathHelp" xml:space="preserve">
+    <value>Solo archivos de esta PC. Hasta 5 MB.</value>
+  </data>
+  <data name="Deck.Inspector.Display.Interval1m" xml:space="preserve">
+    <value>1 min</value>
+  </data>
+  <data name="Deck.Inspector.Display.Interval30s" xml:space="preserve">
+    <value>30 s</value>
+  </data>
+  <data name="Deck.Inspector.Display.Interval5m" xml:space="preserve">
+    <value>5 min</value>
+  </data>
+  <data name="Deck.Inspector.Display.Interval5s" xml:space="preserve">
+    <value>5 s</value>
+  </data>
+  <data name="Deck.Inspector.Display.IntervalLabel" xml:space="preserve">
+    <value>Cada</value>
+  </data>
+  <data name="Deck.Inspector.Display.Line" xml:space="preserve">
+    <value>Línea {number}</value>
+    <comment>[number:int]</comment>
+  </data>
+  <data name="Deck.Inspector.Display.LinesHeading" xml:space="preserve">
+    <value>LÍNEAS</value>
+  </data>
+  <data name="Deck.Inspector.Display.ModeGroup" xml:space="preserve">
+    <value>Qué muestra el display</value>
+  </data>
+  <data name="Deck.Inspector.Display.ModeImage" xml:space="preserve">
+    <value>Imagen</value>
+  </data>
+  <data name="Deck.Inspector.Display.ModeProgress" xml:space="preserve">
+    <value>Progreso</value>
+  </data>
+  <data name="Deck.Inspector.Display.ModeText" xml:space="preserve">
+    <value>Texto</value>
+  </data>
+  <data name="Deck.Inspector.Display.ModeValue" xml:space="preserve">
+    <value>Valor</value>
+  </data>
+  <data name="Deck.Inspector.Display.NoScripts" xml:space="preserve">
+    <value>Todavía no hay scripts. Créalos en Scripts.</value>
+  </data>
+  <data name="Deck.Inspector.Display.NoVariables" xml:space="preserve">
+    <value>Ninguna variable coincide.</value>
+  </data>
+  <data name="Deck.Inspector.Display.ProgressHelp" xml:space="preserve">
+    <value>Un número de 0 a 100.</value>
+  </data>
+  <data name="Deck.Inspector.Display.RemoveLine" xml:space="preserve">
+    <value>Quitar línea {number}</value>
+    <comment>[number:int]</comment>
+  </data>
+  <data name="Deck.Inspector.Display.ScriptChoose" xml:space="preserve">
+    <value>Elige un script</value>
+  </data>
+  <data name="Deck.Inspector.Display.ScriptLabel" xml:space="preserve">
+    <value>Script</value>
+  </data>
+  <data name="Deck.Inspector.Display.ShowHeading" xml:space="preserve">
+    <value>MUESTRA</value>
+  </data>
+  <data name="Deck.Inspector.Display.SizeGroup" xml:space="preserve">
+    <value>Tamaño de la línea {number}</value>
+    <comment>[number:int]</comment>
+  </data>
+  <data name="Deck.Inspector.Display.SizeLarge" xml:space="preserve">
+    <value>Grande</value>
+  </data>
+  <data name="Deck.Inspector.Display.SizeSecondary" xml:space="preserve">
+    <value>Secundaria</value>
+  </data>
+  <data name="Deck.Inspector.Display.SourceGroup" xml:space="preserve">
+    <value>Origen de los datos</value>
+  </data>
+  <data name="Deck.Inspector.Display.SourceHeading" xml:space="preserve">
+    <value>DATOS DESDE</value>
+  </data>
+  <data name="Deck.Inspector.Display.SourceHelp" xml:space="preserve">
+    <value>Escribe {{ para elegir una variable. Con Script, la salida del script reemplaza {{script}}.</value>
+  </data>
+  <data name="Deck.Inspector.Display.SourceHelpScript" xml:space="preserve">
+    <value>El script corre solo mientras la tecla se ve en un teléfono, nunca en reposo.</value>
+  </data>
+  <data name="Deck.Inspector.Display.SourceScript" xml:space="preserve">
+    <value>Script</value>
+  </data>
+  <data name="Deck.Inspector.Display.SourceVariables" xml:space="preserve">
+    <value>Variables</value>
+  </data>
+  <data name="Deck.Inspector.Display.Title" xml:space="preserve">
+    <value>Display</value>
+  </data>
+  <data name="Deck.Inspector.Display.Value" xml:space="preserve">
+    <value>Valor</value>
+  </data>
+  <data name="Deck.Inspector.Display.Variables" xml:space="preserve">
+    <value>Variables</value>
+  </data>
+  <data name="Deck.Inspector.FewerColumns" xml:space="preserve">
+    <value>Menos columnas</value>
+  </data>
+  <data name="Deck.Inspector.FewerRows" xml:space="preserve">
+    <value>Menos filas</value>
+  </data>
+  <data name="Deck.Inspector.GridHeading" xml:space="preserve">
+    <value>Grilla</value>
+  </data>
+  <data name="Deck.Inspector.Height" xml:space="preserve">
+    <value>Alto</value>
+  </data>
+  <data name="Deck.Inspector.IconByState" xml:space="preserve">
+    <value>El ícono cambia según el estado.</value>
+  </data>
+  <data name="Deck.Inspector.IconHeading" xml:space="preserve">
+    <value>Ícono</value>
+  </data>
+  <data name="Deck.Inspector.Icons.Change" xml:space="preserve">
+    <value>Cambiar</value>
+  </data>
+  <data name="Deck.Inspector.Icons.ChangeFor" xml:space="preserve">
+    <value>Cambiar el ícono de {state}</value>
+  </data>
+  <data name="Deck.Inspector.Icons.Heading" xml:space="preserve">
+    <value>Íconos por estado</value>
+  </data>
+  <data name="Deck.Inspector.Icons.None" xml:space="preserve">
+    <value>Sin ícono</value>
+  </data>
+  <data name="Deck.Inspector.Icons.SameAsNormal" xml:space="preserve">
+    <value>Igual que Normal</value>
+  </data>
+  <data name="Deck.Inspector.Icons.StateNormal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="Deck.Inspector.Icons.StateNumbered" xml:space="preserve">
+    <value>Estado {number}</value>
+  </data>
+  <data name="Deck.Inspector.Icons.TintSvg" xml:space="preserve">
+    <value>Teñir íconos SVG</value>
+  </data>
+  <data name="Deck.Inspector.Icons.TintSvgHelp" xml:space="preserve">
+    <value>Usan el color del estado. Los .ico se ven tal cual.</value>
+  </data>
+  <data name="Deck.Inspector.Icons.Unnamed" xml:space="preserve">
+    <value>Ícono</value>
+  </data>
+  <data name="Deck.Inspector.Label" xml:space="preserve">
+    <value>Inspector</value>
+  </data>
+  <data name="Deck.Inspector.LabelHeading" xml:space="preserve">
+    <value>Etiqueta</value>
+  </data>
+  <data name="Deck.Inspector.LessHeight" xml:space="preserve">
+    <value>Menos alto</value>
+  </data>
+  <data name="Deck.Inspector.LessWidth" xml:space="preserve">
+    <value>Menos ancho</value>
+  </data>
+  <data name="Deck.Inspector.MoreColumns" xml:space="preserve">
+    <value>Más columnas</value>
+  </data>
+  <data name="Deck.Inspector.MoreHeight" xml:space="preserve">
+    <value>Más alto</value>
+  </data>
+  <data name="Deck.Inspector.MoreOptions" xml:space="preserve">
+    <value>Más opciones</value>
+  </data>
+  <data name="Deck.Inspector.MoreRows" xml:space="preserve">
+    <value>Más filas</value>
+  </data>
+  <data name="Deck.Inspector.MoreWidth" xml:space="preserve">
+    <value>Más ancho</value>
+  </data>
+  <data name="Deck.Inspector.NothingSelected" xml:space="preserve">
+    <value>Toca un widget de la grilla para editarlo.</value>
+  </data>
+  <data name="Deck.Inspector.SelectedCount" xml:space="preserve">
+    <value>{count} widgets seleccionados</value>
+    <comment>[count:int]</comment>
+  </data>
+  <data name="Deck.Inspector.SizeHeading" xml:space="preserve">
+    <value>Tamaño</value>
+  </data>
+  <data name="Deck.Inspector.Width" xml:space="preserve">
+    <value>Ancho</value>
+  </data>
   <data name="Deck.LoadingFolders" xml:space="preserve">
     <value>Cargando carpetas...</value>
   </data>
@@ -1580,6 +1833,15 @@ Esta copia portátil no se actualiza sola. Descarga el ZIP portátil desde el si
   </data>
   <data name="Deck.NoFoldersAvailable" xml:space="preserve">
     <value>No hay carpetas disponibles</value>
+  </data>
+  <data name="Deck.NoFreeSpace" xml:space="preserve">
+    <value>No hay lugar libre para este widget. Agranda la grilla o mueve algo.</value>
+  </data>
+  <data name="Deck.Palette.Display" xml:space="preserve">
+    <value>Display</value>
+  </data>
+  <data name="Deck.Palette.Heading" xml:space="preserve">
+    <value>Agregar a la grilla</value>
   </data>
   <data name="Deck.PasteNoFit" xml:space="preserve">
     <value>Los widgets copiados no caben en ningún lugar de este deck. Haz clic derecho en una celda libre para pegarlos ahí.</value>
@@ -4678,6 +4940,48 @@ Esta copia portátil no se actualiza sola. Descarga el ZIP portátil desde el si
   </data>
   <data name="IconPacks.VersionLabel" xml:space="preserve">
     <value>v{version}</value>
+  </data>
+  <data name="IconPicker.AppImportError" xml:space="preserve">
+    <value>No se pudo importar el ícono de {name}. Intenta de nuevo.</value>
+  </data>
+  <data name="IconPicker.AppsEmpty" xml:space="preserve">
+    <value>No encontramos apps instaladas.</value>
+  </data>
+  <data name="IconPicker.AppsError" xml:space="preserve">
+    <value>No se pudo leer la lista de apps. Intenta de nuevo.</value>
+  </data>
+  <data name="IconPicker.AppsHelp" xml:space="preserve">
+    <value>Apps instaladas en esta PC. Tomamos el ícono del ejecutable.</value>
+  </data>
+  <data name="IconPicker.AppsLoading" xml:space="preserve">
+    <value>Leyendo las apps instaladas</value>
+  </data>
+  <data name="IconPicker.AppsRetry" xml:space="preserve">
+    <value>Reintentar</value>
+  </data>
+  <data name="IconPicker.DropZone" xml:space="preserve">
+    <value>O suelta aquí un archivo .ico, .svg o .png</value>
+  </data>
+  <data name="IconPicker.StateSubtitle" xml:space="preserve">
+    <value>Estado {state}</value>
+  </data>
+  <data name="IconPicker.TabApps" xml:space="preserve">
+    <value>Apps de Windows</value>
+  </data>
+  <data name="IconPicker.TabFile" xml:space="preserve">
+    <value>Archivo</value>
+  </data>
+  <data name="IconPicker.TabLunatic" xml:space="preserve">
+    <value>Set Lunatic</value>
+  </data>
+  <data name="IconPicker.TabsLabel" xml:space="preserve">
+    <value>Origen del ícono</value>
+  </data>
+  <data name="IconPicker.Title" xml:space="preserve">
+    <value>Ícono para {name}</value>
+  </data>
+  <data name="IconPicker.UseThisIcon" xml:space="preserve">
+    <value>Usar este ícono</value>
   </data>
   <data name="Integrations.Adb.Actions.OpenLinkDescription" xml:space="preserve">
     <value>Abre un URI en el dispositivo, igual que al tocar un enlace.</value>
@@ -14735,6 +15039,9 @@ Esta copia portátil no se actualiza sola. Descarga el ZIP portátil desde el si
   <data name="Nav.Notifications" xml:space="preserve">
     <value>Notificaciones</value>
   </data>
+  <data name="Nav.Profiles" xml:space="preserve">
+    <value>Perfiles</value>
+  </data>
   <data name="Nav.Scripts" xml:space="preserve">
     <value>Scripts</value>
   </data>
@@ -14743,6 +15050,61 @@ Esta copia portátil no se actualiza sola. Descarga el ZIP portátil desde el si
   </data>
   <data name="Nav.Variables" xml:space="preserve">
     <value>Variables</value>
+  </data>
+  <data name="Nav.CollapseMenu" xml:space="preserve">
+    <value>Contraer menú</value>
+  </data>
+  <data name="Nav.Development" xml:space="preserve">
+    <value>Desarrollo</value>
+  </data>
+  <data name="Nav.Devices" xml:space="preserve">
+    <value>Dispositivos</value>
+  </data>
+  <data name="Nav.ExpandMenu" xml:space="preserve">
+    <value>Expandir menú</value>
+  </data>
+  <data name="Nav.OpenMenu" xml:space="preserve">
+    <value>Abrir menú</value>
+  </data>
+  <data name="Nav.CloseMenu" xml:space="preserve">
+    <value>Cerrar menú</value>
+  </data>
+  <data name="Nav.Sections" xml:space="preserve">
+    <value>Secciones</value>
+  </data>
+  <data name="Nav.NewCount.One" xml:space="preserve">
+    <value>{count} nueva</value>
+    <comment>[plural][count:int]</comment>
+  </data>
+  <data name="Nav.NewCount.Other" xml:space="preserve">
+    <value>{count} nuevas</value>
+    <comment>[plural][count:int]</comment>
+  </data>
+  <data name="Nav.Offline" xml:space="preserve">
+    <value>Sin conexión</value>
+  </data>
+  <data name="Nav.Plugins" xml:space="preserve">
+    <value>Plugins</value>
+  </data>
+  <data name="Nav.Tools" xml:space="preserve">
+    <value>Herramientas</value>
+  </data>
+  <data name="Nav.Waiting.One" xml:space="preserve">
+    <value>{count} esperando</value>
+    <comment>[plural][count:int]</comment>
+  </data>
+  <data name="Nav.Waiting.Other" xml:space="preserve">
+    <value>{count} esperando</value>
+    <comment>[plural][count:int]</comment>
+  </data>
+  <data name="Nav.CreateProfile" xml:space="preserve">
+    <value>Crear perfil</value>
+  </data>
+  <data name="Nav.NewProfile" xml:space="preserve">
+    <value>Nuevo perfil</value>
+  </data>
+  <data name="Nav.NewProfileFailed" xml:space="preserve">
+    <value>No se pudo crear el perfil. Prueba con otro nombre o vuelve a intentarlo.</value>
   </data>
   <data name="Notifications.ActionFailed" xml:space="preserve">
     <value>"{name}" falló</value>
@@ -16641,6 +17003,9 @@ Esta copia portátil no se actualiza sola. Descarga el ZIP portátil desde el si
   <data name="Settings.Developer.ModeLabel" xml:space="preserve">
     <value>Modo desarrollador</value>
   </data>
+  <data name="Settings.Developer.SaveFailed" xml:space="preserve">
+    <value>No se pudieron actualizar las herramientas de desarrollo. Inténtalo de nuevo.</value>
+  </data>
   <data name="Settings.Devices.ClientTypeAdminUi" xml:space="preserve">
     <value>Interfaz de administración</value>
   </data>
@@ -16888,6 +17253,9 @@ Esta copia portátil no se actualiza sola. Descarga el ZIP portátil desde el si
   </data>
   <data name="Settings.Language.ActiveLabel" xml:space="preserve">
     <value>Idioma activo</value>
+  </data>
+  <data name="Settings.Language.ChangeFailed" xml:space="preserve">
+    <value>No se pudo cambiar el idioma. Inténtalo de nuevo.</value>
   </data>
   <data name="Settings.Language.Description" xml:space="preserve">
     <value>Elige el idioma que usa LunaticDeck en todos los clientes conectados.</value>
@@ -17323,6 +17691,51 @@ Esta copia portátil no se actualiza sola. Descarga el ZIP portátil desde el si
   <data name="Settings.Network.Tls.ValidUntilLabel" xml:space="preserve">
     <value>Válido hasta</value>
   </data>
+  <data name="Settings.Page.AddressLabel" xml:space="preserve">
+    <value>Dirección en la red</value>
+  </data>
+  <data name="Settings.Page.AutostartHelp" xml:space="preserve">
+    <value>Sin ventana, solo el ícono en la bandeja</value>
+  </data>
+  <data name="Settings.Page.AutostartLabel" xml:space="preserve">
+    <value>Arrancar con Windows</value>
+  </data>
+  <data name="Settings.Page.Back" xml:space="preserve">
+    <value>Volver a Ajustes</value>
+  </data>
+  <data name="Settings.Page.BackupAction" xml:space="preserve">
+    <value>Exportar</value>
+  </data>
+  <data name="Settings.Page.BackupHelp" xml:space="preserve">
+    <value>Un archivo para restaurar todo en otra PC</value>
+  </data>
+  <data name="Settings.Page.BackupLabel" xml:space="preserve">
+    <value>Perfiles y ajustes</value>
+  </data>
+  <data name="Settings.Page.ChannelLabel" xml:space="preserve">
+    <value>Canal</value>
+  </data>
+  <data name="Settings.Page.CheckLabel" xml:space="preserve">
+    <value>Buscar ahora</value>
+  </data>
+  <data name="Settings.Page.DevToolsLabel" xml:space="preserve">
+    <value>Mostrar herramientas de desarrollo</value>
+  </data>
+  <data name="Settings.Page.HttpsHelp" xml:space="preserve">
+    <value>Solo hace falta para usar el deck desde el navegador</value>
+  </data>
+  <data name="Settings.Page.HttpsLabel" xml:space="preserve">
+    <value>HTTPS</value>
+  </data>
+  <data name="Settings.Page.MoreOptions" xml:space="preserve">
+    <value>Más opciones</value>
+  </data>
+  <data name="Settings.Page.PortLabel" xml:space="preserve">
+    <value>Puerto</value>
+  </data>
+  <data name="Settings.Page.Subtitle" xml:space="preserve">
+    <value>Cómo corre LunaticDeck en esta PC.</value>
+  </data>
   <data name="Settings.RelativeTime.DaysAgo.One" xml:space="preserve">
     <value>hace {count} día</value>
     <comment>[plural][count:int]</comment>
@@ -17502,6 +17915,9 @@ Esta copia portátil no se actualiza sola. Descarga el ZIP portátil desde el si
   </data>
   <data name="Settings.Startup.HideDockIconLabel" xml:space="preserve">
     <value>Ocultar el icono del Dock mientras se ejecuta en segundo plano</value>
+  </data>
+  <data name="Settings.Startup.SaveFailed" xml:space="preserve">
+    <value>No se pudo guardar el ajuste de inicio. Inténtalo de nuevo.</value>
   </data>
   <data name="Settings.Startup.StartMinimizedDescription" xml:space="preserve">
     <value>Al iniciarse con el inicio de sesión, empieza oculto en la bandeja del sistema en lugar de abrir la ventana.</value>
@@ -20560,6 +20976,9 @@ Esta copia portátil no se actualiza sola. Descarga el ZIP portátil desde el si
   <data name="Widgets.Grid.CreatingWidget" xml:space="preserve">
     <value>Creando widget</value>
   </data>
+  <data name="Widgets.Grid.DoesNotFit" xml:space="preserve">
+    <value>No entra</value>
+  </data>
   <data name="Widgets.Grid.PinScopeHintHeading" xml:space="preserve">
     <value>Fijado en todas las carpetas</value>
   </data>
@@ -20574,6 +20993,14 @@ Esta copia portátil no se actualiza sola. Descarga el ZIP portátil desde el si
   </data>
   <data name="Widgets.Grid.SettingsTitle" xml:space="preserve">
     <value>Ajustes de la cuadrícula</value>
+  </data>
+  <data name="Widgets.Grid.ShrinkDoesNotFit.One" xml:space="preserve">
+    <value>Un widget no cabe en una cuadrícula de {cols} × {rows}. Muévelo o quítalo e inténtalo de nuevo.</value>
+    <comment>[plural] [cols:int] [rows:int]</comment>
+  </data>
+  <data name="Widgets.Grid.ShrinkDoesNotFit.Other" xml:space="preserve">
+    <value>{count} widgets no caben en una cuadrícula de {cols} × {rows}. Mueve o quita algunos e inténtalo de nuevo.</value>
+    <comment>[plural] [count:int] [cols:int] [rows:int]</comment>
   </data>
   <data name="Widgets.GridSettings.Background" xml:space="preserve">
     <value>Fondo</value>
@@ -24381,5 +24808,115 @@ Esta copia portátil no se actualiza sola. Descarga el ZIP portátil desde el si
   </data>
   <data name="Integrations.LunaticBattery.Widget.DeviceLabelLow" xml:space="preserve">
     <value>{name}, {percent}%, batería baja</value>
+  </data>
+  <data name="Devices.Page.Subtitle" xml:space="preserve">
+    <value>Los teléfonos y tablets que usan este deck.</value>
+  </data>
+  <data name="Devices.Page.PairButton" xml:space="preserve">
+    <value>Emparejar teléfono</value>
+  </data>
+  <data name="Devices.Page.ChangeProfile" xml:space="preserve">
+    <value>Cambiar perfil</value>
+  </data>
+  <data name="Devices.Page.AppVersion" xml:space="preserve">
+    <value>LunaticDeck {version}</value>
+    <comment>[version:string]</comment>
+  </data>
+  <data name="Devices.Page.StartupProfile" xml:space="preserve">
+    <value>Perfil al abrir: {profile}</value>
+    <comment>[profile:string]</comment>
+  </data>
+  <data name="Devices.Page.Empty" xml:space="preserve">
+    <value>Todavía no hay teléfonos. Empareja uno para usar el deck.</value>
+  </data>
+  <data name="Devices.Page.Pair.Heading" xml:space="preserve">
+    <value>Emparejar teléfono</value>
+  </data>
+  <data name="Devices.Page.Pair.Instructions" xml:space="preserve">
+    <value>Abre LunaticDeck en el teléfono, elige esta PC y escribe el código.</value>
+  </data>
+  <data name="Devices.Page.Pair.Close" xml:space="preserve">
+    <value>Cerrar</value>
+  </data>
+  <data name="Devices.Page.Pair.ExpiresIn" xml:space="preserve">
+    <value>Vence en</value>
+  </data>
+  <data name="Devices.Page.Pair.Waiting" xml:space="preserve">
+    <value>Esperando al teléfono</value>
+  </data>
+  <data name="Devices.Page.Pair.Generating" xml:space="preserve">
+    <value>Generando código</value>
+  </data>
+  <data name="Devices.Page.Pair.Expired" xml:space="preserve">
+    <value>El código venció. Genera otro para seguir emparejando.</value>
+  </data>
+  <data name="Devices.Page.Pair.Regenerate" xml:space="preserve">
+    <value>Generar otro código</value>
+  </data>
+  <data name="Devices.Page.Pair.Failed" xml:space="preserve">
+    <value>No se pudo generar el código. Intenta de nuevo.</value>
+  </data>
+  <data name="Integrations.Page.OverviewSubtitle" xml:space="preserve">
+    <value>Las incorporadas vienen con LunaticDeck. Los plugins se instalan solo si los necesitas.</value>
+  </data>
+  <data name="Integrations.Page.BuiltInHeading" xml:space="preserve">
+    <value>Incorporadas</value>
+  </data>
+  <data name="Integrations.Page.StatusActive" xml:space="preserve">
+    <value>Activa</value>
+  </data>
+  <data name="Integrations.Page.StatusConnected" xml:space="preserve">
+    <value>Conectada</value>
+  </data>
+  <data name="Integrations.Page.StatusNotConfigured" xml:space="preserve">
+    <value>Sin configurar</value>
+  </data>
+  <data name="Integrations.Page.StatusOff" xml:space="preserve">
+    <value>Apagada</value>
+  </data>
+  <data name="Integrations.Page.SettingsAction" xml:space="preserve">
+    <value>Ajustes</value>
+  </data>
+  <data name="Integrations.Page.ConfigureAction" xml:space="preserve">
+    <value>Configurar</value>
+  </data>
+  <data name="Integrations.Page.PackagesHeading" xml:space="preserve">
+    <value>Plugins disponibles</value>
+  </data>
+  <data name="Integrations.Page.PackagesLoading" xml:space="preserve">
+    <value>Cargando plugins disponibles</value>
+  </data>
+  <data name="Integrations.Page.PackagesEmpty" xml:space="preserve">
+    <value>Todavía no hay paquetes publicados.</value>
+  </data>
+  <data name="Integrations.Page.PackagesUnavailable" xml:space="preserve">
+    <value>No se pudo leer la lista de paquetes. Revisa tu conexión e intenta de nuevo.</value>
+  </data>
+  <data name="Integrations.Page.PackagesRetryAction" xml:space="preserve">
+    <value>Reintentar</value>
+  </data>
+  <data name="Integrations.Page.PackageName" xml:space="preserve">
+    <value>Paquete {name}</value>
+    <comment>[name:string]</comment>
+  </data>
+  <data name="Integrations.Page.PackageVersion" xml:space="preserve">
+    <value>Versión {version}</value>
+    <comment>[version:string]</comment>
+  </data>
+  <data name="Integrations.Page.PackageInstallAction" xml:space="preserve">
+    <value>Instalar paquete</value>
+  </data>
+  <data name="Integrations.Page.PackageInstalled" xml:space="preserve">
+    <value>El paquete {name} quedó instalado.</value>
+    <comment>[name:string]</comment>
+  </data>
+  <data name="Integrations.Page.PackageDownloadFailed" xml:space="preserve">
+    <value>No se pudo descargar el paquete. Revisa tu conexión e intenta de nuevo.</value>
+  </data>
+  <data name="Integrations.Page.PackageChecksumFailed" xml:space="preserve">
+    <value>El archivo descargado llegó dañado. Intenta instalar el paquete de nuevo.</value>
+  </data>
+  <data name="Integrations.Page.PackageInstallFailed" xml:space="preserve">
+    <value>No se pudo instalar el paquete. Intenta de nuevo.</value>
   </data>
 </root>

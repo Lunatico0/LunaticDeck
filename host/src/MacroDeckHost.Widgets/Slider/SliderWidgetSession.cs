@@ -435,7 +435,7 @@ internal sealed class SliderWidgetSession : IUiSession, IOriginAwareUiSession
 
 		var evt = ActionExecutionDtoMapper.ToStatusEvent(result, widget.Id.ToString(), WidgetTriggerTypes.DoublePress);
 
-		if (!ActionExecutionDtoMapper.IsSuccess(evt.Status))
+		if (ActionExecutionDtoMapper.IsFailure(evt.Status))
 		{
 			await binding.UiTransport.SendToGroup(UiClientGroups.For(originClientId), evt, cancellationToken)
 				.ConfigureAwait(false);

@@ -236,6 +236,38 @@
       "type": ["number", "null"],
       "description": "Where the label sits down the button's content box, in percent: 0 is flush top, 50 centred, 100 flush bottom. Unset means the place labelPosition names. The renderer clamps this to 0..100. With stateMode off this is what renders; with it on, this is the fallback a state uses when that state's own position is unset."
     },
+    "preset": {
+      "enum": ["display", null],
+      "description": "Marks the button as a Display so the editor shows the Display inspector. On its own it changes nothing about how the button is drawn or run; displayMode and displayValue only apply while it is display."
+    },
+    "displayMode": {
+      "enum": ["text", "image", "value", "progress", null],
+      "description": "How a Display button draws displayValue. Only read while preset is display. text or unset keeps the plain button. image draws the local file named by displayValue as the key background. value draws displayValue as large centered text. progress draws displayValue (0 to 100, an optional percent sign) as a bar along the bottom. label and extraLabels still draw on top."
+    },
+    "displayValue": {
+      "type": ["string", "null"],
+      "description": "A template with the same syntax as a label, rendered in the widget's own variable scope and drawn per displayMode. For image it is the path of a local file on the PC: .png .jpg .jpeg .gif .webp .bmp or .svg, at most 5 MB; a URL, a missing file, another extension or a larger file draws no image."
+    },
+    "emptyText": {
+      "type": ["string", "null"],
+      "description": "Shown in place of the primary label when its template renders empty or only spaces. Unset or empty keeps the label empty. Extra labels never use it."
+    },
+    "displaySource": {
+      "enum": ["variables", "script", null],
+      "description": "Where a Display's {{ script }} comes from. Only read while preset is display. variables or unset renders displayValue from variables alone. script runs scriptId every scriptIntervalSeconds while the key is on screen on a phone that is not resting, and exposes its Script-scope variable output as the top-level {{ script }} beside vars."
+    },
+    "scriptId": {
+      "type": ["string", "null"],
+      "description": "The id (a GUID) of the script a Display runs when displaySource is script. Anything that is not a GUID runs nothing."
+    },
+    "scriptIntervalSeconds": {
+      "enum": [5, 30, 60, 300, null],
+      "description": "How often, in seconds, a Display runs its script when displaySource is script. Unset means 30. A run still going when the interval ends is cancelled."
+    },
+    "tintSvgIcons": {
+      "type": ["boolean", "null"],
+      "description": "Whether icons imported from an SVG are drawn in the color of the state that shows them: the state's own iconColor, else the main text color in the first state and the teal of on in any other. Icons from a .ico, .png or any other file are never tinted by this. Unset or null means true. When false, an explicit iconColor still tints any icon and there is no default color."
+    },
     "extraLabels": {
       "$ref": "#/$defs/extraLabels",
       "description": "The labels the button shows besides its primary one while stateMode is off. With stateMode on every state carries its own list and this one is not shown; it is kept and shows again when stateMode is turned off."

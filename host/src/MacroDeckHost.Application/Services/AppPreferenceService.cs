@@ -103,7 +103,7 @@ public partial class AppPreferenceService : IAppPreferenceService
 
 
 	public const string DefaultThemeMode = "system";
-	public const string DefaultAccentColor = "#2196F3";
+	public const string DefaultAccentColor = "#14B8A6";
 
 	public const bool DefaultAdbUsbConnectionsEnabled = true;
 
