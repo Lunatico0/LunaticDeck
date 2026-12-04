@@ -106,3 +106,15 @@ Exe de Release en Production, con el cliente web servido por el host y el A12 vi
 | Latencia de un toque | Menos de 100 ms | Del toque al envío: 1,2 a 2,6 ms. Del envío a la respuesta del host: 21 ms de mediana (13,6 a 32), con picos de hasta 292 ms | Los picos son del Wi-Fi: un ping de la PC al teléfono da de 4 a 270 ms (91 de promedio) |
 | Cuadros por segundo | 60 | 60: 721 cuadros en 12 s, percentil 99 de 16,8 ms, ninguno de más de 25 ms | Moviendo el slider |
 | Temperatura | Menos de 40 °C | 30,8 °C | Enchufado por USB. La prueba larga sale de los logs locales del teléfono con la app en uso |
+
+## Etapa 7
+
+### Con Lunatic Battery y Lunatic Assist activos, medida el 03/12/2026
+
+Mismo método que la etapa 4 con 1 teléfono: exe de Release en Production (`9486189`), cliente web servido por el host, directorio de trabajo `host/src/MacroDeckHost`, 1 minuto de calentamiento y 60 muestras cada 10 s. El A12 tenía el deck abierto con los widgets de Assist (1x1 y 2x1), los de batería (1x1 y 2x1), 3 teclas y 4 sliders. Lunatic Battery mandaba datos por el pipe y el asistente respondía `/api/deck`. El log del host no tuvo ninguna línea de aviso ni de error.
+
+| Métrica | Meta | Etapa 4 | Medido | Nota |
+|---|---|---|---|---|
+| Memoria privada del host | 120 MB o menos | 78 MB promedio (73,1 a 92) | 81,9 MB promedio (79,7 a 86,5) | 247,5 MB de working set (antes 232). 39 hilos (antes 44), 1171 handles (antes 1132) |
+| CPU promedio del host, 10 minutos | Menos de 0,5 % | 0,22 % del equipo (2,65 % de un núcleo) | 0,16 % del equipo (1,96 % de un núcleo) | Con el teléfono conectado y el deck quieto |
+| Desde iniciar el host hasta listo | Menos de 5 s | 6,2 s | 3 s aproximado | Del primer renglón del log a "Application started", con resolución de segundos. Una sola corrida, con el exe ya en caché |
