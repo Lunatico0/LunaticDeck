@@ -304,7 +304,10 @@ class MainActivity : Activity(), NativeBridge.Shell, DiscoveryBridge.Shell, Sett
         return localized
     }
 
-    private fun text(id: Int, vararg args: Any): String = texts().getString(id, *args)
+    private fun text(id: Int, vararg args: Any): String {
+        val resources = texts()
+        return ResourceText.resolve(id, args, resources::getString) { key, values -> resources.getString(key, *values) }
+    }
 
     // NativeBridge.Shell
 
