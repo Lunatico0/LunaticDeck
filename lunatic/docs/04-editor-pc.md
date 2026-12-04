@@ -6,7 +6,33 @@ El editor es la app Angular del original (`ui/angular`, servida por el host en `
 
 Tres columnas: secciones y perfiles a la izquierda (240 px), la grilla en el centro y el inspector a la derecha (300 a 340 px). Por debajo de unos 1000 px de ancho, las columnas se apilan.
 
-Secciones: **Deck · Integraciones · Plugins · Dispositivos · Ajustes**. Debajo de Deck, el árbol de perfiles y carpetas.
+## Menú lateral
+
+Diseño completo en `design/screens/editor/EdSidebar.png` (estados, colapsado, ancho chico, textos ES/EN y contraste). Reemplaza la navegación de `services/navigation.service.ts`; las rutas existentes se mantienen salvo donde se indica.
+
+- **Principal** (sin título): Deck, Integraciones, Plugins, Dispositivos. El árbol de perfiles y carpetas aparece debajo de Deck solo cuando Deck está activo (alto máximo 176 px con desplazamiento propio, botón "Nuevo perfil").
+- **Herramientas** (con título): Scripts, Automatizaciones, Variables, Biblioteca. Aprobaciones de secretos aparece al final solo si hay pendientes, con badge ámbar de reloj y número (`aria-label` "N esperando").
+- **Pie fijo**: Notificaciones (abre el panel, badge neutro con el número) y Ajustes (pasa de modal a ruta `/settings`), más "Contraer menú".
+- **Herramientas de desarrollo**: dentro de Ajustes › Avanzado ("Mostrar herramientas de desarrollo"). Activadas, aparecen en el pie como "Desarrollo", arriba de Notificaciones.
+
+| Sección | Dónde vive | Ícono (Lucide) | Ruta |
+|---|---|---|---|
+| Deck | Principal | `grid` | `/deck` |
+| Integraciones | Principal | `puzzle` | `/integrations` |
+| Plugins | Principal | `package` (hoy `store`) | `/plugins` (hoy `/store`); deshabilitado sin conexión, con el motivo |
+| Dispositivos | Principal | `smartphone` | `/devices` (nuevo; hoy sección de Ajustes) |
+| Scripts | Herramientas | `list-play` | `/scripts` |
+| Automatizaciones | Herramientas | `zap` | `/automations` |
+| Variables | Herramientas | `braces` | `/variables` |
+| Biblioteca | Herramientas | `layers` | `/library` |
+| Aprobaciones de secretos | Herramientas, solo con pendientes | `shield-check` | `/approvals` |
+| Notificaciones | Pie fijo | `bell` | panel, sin ruta |
+| Ajustes | Pie fijo | `settings` | `/settings` (hoy modal) |
+| Herramientas de desarrollo | Ajustes › Avanzado | `code` | `/developer` |
+
+Medidas: 240 px expandido, 64 px colapsado (solo íconos, tooltip con el nombre y el estado). Ítems de 44 px, radio 12, ícono 20. Activo: fondo `--brand-soft`, ícono `--brand-ink`, texto `--ink` y `aria-current="page"`. Foco de teclado: anillo de 2 px `--brand-ink` con separación de 2 px. Deshabilitado: ícono y motivo visibles, sin bajar la opacidad.
+
+Debajo de unos 1000 px: barra superior de 56 px ("Abrir menú", logo, sección y ruta, Notificaciones) y el mismo menú como panel de 280 px (`role="dialog"`, `aria-modal="true"`), que se cierra con "Cerrar menú", Esc o tocando afuera, y devuelve el foco al botón.
 
 ## Pantallas
 

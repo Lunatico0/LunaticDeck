@@ -19,6 +19,7 @@
   --on-brand: #03201c; /* Texto sobre teal */
   --danger: #fb7185; /* Aviso: silenciado, batería baja */
   --on-danger: #2a0710; /* Texto e ícono sobre rojo */
+  --danger-soft: rgba(251,113,133,0.16); /* Fondo del destino que no entra al mover un widget (el borde es --danger) */
   --warning: #fbbf24; /* Esperando respuesta, nivel medio */
   --success: #4ade80; /* Conectado, nivel alto */
   --info: #7dd3fc; /* Pensando, cargando */
@@ -45,11 +46,42 @@
   --offline-opacity: 0.6; /* Widget cuyo servidor no responde (Lunatic Assist apagado) */
   --running-bar: 3px; /* Barra inferior de la tecla ejecutando */
   --size-control: 44px; /* Alto de tecla del teclado, botón redondo y botón del diálogo */
+  --logo-size: 30px; /* Logo en el encabezado de la barra lateral del editor */
+  --warning-soft: rgba(251,191,36,0.16); /* Fondo de la cuenta ámbar de lo que espera (Aprobaciones) */
+  --success-soft: rgba(74,222,128,0.16); /* Fondo del aviso de éxito (puente de la app de PC) */
+  --danger-hover: #fda4af; /* Rojo al pasar el puntero sobre un botón de peligro: más claro, para el fondo oscuro (puente de la app de PC) */
+  --on-warning: #2b1d02; /* Texto sobre ámbar (puente de la app de PC) */
+  --fill-badge:rgba(255,255,255,0.10); /* Fondo de la cuenta neutra (Notificaciones) */
+  --focus-ring-width: 2px; --focus-ring-gap: 2px; /* Aro de foco de teclado: teal, separado del borde */
+  --badge-size: 18px; /* Alto de la cuenta de la barra lateral y ancho mínimo */
+  --tree-max-height: 176px; /* Alto máximo de la lista de perfiles bajo Deck, con su propio scroll */
+  --icon-button-size: 32px; --icon-button-radius: 10px; /* Botón de ícono chico: Nuevo perfil junto al título Perfiles */
+  --topbar-height: 56px; /* Barra superior del editor en ventanas angostas (menos de 1000 px) */
+  --inspector-min-width: 300px; --inspector-max-width: 340px; /* Ancho del inspector de la página Deck (columna derecha del editor) */
+  --palette-ghost-width: 76px; /* Ancho de la tarjeta que sigue al puntero al arrastrar desde la paleta */
+  --menu-panel-width: 280px; /* Panel del menú en ventanas angostas */
+  --scrim-menu: rgba(3,6,8,0.60); /* Velo sobre el editor bajo el panel del menú (EdSidebar) */
   --pair-cell-width: 44px; --pair-cell-height: 52px; /* Caja de un dígito del código */
   --pair-column-width: 300px; /* Columna de texto y teclado del emparejamiento */
   --pair-gap: 14px; /* Espacio entre las cajas del código y el teclado */
   --dialog-width: 380px; /* Diálogo sin conexión */
   --screen-width: 800px; /* Ancho del teléfono acostado: tope de la pantalla de emparejar */
+  --brand-hover: #109385; /* Relleno teal al pasar el puntero sobre el botón primario: --on-brand encima da 4.51:1 (ventanas del bootstrapper) */
+  --brand-ink-light: #0f766e; /* Texto teal (enlaces) sobre fondo claro: 5.47:1 sobre blanco; --brand da 2.49:1 (tema claro del bootstrapper) */
+  --fill-subtle-light: rgba(0,0,0,0.05); /* --fill-subtle del tema claro: botón secundario al pasar el puntero (bootstrapper) */
+  --danger-soft-light: rgba(220,38,38,0.10); /* --danger-soft del tema claro: fondo del ícono de aviso (bootstrapper) */
+  --ground-light:#ffffff; /* Fondo de las ventanas del bootstrapper en tema claro */
+  --surface-light:#f5f5f5; /* Superficie secundaria en tema claro (bootstrapper) */
+  --surface-raised-light:#ebebeb; /* Superficie elevada y pista de la barra de progreso en tema claro (bootstrapper) */
+  --edge-strong-light:#e0e0e0; /* Borde de tarjetas y botones en tema claro (bootstrapper) */
+  --control-edge-light:#d0d0d0; /* Borde de controles de la ventana de error en tema claro */
+  --ink-light:#121212; /* Texto principal en tema claro (bootstrapper) */
+  --ink-muted-light:#666666; /* Texto secundario en tema claro (bootstrapper) */
+  --danger-light:#dc2626; /* Rojo de aviso en tema claro (bootstrapper) */
+  --text-subtitle-size:17px; /* Tamaño del título de la ventana de error (bootstrapper) */
+  --text-label-size:12px; /* Tamaño de etiquetas, código y botones chicos (bootstrapper) */
+  --radius-tile:10px; /* Radio del recuadro del ícono de aviso (bootstrapper) */
+  --text-caption-size: 13px; /* Tamaño de --text-caption, para páginas con su propia familia (ventanas del bootstrapper) */
   --shadow-surface: inset 0 1px 0 rgba(255,255,255,0.05);
   --shadow-float: inset 0 1px 0 rgba(255,255,255,0.10), 0 40px 80px -20px rgba(0,0,0,0.75);
 }

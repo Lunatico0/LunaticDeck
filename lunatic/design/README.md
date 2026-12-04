@@ -42,6 +42,7 @@ Lienzo original (editable, con Play en los prototipos): https://claude.ai/artifa
 | `EdIntegraciones` | Integraciones incorporadas y paquetes de plugins |
 | `EdDispositivos` | Dispositivos y diálogo de emparejar |
 | `EdAjustes` | Ajustes de la PC |
+| `EdSidebar` | Menú lateral: agrupación, estados, colapsado, ancho chico, tabla de secciones, textos ES/EN y contraste |
 | `source/EdProto.dc.html` | **Prototipo interactivo** de la grilla: agregar, mover, redimensionar y cambiar la grilla. Sin captura: la lógica está en la clase `Component` del script, en JavaScript plano, y se puede portar tal cual |
 
 ### Windows (`screens/windows/`)
