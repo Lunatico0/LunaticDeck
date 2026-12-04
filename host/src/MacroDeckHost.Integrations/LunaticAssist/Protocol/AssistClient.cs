@@ -57,7 +57,8 @@ internal sealed class AssistClient : IDisposable
 		var path = "api/chat/" + Uri.EscapeDataString(conversationId) + "/send";
 		using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(_server, path));
 		request.Content = new StringContent(
-			JsonSerializer.Serialize(new Dictionary<string, string> { ["text"] = text }),
+			// "from" tells the assistant the message came from outside its app, so its open chat reloads.
+			JsonSerializer.Serialize(new Dictionary<string, string> { ["text"] = text, ["from"] = "deck" }),
 			Encoding.UTF8,
 			"application/json");
 		using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
