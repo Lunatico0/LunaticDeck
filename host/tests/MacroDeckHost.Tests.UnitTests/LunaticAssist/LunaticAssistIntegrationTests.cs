@@ -225,7 +225,7 @@ public class LunaticAssistIntegrationTests
 
 		Assert.That(result.Status, Is.EqualTo(ActionResultStatus.Succeeded));
 		Assert.That(_handler.Count("POST " + FakeAssistHandler.Base + "api/chat/c-1/send"), Is.EqualTo(1));
-		Assert.That(_handler.Bodies, Is.EqualTo(new[] { """{"text":"Dale"}""" }));
+		Assert.That(_handler.Bodies, Is.EqualTo(new[] { """{"text":"Dale","from":"deck"}""" }));
 	}
 
 	[Test]
@@ -237,7 +237,7 @@ public class LunaticAssistIntegrationTests
 		var result = await Execute(new() { ["source"] = "first-suggestion" });
 
 		Assert.That(result.Status, Is.EqualTo(ActionResultStatus.Succeeded));
-		Assert.That(_handler.Bodies, Is.EqualTo(new[] { """{"text":"Segui"}""" }));
+		Assert.That(_handler.Bodies, Is.EqualTo(new[] { """{"text":"Segui","from":"deck"}""" }));
 	}
 
 	[Test]
