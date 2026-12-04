@@ -1,150 +1,39 @@
-@use '../../../../styles/index' as ds;
+// A routed reading page: an overview of cards, and a detail view for one category. No rail.
+:host {
+  display: block;
+  height: 100%;
+  min-height: 0;
+  background-color: var(--ground);
+  color: var(--ink);
+}
 
 .settings-modal {
   display: flex;
+  flex-direction: column;
   height: 100%;
   min-height: 0;
-  overflow: hidden;
 }
 
-.settings-modal__rail {
-  --settings-rail-collapsed-width: 64px;
-  // Horizontal padding is identical in both states, so the icon column - and with it every icon -
-  // holds its x while only the rail's width animates. See settings-nav.component.scss.
-  --settings-nav-icon-column: calc(var(--settings-rail-collapsed-width) - 2 * var(--space-3));
-
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  flex-shrink: 0;
-  width: 220px;
-  padding: var(--space-5) var(--space-3);
-  background-color: var(--color-bg-secondary);
-  border-inline-end: 1px solid var(--color-border);
-  overflow-x: hidden;
-  overflow-y: auto;
-  transition: width var(--transition-slow);
-
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-  }
-}
-
-// Same two columns as a nav item, mirrored: the heading takes the label column and the toggle sits
-// in the icon column, so the toggle stays on the icons' x through the whole width transition.
-.settings-modal__rail-header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--settings-nav-icon-column);
-  align-items: center;
-  min-height: var(--control-height-compact);
-}
-
-.settings-modal__brand {
-  margin: 0;
-  padding: 0 var(--space-3);
-  font-size: var(--text-lg);
-  font-weight: var(--font-semibold);
-  color: var(--color-text-primary);
-  transition: opacity var(--transition-slow), transform var(--transition-slow);
-  @include ds.truncate;
-}
-
-.settings-modal__rail-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  justify-self: center;
-  flex-shrink: 0;
-  width: var(--control-height-compact);
-  height: var(--control-height-compact);
-  padding: 0;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--color-text-muted);
-  transition: background-color var(--transition-fast), color var(--transition-fast);
-
-  &:hover {
-    background-color: var(--color-bg-hover);
-    color: var(--color-text-primary);
-  }
-
-  &:focus-visible {
-    @include ds.focus-ring;
-  }
-}
-
-.settings-modal__pane {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-}
-
-.settings-modal__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  flex-shrink: 0;
-  padding: var(--space-4) var(--space-5);
-  border-bottom: 1px solid var(--color-border);
-}
-
-// Sits between the header and the scrolling body, so it stays put while a pane scrolls under it.
+// Stays put on top of the content in both views while the body scrolls under it.
 .settings-modal__restart {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   flex-shrink: 0;
   padding: var(--space-3) var(--space-5);
-  border-bottom: 1px solid var(--color-border);
-  background-color: var(--color-accent-muted);
-  color: var(--color-text-secondary);
-  font-size: var(--text-sm);
-  line-height: var(--leading-normal);
+  border-bottom: 1px solid var(--edge);
+  background-color: var(--brand-soft);
+  color: var(--ink-muted);
+  font: var(--text-caption);
 
   .icon {
     flex-shrink: 0;
-    color: var(--color-accent);
+    color: var(--brand-ink);
   }
 }
 
 .settings-modal__restart-text {
   flex: 1;
-}
-
-.settings-modal__title {
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: var(--font-semibold);
-  color: var(--color-text-primary);
-}
-
-.settings-modal__close {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: var(--control-height-compact);
-  height: var(--control-height-compact);
-  padding: 0;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--color-text-muted);
-  transition: background-color var(--transition-fast), color var(--transition-fast);
-
-  &:hover {
-    background-color: var(--color-bg-hover);
-    color: var(--color-text-primary);
-  }
-
-  &:focus-visible {
-    outline: none;
-    box-shadow: var(--focus-ring);
-  }
 }
 
 .settings-modal__body {
@@ -154,23 +43,193 @@
   overflow-y: auto;
 }
 
-// Collapsed to an icon column (issue #676). The rail stays a scrollable vertical column at every
-// width - it used to become a horizontal tab strip below `md`, which could not be scrolled once the
-// categories outgrew the dialog width.
-.settings-modal--collapsed {
-  .settings-modal__rail {
-    width: var(--settings-rail-collapsed-width);
-  }
+.settings-page__overview,
+.settings-page__detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 760px;
+  margin-inline: auto;
+}
 
-  .settings-modal__brand {
-    opacity: 0;
-    transform: translateX(-0.25rem);
+.settings-page__title {
+  margin: 0;
+  font: var(--text-title);
+  color: var(--ink);
+}
+
+.settings-page__title--page {
+  font: var(--text-page);
+  letter-spacing: -0.025em;
+}
+
+.settings-page__subtitle {
+  margin: var(--space-2) 0 0;
+  font: var(--text-body);
+  color: var(--ink-muted);
+}
+
+.settings-page__back {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--brand-ink);
+  font: var(--text-body-sm);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--brand-ink);
+    outline-offset: var(--focus-ring-gap);
   }
 }
 
+.settings-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  background-color: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-panel);
+}
+
+.settings-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.settings-card__title {
+  margin: 0;
+  font: var(--text-subtitle);
+  color: var(--ink);
+}
+
+// Discreet on purpose: the overview is for the few things most people touch.
+.settings-card__more {
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--ink-muted);
+  font: var(--text-caption);
+  text-decoration: underline;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--ink);
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--brand-ink);
+    outline-offset: var(--focus-ring-gap);
+  }
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: var(--size-control);
+}
+
+.settings-row__info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.settings-row__label {
+  font: var(--text-body);
+  color: var(--ink);
+}
+
+.settings-row__help {
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.settings-row__value {
+  font: var(--text-mono);
+  color: var(--ink-muted);
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+
+.settings-advanced {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.settings-advanced__toggle {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--ink-muted);
+  font: var(--text-body-sm);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--ink);
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--brand-ink);
+    outline-offset: var(--focus-ring-gap);
+  }
+
+  &[aria-expanded='true'] .settings-advanced__chevron {
+    transform: rotate(90deg);
+  }
+}
+
+.settings-advanced__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-control);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--ink);
+  font: var(--text-body);
+  text-align: start;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--brand-soft);
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--brand-ink);
+    outline-offset: var(--focus-ring-gap);
+  }
+}
+
+.settings-advanced__label {
+  flex: 1;
+}
+
+.settings-advanced__go {
+  color: var(--ink-muted);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .settings-modal__brand,
-  .settings-modal__account-info {
+  .settings-advanced__chevron {
     transition: none;
   }
 }

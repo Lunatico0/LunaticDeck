@@ -4,11 +4,9 @@
       <span class="nav-activity" aria-hidden="true"></span>
     }
     @if (item.indicator) {
-      <span
-        class="nav-indicator"
-        aria-live="polite"
-        [attr.role]="item.indicatorLabel ? 'status' : null"
-        [attr.aria-label]="item.indicatorLabel ?? null">{{ item.indicator }}</span>
+      <!-- Collapsed rail: the count sits in the corner of the icon. Hidden from assistive technology,
+           because the inline count and the item's accessible name already carry it. -->
+      <span class="nav-corner" [class.waiting]="item.tone === 'waiting'" aria-hidden="true">{{ item.indicator }}</span>
     }
     @switch (item.icon) {
       @case ('grid') {
@@ -56,14 +54,42 @@
       @case ('settings') {
         <span class="icon icon-settings icon-lg"></span>
       }
+      @case ('device-phone') {
+        <span class="icon icon-device-phone icon-lg"></span>
+      }
+      @case ('x') {
+        <span class="icon icon-x icon-lg"></span>
+      }
+      @case ('chevron-left') {
+        <span class="icon icon-chevron-left icon-lg"></span>
+      }
+      @case ('chevron-right') {
+        <span class="icon icon-chevron-right icon-lg"></span>
+      }
     }
   </span>
 
   <!-- Label and badge stay mounted while collapsed: the column fades out, it is not removed. -->
   <span class="nav-text">
     <span class="nav-label">{{ item.label }}</span>
+    @if (item.reason) {
+      <span class="nav-reason">{{ item.reason }}</span>
+    }
     @if (item.badge) {
       <span class="nav-badge">{{ item.badge }}</span>
+    }
+    @if (item.indicator) {
+      <span
+        class="nav-indicator"
+        [class.waiting]="item.tone === 'waiting'"
+        aria-live="polite"
+        [attr.role]="item.indicatorLabel ? 'status' : null"
+        [attr.aria-label]="item.indicatorLabel ?? null">
+        @if (item.tone === 'waiting') {
+          <span class="icon icon-clock-type icon-xs" aria-hidden="true"></span>
+        }
+        {{ item.indicator }}
+      </span>
     }
   </span>
 </ng-template>
@@ -71,10 +97,13 @@
 @if (item.disabled) {
   <div
     class="nav-item disabled"
+    role="link"
+    aria-disabled="true"
     [class.collapsed]="isCollapsed"
-    [sharedTooltip]="item.label"
+    [sharedTooltip]="name"
     [tooltipDisabled]="!isCollapsed"
-    [tooltipSecondary]="item.badge ?? null">
+    [tooltipSecondary]="secondary"
+    [attr.aria-label]="isCollapsed ? collapsedName : null">
     <ng-container *ngTemplateOutlet="content"></ng-container>
   </div>
 } @else if (item.action) {
@@ -83,9 +112,11 @@
     class="nav-item"
     [class.collapsed]="isCollapsed"
     [class.active]="active"
-    [sharedTooltip]="item.label"
+    [sharedTooltip]="name"
     [tooltipDisabled]="!isCollapsed"
-    [attr.aria-label]="isCollapsed ? item.label : null"
+    [tooltipSecondary]="secondary"
+    [attr.aria-current]="active ? 'true' : null"
+    [attr.aria-label]="isCollapsed ? collapsedName : null"
     (click)="action.emit(item.action)">
     <ng-container *ngTemplateOutlet="content"></ng-container>
   </button>
@@ -93,11 +124,13 @@
   <a
     [routerLink]="item.route"
     routerLinkActive="active"
+    ariaCurrentWhenActive="page"
     class="nav-item"
     [class.collapsed]="isCollapsed"
-    [sharedTooltip]="item.label"
+    [sharedTooltip]="name"
     [tooltipDisabled]="!isCollapsed"
-    [attr.aria-label]="isCollapsed ? item.label : null">
+    [tooltipSecondary]="secondary"
+    [attr.aria-label]="isCollapsed ? collapsedName : null">
     <ng-container *ngTemplateOutlet="content"></ng-container>
   </a>
 }

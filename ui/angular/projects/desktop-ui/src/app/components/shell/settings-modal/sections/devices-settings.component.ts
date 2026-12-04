@@ -1,9 +1,7 @@
-import { ChangeDetectionStrategy, Component, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, OnInit, Output, ViewChild, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { formatRelativeTime } from '../relative-time.util';
 import { AppStrings, BUILT_IN_CLOCK_SCREENSAVER_ID, Device, DeviceClientType, DeviceFormFactor, resolveLocalizedText } from '@macro-deck/runtime';
 import { AuthService, ButtonComponent, ButtonGroupComponent, DeviceIdentityService, ErrorBannerComponent, InputComponent, LocalizationService, LocalizedTextPipe, ModalComponent, ProfileService, ScreenSaverService, ToastService, ToggleSwitchComponent, TranslatePipe, dismissModal, LocalizationKey } from '@shared';
-import { EmptyStateComponent } from '../../../feedback/empty-state/empty-state.component';
 import { SelectComponent, SelectOption } from '../../../forms/select/select.component';
 import { ConfirmationModalComponent } from '../../../overlay/confirmation-modal/confirmation-modal.component';
 import { DropdownMenuComponent } from '../../../overlay/dropdown-menu/dropdown-menu.component';
@@ -18,6 +16,14 @@ const FORM_FACTOR_ICONS: Record<DeviceFormFactor, string> = {
   unknown: 'device-desktop',
 };
 
+export type DeviceSessionState = 'online' | 'offline' | 'signedOut';
+
+const STATUS_ICONS: Record<DeviceSessionState, string> = {
+  online: 'circle-check',
+  offline: 'circle-x',
+  signedOut: 'power',
+};
+
 const CLIENT_TYPE_LABEL_KEYS: Record<DeviceClientType, LocalizationKey> = {
   'web-client': AppStrings.Settings.Devices.ClientTypeWebClient,
   'admin-ui': AppStrings.Settings.Devices.ClientTypeAdminUi,
@@ -26,7 +32,6 @@ const CLIENT_TYPE_LABEL_KEYS: Record<DeviceClientType, LocalizationKey> = {
   unknown: AppStrings.Settings.Devices.ClientTypeUnknown,
 };
 
-export type DeviceSessionState = 'online' | 'offline' | 'signedOut';
 
 const SCREENSAVER_IDLE_MINUTES = [1, 2, 5, 10, 15, 30, 60];
 
@@ -39,7 +44,6 @@ const SCREENSAVER_IDLE_MINUTES = [1, 2, 5, 10, 15, 30, 60];
     ButtonGroupComponent,
     ConfirmationModalComponent,
     DropdownMenuComponent,
-    EmptyStateComponent,
     ErrorBannerComponent,
     InputComponent,
     ModalComponent,
@@ -65,7 +69,11 @@ export class DevicesSettingsComponent implements OnInit {
 
   readonly thisDeviceId = computed(() => this.authService.currentDeviceId() ?? this.deviceIdentity.deviceId);
 
+  /** Asked by the empty state: the page owns the pairing dialog. */
+  @Output() readonly pairRequested = new EventEmitter<void>();
+
   readonly formFactorIcons = FORM_FACTOR_ICONS;
+  readonly statusIcons = STATUS_ICONS;
   readonly clientTypeLabelKeys = CLIENT_TYPE_LABEL_KEYS;
 
   isProvidedDevice(device: Device): boolean {
@@ -223,8 +231,14 @@ export class DevicesSettingsComponent implements OnInit {
     return device.hasActiveSession ? 'offline' : 'signedOut';
   }
 
-  statusLabel(device: Device): string {
+  /** A provided device never signs in, so it is only ever connected or not. */
+  statusState(device: Device): DeviceSessionState {
     const state = this.sessionState(device);
+    return state === 'signedOut' && this.isProvidedDevice(device) ? 'offline' : state;
+  }
+
+  statusLabel(device: Device): string {
+    const state = this.statusState(device);
     if (state === 'online') {
       return device.connectionCount > 1
         ? this.localization.translateKey(AppStrings.Settings.Devices.OnlineStatusWithConnections, {
@@ -396,12 +410,23 @@ export class DevicesSettingsComponent implements OnInit {
     }
   }
 
-  secondaryLine(device: Device): string {
-    const parts = [device.browser, device.platform].filter((part): part is string => !!part);
-    parts.push(this.localization.translateKey(AppStrings.Settings.Devices.LastSeenPrefix, {
-      time: this.relativeTime(device.lastSeenAt),
-    }));
-    return parts.join(' · ');
+  /** Platform, app version and the profile it opens with; what the device did not report is left out. */
+  detailParts(device: Device): { text: string; warn: boolean }[] {
+    const parts: { text: string; warn: boolean }[] = [];
+    if (device.platform) {
+      parts.push({ text: device.platform, warn: false });
+    }
+    if (device.appVersion) {
+      parts.push({
+        text: this.localization.translateKey(AppStrings.Devices.Page.AppVersion, { version: device.appVersion }),
+        warn: false,
+      });
+    }
+    parts.push({
+      text: this.localization.translateKey(AppStrings.Devices.Page.StartupProfile, { profile: this.startupProfileLabel(device) }),
+      warn: this.isStartupProfileUnavailable(device),
+    });
+    return parts;
   }
 
   private compareDevices(a: Device, b: Device): number {
@@ -409,12 +434,5 @@ export class DevicesSettingsComponent implements OnInit {
     if (this.isThisDevice(b)) return 1;
     if (a.online !== b.online) return a.online ? -1 : 1;
     return b.lastSeenAt.localeCompare(a.lastSeenAt);
-  }
-
-  private relativeTime(iso: string): string {
-    if (Number.isNaN(new Date(iso).getTime())) {
-      return this.localization.translateKey(AppStrings.Settings.Devices.LastSeenUnknown);
-    }
-    return formatRelativeTime(iso, (key, args) => this.localization.translateKey(key, args));
   }
 }

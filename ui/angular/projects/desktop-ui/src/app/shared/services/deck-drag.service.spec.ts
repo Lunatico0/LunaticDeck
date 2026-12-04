@@ -88,10 +88,42 @@ describe('DeckDragService', () => {
     expect(service.placeholders()).toEqual([{ x: 3, y: 1, w: 1, h: 1 }]);
   });
 
-  it('displaces an overlapped neighbour and emits the full diff on drop (single-widget reflow)', async () => {
-    // This is the regression guard for issue #213: a single-widget drag - even one dragging a widget
-    // that happens to be part of no (or a size-1) selection - must keep reflowing unselected widgets
-    // out of the way, exactly like before the multi-selection group path existed.
+  it('marks the placeholder invalid when the pointer leaves the grid, and valid again when it comes back', async () => {
+    const a = widget('a', 0, 0);
+    pressAt(a, config([a], 4, 2));
+
+    await moveTo(step * 99, step * 99);
+    expect(service.placeholderValid()).toBeFalse();
+
+    await moveTo(step, 0);
+    expect(service.placeholderValid()).toBeTrue();
+  });
+
+  it('does not save anything when dropped outside the grid', async () => {
+    const a = widget('a', 0, 0);
+    const dropped: ReadonlyMap<string, GridRect>[] = [];
+    service.dropped.subscribe(d => dropped.push(d));
+    pressAt(a, config([a], 4, 2));
+
+    await moveTo(step * 99, step * 99);
+    pointer('pointerup', step * 99, step * 99);
+
+    expect(dropped.length).toBe(0);
+  });
+
+  it('marks the placeholder invalid over a neighbour, follows the pointer and moves nobody', async () => {
+    const a = widget('a', 0, 0);
+    const b = widget('b', 1, 0);
+    pressAt(a, config([a, b], 4, 1));
+
+    await moveTo(step, 0);
+
+    expect(service.placeholders()).toEqual([{ x: 1, y: 0, w: 1, h: 1 }]);
+    expect(service.placeholderValid()).toBeFalse();
+    expect(service.displacements().size).toBe(0);
+  });
+
+  it('sends nothing to the host when dropped over a neighbour, so the widget stays where it was', async () => {
     const a = widget('a', 0, 0);
     const b = widget('b', 1, 0);
     const dropped: ReadonlyMap<string, GridRect>[] = [];
@@ -99,29 +131,81 @@ describe('DeckDragService', () => {
     pressAt(a, config([a, b], 4, 1));
 
     await moveTo(step, 0);
-    expect(service.placeholders()).toEqual([{ x: 1, y: 0, w: 1, h: 1 }]);
-    expect(service.displacements().get('b')).toEqual({ x: 0, y: 0, w: 1, h: 1 });
-
     pointer('pointerup', step, 0);
 
-    expect(dropped.length).toBe(1);
-    expect(dropped[0].get('a')).toEqual({ x: 1, y: 0, w: 1, h: 1 });
-    expect(dropped[0].get('b')).toEqual({ x: 0, y: 0, w: 1, h: 1 });
+    expect(dropped.length).toBe(0);
     expect(service.session()).toBeNull();
     expect(service.placeholders()).toEqual([]);
+    expect(service.placeholderValid()).toBeTrue();
+    expect(service.consumeClickSuppression()).toBeTrue();
+  });
+
+  it('saves only the dragged widget when dropped on free cells, and never pushes the others', async () => {
+    const a = widget('a', 0, 0);
+    const b = widget('b', 1, 0);
+    const dropped: ReadonlyMap<string, GridRect>[] = [];
+    service.dropped.subscribe(d => dropped.push(d));
+    pressAt(a, config([a, b], 4, 2));
+
+    await moveTo(0, step);
+    expect(service.placeholderValid()).toBeTrue();
     expect(service.displacements().size).toBe(0);
+
+    pointer('pointerup', 0, step);
+
+    expect(dropped.length).toBe(1);
+    expect([...dropped[0].keys()]).toEqual(['a']);
+    expect(dropped[0].get('a')).toEqual({ x: 0, y: 1, w: 1, h: 1 });
+    expect(service.session()).toBeNull();
+    expect(service.placeholders()).toEqual([]);
     expect(service.justDropped()).toEqual(new Set(['a']));
     expect(service.consumeClickSuppression()).toBeTrue();
   });
 
-  it('keeps the last valid layout when the candidate cannot be resolved', async () => {
+  it('treats a pinned widget as an obstacle like any other', async () => {
+    const a = widget('a', 0, 0);
+    const pinned = widget('p', 1, 0, 1, 1, true);
+    const dropped: ReadonlyMap<string, GridRect>[] = [];
+    service.dropped.subscribe(d => dropped.push(d));
+    pressAt(a, config([a, pinned], 4, 1));
+
+    await moveTo(step, 0);
+    expect(service.placeholderValid()).toBeFalse();
+    pointer('pointerup', step, 0);
+
+    expect(dropped.length).toBe(0);
+  });
+
+  it('recovers a valid drop after passing over an invalid cell', async () => {
+    const a = widget('a', 0, 0);
+    const b = widget('b', 1, 0);
+    const dropped: ReadonlyMap<string, GridRect>[] = [];
+    service.dropped.subscribe(d => dropped.push(d));
+    pressAt(a, config([a, b], 4, 1));
+
+    await moveTo(step, 0);
+    expect(service.placeholderValid()).toBeFalse();
+    await moveTo(step * 2, 0);
+    expect(service.placeholderValid()).toBeTrue();
+    pointer('pointerup', step * 2, 0);
+
+    expect(dropped[0].get('a')).toEqual({ x: 2, y: 0, w: 1, h: 1 });
+  });
+
+  it('marks a resize that collides as invalid and applies nothing', async () => {
     const widgets = [widget('a', 0, 0), widget('b', 1, 0), widget('c', 0, 1), widget('d', 1, 1)];
+    const dropped: ReadonlyMap<string, GridRect>[] = [];
+    service.dropped.subscribe(d => dropped.push(d));
     pressAt(widgets[0], config(widgets, 2, 2), 0, 0, 'RESIZE');
 
     await moveTo(step, 0);
 
-    expect(service.placeholders()).toEqual([{ x: 0, y: 0, w: 1, h: 1 }]);
+    expect(service.placeholders()).toEqual([{ x: 0, y: 0, w: 2, h: 1 }]);
+    expect(service.placeholderValid()).toBeFalse();
     expect(service.displacements().size).toBe(0);
+
+    pointer('pointerup', step, 0);
+    expect(dropped.length).toBe(0);
   });
 
   it('commits the final pointer position when released before the next frame (fast flick)', () => {
@@ -159,7 +243,7 @@ describe('DeckDragService', () => {
     pressAt(a, config([a, b], 4, 1));
 
     await moveTo(step, 0);
-    expect(service.displacements().size).toBe(1);
+    expect(service.placeholderValid()).toBeFalse();
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
 
@@ -183,24 +267,23 @@ describe('DeckDragService', () => {
     expect(service.session()).toBeNull();
   });
 
-  it('resizes through the same engine, pushing neighbours', async () => {
+  it('resizes into free cells without touching the neighbours', async () => {
     const a = widget('a', 0, 0);
-    const b = widget('b', 1, 0);
+    const b = widget('b', 2, 0);
     const dropped: ReadonlyMap<string, GridRect>[] = [];
     service.dropped.subscribe(d => dropped.push(d));
     pressAt(a, config([a, b], 3, 2), 0, 0, 'RESIZE');
 
     await moveTo(step, 0);
     expect(service.placeholders()).toEqual([{ x: 0, y: 0, w: 2, h: 1 }]);
+    expect(service.placeholderValid()).toBeTrue();
     expect(service.ghostWidgets()).toEqual([]);
-    const displacedB = service.displacements().get('b');
-    expect(displacedB).toBeDefined();
 
     pointer('pointerup', step, 0);
 
     expect(dropped.length).toBe(1);
+    expect([...dropped[0].keys()]).toEqual(['a']);
     expect(dropped[0].get('a')).toEqual({ x: 0, y: 0, w: 2, h: 1 });
-    expect(dropped[0].get('b')).toEqual(displacedB!);
   });
 
   it('never resizes below 1x1', async () => {
@@ -269,7 +352,7 @@ describe('DeckDragService', () => {
       expect(dropped[0].has('c')).toBeFalse();
     });
 
-    it('snaps back to the last valid offset (identity) when the current offset is invalid', async () => {
+    it('shows an invalid group placeholder at the candidate and sends nothing on drop', async () => {
       const a = widget('a', 0, 0);
       const b = widget('b', 1, 0);
       const c = widget('c', 2, 0);
@@ -279,14 +362,15 @@ describe('DeckDragService', () => {
 
       await moveTo(step, 0);
 
-      expect(service.placeholders()).toEqual([{ x: 0, y: 0, w: 1, h: 1 }, { x: 1, y: 0, w: 1, h: 1 }]);
+      expect(service.placeholders()).toEqual([{ x: 1, y: 0, w: 1, h: 1 }, { x: 2, y: 0, w: 1, h: 1 }]);
+      expect(service.placeholderValid()).toBeFalse();
 
       pointer('pointerup', step, 0);
 
       expect(dropped.length).toBe(0);
     });
 
-    it('recovers a later valid offset after an invalid one was rejected', async () => {
+    it('recovers a later valid offset after an invalid one', async () => {
       const a = widget('a', 0, 0);
       const b = widget('b', 1, 0);
       const c = widget('c', 3, 0);
@@ -295,16 +379,28 @@ describe('DeckDragService', () => {
       pressGroupAt(a, [a, b], config([a, b, c], 5, 1));
 
       await moveTo(step * 2, 0); // invalid: 'b' (1+2=3,0) would land on 'c'
-      expect(service.placeholders()).toEqual([{ x: 0, y: 0, w: 1, h: 1 }, { x: 1, y: 0, w: 1, h: 1 }]);
+      expect(service.placeholders()).toEqual([{ x: 2, y: 0, w: 1, h: 1 }, { x: 3, y: 0, w: 1, h: 1 }]);
+      expect(service.placeholderValid()).toBeFalse();
 
       await moveTo(step, 0); // valid: shifts the pair by one cell into free space
       expect(service.placeholders()).toEqual([{ x: 1, y: 0, w: 1, h: 1 }, { x: 2, y: 0, w: 1, h: 1 }]);
+      expect(service.placeholderValid()).toBeTrue();
 
       pointer('pointerup', step, 0);
 
       expect(dropped.length).toBe(1);
       expect(dropped[0].get('a')).toEqual({ x: 1, y: 0, w: 1, h: 1 });
       expect(dropped[0].get('b')).toEqual({ x: 2, y: 0, w: 1, h: 1 });
+    });
+
+    it('marks a group pushed past the grid edge as invalid', async () => {
+      const a = widget('a', 0, 0);
+      const b = widget('b', 1, 0);
+      pressGroupAt(a, [a, b], config([a, b], 3, 1));
+
+      await moveTo(step * 5, 0);
+
+      expect(service.placeholderValid()).toBeFalse();
     });
   });
 });

@@ -37,6 +37,7 @@ import {
   PinScope,
   Profile,
   resolveLocalDeckNavigation,
+  relocateForGrid,
   resolveLocalizedText,
   type Result,
   serializeWidgetData,
@@ -566,17 +567,11 @@ export class FolderService {
 
   private readonly gridConstraint = computed(() => this.profileService.selectedProfile()?.layout.constraint ?? null);
 
-  readonly minCols = computed(() => {
-    const widgets = this.currentWidgets();
-    const widgetMin = widgets.length === 0 ? 1 : Math.max(...widgets.map(w => w.x + w.w));
-    return Math.max(widgetMin, this.gridConstraint()?.minColumns ?? 1);
-  });
+  // The widgets no longer floor the minimum: shrinking the grid relocates what is left outside
+  // (see setGridDimensions), so only the host or device minimum applies.
+  readonly minCols = computed(() => this.gridConstraint()?.minColumns ?? 1);
 
-  readonly minRows = computed(() => {
-    const widgets = this.currentWidgets();
-    const widgetMin = widgets.length === 0 ? 1 : Math.max(...widgets.map(w => w.y + w.h));
-    return Math.max(widgetMin, this.gridConstraint()?.minRows ?? 1);
-  });
+  readonly minRows = computed(() => this.gridConstraint()?.minRows ?? 1);
 
   readonly maxCols = computed(() => this.gridConstraint()?.maxColumns ?? 16);
 
@@ -725,11 +720,35 @@ export class FolderService {
     if (!folderId) return { success: false, error: { code: 'VALIDATION_ERROR', message: this.localization.translateKey(AppStrings.Errors.Folder.NoFolderSelected) } };
 
     const previous = this.getFolderById(folderId);
-    const rollback = () => {
+    const rectsBefore = new Map<string, GridRect>(
+      (previous?.widgets ?? []).map(w => [w.id, { x: w.x, y: w.y, w: w.w, h: w.h }])
+    );
+
+    const relocation = await this.relocateForShrink(previous, cols, rows);
+    if (!relocation.success) return relocation;
+
+    // The relocation is already saved by now. If the grid change fails, the moved widgets go back
+    // too, so the change is all or nothing.
+    const rollback = async () => {
       if (!previous) return;
       this.folders.update(folders =>
         folders.map(f => f.id === folderId ? { ...f, cols: previous.cols, rows: previous.rows } : f)
       );
+      const moved = new Map<string, GridRect>();
+      for (const w of this.getFolderById(folderId)?.widgets ?? []) {
+        const before = rectsBefore.get(w.id);
+        if (before && (before.x !== w.x || before.y !== w.y || before.w !== w.w || before.h !== w.h)) {
+          moved.set(w.id, before);
+        }
+      }
+      if (moved.size > 0) {
+        const restored = await this.commitWidgetLayout(moved);
+        if (!restored.success) {
+          // The widgets could not go back: show what the server holds and tell the user.
+          this.toasts.show(this.localization.translateKey(AppStrings.Errors.Folder.ResizeGridFailed), { variant: 'error' });
+          await this.loadFolders();
+        }
+      }
     };
 
     this.folders.update(folders =>
@@ -739,12 +758,12 @@ export class FolderService {
     try {
       const response = await this.api.updateFolder({ id: folderId, columns: cols ?? -1, rows: rows ?? -1 });
       if (!response.success) {
-        rollback();
+        await rollback();
         return { success: false, error: response.error };
       }
       return { success: true };
     } catch (error) {
-      rollback();
+      await rollback();
       console.error(`Failed to persist grid dimensions for folder ${folderId}:`, error);
       return {
         success: false,
@@ -754,6 +773,39 @@ export class FolderService {
         }
       };
     }
+  }
+
+  private async relocateForShrink(
+    folder: DomainFolder | undefined,
+    cols: number | null,
+    rows: number | null
+  ): Promise<Result> {
+    if (!folder) return { success: true };
+
+    const parent = folder.parentId !== null ? this.folders().find(f => f.id === folder.parentId) : undefined;
+    const targetCols = cols ?? this.resolveInherited(parent, f => f.cols, p => p.defaultColumns) ?? this.DEFAULT_COLS;
+    const targetRows = rows ?? this.resolveInherited(parent, f => f.rows, p => p.defaultRows) ?? this.DEFAULT_ROWS;
+    if (targetCols >= this.getEffectiveCols(folder) && targetRows >= this.getEffectiveRows(folder)) {
+      return { success: true };
+    }
+
+    const { moves, unplaced } = relocateForGrid(
+      this.currentWidgets().map(w => ({ id: w.id, x: w.x, y: w.y, w: w.w, h: w.h, locked: w.isPinned === true && w.folderId !== folder.id })),
+      targetCols,
+      targetRows
+    );
+    if (unplaced.length > 0) {
+      return {
+        success: false,
+        error: {
+          code: 'GRID_TOO_SMALL',
+          message: this.localization.translateKey(AppStrings.Widgets.Grid.ShrinkDoesNotFit,
+            { count: unplaced.length, cols: targetCols, rows: targetRows })
+        }
+      };
+    }
+
+    return moves.size === 0 ? { success: true } : this.commitWidgetLayout(moves);
   }
 
   async setBackground(background: string): Promise<void> {
@@ -855,7 +907,8 @@ export class FolderService {
     }
   }
 
-  async addWidgetAt(x: number, y: number, type: DomainWidgetType): Promise<GridWidget | null> {
+  /** `initialData` is laid over the default data of the type, for a widget that starts from a preset (the Display). */
+  async addWidgetAt(x: number, y: number, type: DomainWidgetType, initialData?: Partial<WidgetData>): Promise<GridWidget | null> {
     const folderId = this.selectedFolderId();
     if (!folderId) return null;
     const folder = this.selectedFolder();
@@ -875,7 +928,7 @@ export class FolderService {
       w: 1,
       h: 1,
       type,
-      data: this.getDefaultDataForType(type)
+      data: initialData ? ({ ...this.getDefaultDataForType(type), ...initialData } as WidgetData) : this.getDefaultDataForType(type)
     };
 
     this.folders.update(folders =>

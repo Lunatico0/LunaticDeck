@@ -1,0 +1,118 @@
+<section class="builtins">
+  <h2 class="section-heading">{{ 'macrodeck.app:Integrations.Page.BuiltInHeading' | translate }}</h2>
+
+  @if (integrationService.loadError(); as loadError) {
+    <shared-error-banner [message]="loadError" [dismissible]="false" />
+  }
+
+  @if (integrationService.isLoading() && builtIns().length === 0) {
+    <shared-loading-state [message]="'macrodeck.app:Integrations.Page.LoadingIntegrations' | translate" />
+  } @else {
+    <div class="card-grid">
+      @for (integration of builtIns(); track integration.id) {
+        <div class="builtin-card" [attr.data-status]="statusOf(integration)">
+          <div class="builtin-card__head">
+            <span class="builtin-card__icon">
+              @if (iconUrl(integration); as icon) {
+                <img class="builtin-card__image" [src]="icon" alt="">
+              } @else {
+                <span class="icon icon-puzzle icon-lg"></span>
+              }
+            </span>
+            <span class="builtin-card__name">{{ integration.name }}</span>
+          </div>
+          <div class="builtin-card__foot">
+            <div class="builtin-card__states">
+              <span class="builtin-card__status">
+                <span [class]="'icon icon-sm ' + display(integration).icon"></span>
+                <span>{{ display(integration).labelKey | translate }}</span>
+              </span>
+              @if (integration.issueCount > 0) {
+                <span class="builtin-card__issues">
+                  <span class="icon icon-sm icon-alert-triangle"></span>
+                  <span>{{ 'macrodeck.app:Integrations.Page.IssueCount' | translate:{ count: integration.issueCount } }}</span>
+                </span>
+              }
+            </div>
+            <shared-button variant="secondary" size="compact" (click)="openCard(integration)">
+              {{ (statusOf(integration) === 'unconfigured'
+                ? 'macrodeck.app:Integrations.Page.ConfigureAction'
+                : 'macrodeck.app:Integrations.Page.SettingsAction') | translate }}
+            </shared-button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</section>
+
+<section class="packages">
+  <h2 class="section-heading">{{ 'macrodeck.app:Integrations.Page.PackagesHeading' | translate }}</h2>
+
+  @switch (packagesView()) {
+    @case ('loading') {
+      <shared-loading-state [message]="'macrodeck.app:Integrations.Page.PackagesLoading' | translate" />
+    }
+    @case ('empty') {
+      <p class="packages__note">{{ 'macrodeck.app:Integrations.Page.PackagesEmpty' | translate }}</p>
+    }
+    @case ('unavailable') {
+      <div class="packages__unavailable">
+        <p class="packages__note">{{ 'macrodeck.app:Integrations.Page.PackagesUnavailable' | translate }}</p>
+        <shared-button variant="secondary" size="compact" (click)="loadPackages()">
+          {{ 'macrodeck.app:Integrations.Page.PackagesRetryAction' | translate }}
+        </shared-button>
+      </div>
+    }
+    @case ('ok') {
+      <div class="card-grid">
+        @for (pkg of packages(); track pkg.id) {
+          <div class="package-card">
+            <div class="package-card__body">
+              <span class="package-card__name">{{ 'macrodeck.app:Integrations.Page.PackageName' | translate:{ name: pkg.name } }}</span>
+              @if (pkg.includes.length > 0) {
+                <span class="package-card__includes">{{ pkg.includes.join(', ') }}</span>
+              }
+              <span class="package-card__version">{{ 'macrodeck.app:Integrations.Page.PackageVersion' | translate:{ version: pkg.version } }}</span>
+            </div>
+
+            @if (installStateOf(pkg); as state) {
+              @if (state.phase === 'installed') {
+                <p class="package-card__result package-card__result--done" role="status">
+                  <span class="icon icon-sm icon-check"></span>
+                  <span>{{ 'macrodeck.app:Integrations.Page.PackageInstalled' | translate:{ name: pkg.name } }}</span>
+                </p>
+              } @else {
+                @if (state.phase === 'failed') {
+                  <p class="package-card__result package-card__result--failed" role="alert">
+                    <span class="icon icon-sm icon-alert-triangle"></span>
+                    <span>{{ state.messageKey | translate }}</span>
+                  </p>
+                }
+                <shared-button
+                  variant="primary"
+                  size="compact"
+                  [loading]="state.phase === 'installing'"
+                  (click)="install(pkg)">
+                  {{ 'macrodeck.app:Integrations.Page.PackageInstallAction' | translate }}
+                </shared-button>
+              }
+            } @else {
+              <shared-button variant="primary" size="compact" (click)="install(pkg)">
+                {{ 'macrodeck.app:Integrations.Page.PackageInstallAction' | translate }}
+              </shared-button>
+            }
+          </div>
+        }
+      </div>
+    }
+  }
+</section>
+
+@if (configuringId(); as configuringId) {
+  <shared-config-flow-dialog
+    [integrationId]="configuringId"
+    [root]="configFlow.root()"
+    (closed)="onConfigFlowClosed($event)">
+  </shared-config-flow-dialog>
+}

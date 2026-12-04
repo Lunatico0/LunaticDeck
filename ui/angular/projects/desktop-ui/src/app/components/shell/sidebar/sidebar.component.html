@@ -1,13 +1,56 @@
 <aside
   class="sidebar"
   [class.collapsed]="isCollapsed"
+  [class.panel]="panel"
   [style.--sidebar-collapsed-width]="collapsedWidthCss"
-  [style.width.px]="isCollapsed ? collapsedWidth : expandedWidth">
+  [style.width.px]="panel ? null : (isCollapsed ? collapsedWidth : expandedWidth)">
+  <div class="sidebar-brand">
+    <img class="sidebar-logo" src="images/icon.svg" alt="" aria-hidden="true">
+    <span class="sidebar-brand-name">LunaticDeck</span>
+  </div>
+
   <nav class="sidebar-main">
     @for (group of mainItemGroups; track $index; let isLast = $last) {
       <div class="sidebar-group">
-        @for (item of group; track item.id) {
-          <app-nav-item [item]="item" [isCollapsed]="isCollapsed"></app-nav-item>
+        @if (group.label) {
+          <h2 class="sidebar-group-title" [class.collapsed]="isCollapsed">{{ group.label }}</h2>
+        }
+        @for (item of group.items; track item.id) {
+          <app-nav-item
+            [item]="item"
+            [isCollapsed]="isCollapsed"
+            [active]="!!item.action && item.action === activeAction"
+            (action)="itemAction.emit($event)"></app-nav-item>
+
+          @if (item.id === 'deck' && deckActive()) {
+            <section class="sidebar-profiles">
+              <div class="sidebar-profiles-header" [class.collapsed]="isCollapsed">
+                @if (!isCollapsed) {
+                  <h2 class="sidebar-profiles-label">{{ profilesLabel }}</h2>
+                }
+                <button
+                  type="button"
+                  class="sidebar-new-profile"
+                  [attr.aria-label]="newProfileLabel"
+                  [sharedTooltip]="newProfileLabel"
+                  (click)="openNewProfile()">
+                  <span class="icon icon-plus icon-sm" aria-hidden="true"></span>
+                </button>
+              </div>
+              @if (!isCollapsed && profiles.length > 0) {
+                <div class="sidebar-profiles-list">
+                  @for (profile of profiles; track profile.id) {
+                    <button
+                      type="button"
+                      class="profile-row"
+                      [class.selected]="profile.id === selectedProfileId"
+                      [attr.aria-current]="profile.id === selectedProfileId ? 'true' : null"
+                      (click)="profileSelected.emit(profile.id)">{{ profile.name }}</button>
+                  }
+                </div>
+              }
+            </section>
+          }
         }
       </div>
       @if (!isLast) {
@@ -26,5 +69,20 @@
         [active]="!!item.action && item.action === activeAction"
         (action)="itemAction.emit($event)"></app-nav-item>
     }
+    @if (panel) {
+      <app-nav-item
+        [item]="closeItem"
+        [isCollapsed]="false"
+        (action)="closeMenu.emit()"></app-nav-item>
+    } @else {
+      <app-nav-item
+        [item]="collapseItem"
+        [isCollapsed]="isCollapsed"
+        (action)="toggleCollapse.emit()"></app-nav-item>
+    }
   </nav>
 </aside>
+
+@if (newProfileOpen()) {
+  <app-new-profile-dialog (closed)="closeNewProfile()"></app-new-profile-dialog>
+}

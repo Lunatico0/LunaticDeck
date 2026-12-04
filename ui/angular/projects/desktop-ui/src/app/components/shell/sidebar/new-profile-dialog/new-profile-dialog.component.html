@@ -1,0 +1,26 @@
+<shared-modal [heading]="'macrodeck.app:Nav.NewProfile' | translate" size="small" (close)="cancel()">
+  <div class="new-profile">
+    <label class="new-profile-label" [attr.for]="inputId">{{ 'macrodeck.app:Widgets.Profile.Name' | translate }}</label>
+    <shared-input
+      [inputId]="inputId"
+      [ngModel]="name()"
+      (ngModelChange)="name.set($event)"
+      (keydown.enter)="submit()"
+      [placeholder]="'macrodeck.app:Widgets.Profile.ProfileNamePlaceholder' | translate"
+      [invalid]="error() !== null"
+      [ariaDescribedby]="error() !== null ? errorId : null"
+      [autofocus]="true" />
+    @if (error(); as message) {
+      <p class="new-profile-error" role="alert" [id]="errorId">{{ message }}</p>
+    }
+  </div>
+  <div modal-footer>
+    <shared-button class="new-profile-cancel" variant="secondary" (click)="cancel()">{{ 'macrodeck:Common.Cancel' | translate }}</shared-button>
+    <shared-button
+      class="new-profile-submit"
+      variant="primary"
+      [disabled]="!canSubmit()"
+      [loading]="creating()"
+      (click)="submit()">{{ 'macrodeck.app:Nav.CreateProfile' | translate }}</shared-button>
+  </div>
+</shared-modal>

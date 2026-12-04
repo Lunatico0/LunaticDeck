@@ -1,0 +1,25 @@
+<header class="menu-bar">
+  <button
+    type="button"
+    class="menu-bar-open"
+    [attr.aria-label]="openLabel"
+    [attr.aria-expanded]="menu.isOpen()"
+    (click)="menu.open()">
+    <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2" stroke-linecap="round" aria-hidden="true">
+      <path d="M4 6h16M4 12h16M4 18h16" />
+    </svg>
+  </button>
+
+  <img class="menu-bar-logo" src="images/icon.svg" alt="" aria-hidden="true">
+  <span class="menu-bar-section">{{ section }}</span>
+
+  @if (notifications) {
+    <div class="menu-bar-notifications">
+      <app-nav-item
+        [item]="notifications"
+        [isCollapsed]="true"
+        (action)="itemAction.emit($event)"></app-nav-item>
+    </div>
+  }
+</header>

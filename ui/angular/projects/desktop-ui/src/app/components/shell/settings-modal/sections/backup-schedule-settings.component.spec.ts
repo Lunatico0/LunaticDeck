@@ -73,7 +73,7 @@ describe('BackupScheduleSettingsComponent', () => {
     }));
     fixture = await create();
 
-    const row = rowContaining('Before Macro Deck updates');
+    const row = rowContaining('Before LunaticDeck updates');
     expect(row).toBeTruthy();
     expect(row.textContent).toContain('Macro Deck does not install updates itself on Linux.');
 
@@ -85,7 +85,7 @@ describe('BackupScheduleSettingsComponent', () => {
     configure(settings({ preUpdateBackupSupported: true }));
     fixture = await create();
 
-    const row = rowContaining('Before Macro Deck updates');
+    const row = rowContaining('Before LunaticDeck updates');
     const toggle = row.querySelector('input[type="checkbox"]') as HTMLInputElement;
     expect(toggle.disabled).toBeFalse();
   });

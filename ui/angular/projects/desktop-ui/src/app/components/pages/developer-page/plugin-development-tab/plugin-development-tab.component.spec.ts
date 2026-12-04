@@ -1,7 +1,7 @@
 import { WritableSignal, provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, ParamMap, Router, convertToParamMap } from '@angular/router';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, EMPTY } from 'rxjs';
 import { PairedPlugin, PluginAccessToken, PluginCompatibilityReport, PluginRuntimeInfo, PluginSessionInfo } from '@macro-deck/runtime';
 import { DeveloperModeService } from '../../../../services/developer-mode.service';
 import { PluginCompatibilityService } from '../../../../services/plugin-compatibility.service';
@@ -139,7 +139,7 @@ describe('PluginDevelopmentTabComponent', () => {
     developerModeSpy.ensureLoaded.and.resolveTo();
 
     queryParams = new BehaviorSubject<ParamMap>(convertToParamMap({}));
-    const routerSpy = jasmine.createSpyObj<Router>('Router', ['navigate']);
+    const routerSpy = jasmine.createSpyObj<Router>('Router', ['navigate'], { events: EMPTY, url: '/' });
     routerSpy.navigate.and.resolveTo(true);
     router = routerSpy;
 

@@ -35,10 +35,10 @@
   --color-text-secondary: #a0a0a0;
   --color-text-muted:     #666666;
 
-  // User-selectable accent (default #2196F3). Overridden at runtime by ThemeService.
-  --color-accent:        #2196f3;
-  --color-accent-hover:  #1565c0;
-  --color-accent-muted:  rgba(33, 150, 243, 0.15);
+  // User-selectable accent (default #14B8A6). Overridden at runtime by ThemeService.
+  --color-accent:        #14b8a6;
+  --color-accent-hover:  #109385;
+  --color-accent-muted:  rgba(20, 184, 166, 0.15);
 
   // Foreground on accent/danger/success/warning fills. Accent colors are strong
   // hues in both themes, so this stays white and is not overridden in .light.

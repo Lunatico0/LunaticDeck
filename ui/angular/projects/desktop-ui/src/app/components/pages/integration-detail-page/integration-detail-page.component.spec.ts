@@ -217,7 +217,7 @@ describe('IntegrationDetailPageComponent', () => {
       },
       initialValues: { host: '127.0.0.1', port: 4455 },
     });
-    routerSpy = jasmine.createSpyObj<Router>('Router', ['navigate', 'currentNavigation', 'lastSuccessfulNavigation']);
+    routerSpy = jasmine.createSpyObj<Router>('Router', ['navigate', 'currentNavigation', 'lastSuccessfulNavigation'], { events: EMPTY, url: '/integrations' });
     routerSpy.navigate.and.resolveTo(true);
     routerSpy.lastSuccessfulNavigation.and.returnValue(null);
 

@@ -1,65 +1,34 @@
-<shared-modal
-  [showHeader]="false"
-  [showFooter]="false"
-  [flush]="true"
-  [maxWidth]="'1280px'"
-  [style.--modal-height]="'min(48.75rem, 90vh)'"
-  (close)="onModalClose()">
-  <div class="settings-modal" [class.settings-modal--collapsed]="railCollapsed()">
-    <aside class="settings-modal__rail">
-      <div class="settings-modal__rail-header">
-        <h2 class="settings-modal__brand">{{ 'macrodeck:Settings.Title' | translate }}</h2>
-        <button
-          type="button"
-          class="settings-modal__rail-toggle"
-          [attr.aria-expanded]="!railCollapsed()"
-          [attr.aria-label]="(railCollapsed() ? 'macrodeck.app:Settings.Modal.ExpandNav' : 'macrodeck.app:Settings.Modal.CollapseNav') | translate"
-          [sharedTooltip]="(railCollapsed() ? 'macrodeck.app:Settings.Modal.ExpandNav' : 'macrodeck.app:Settings.Modal.CollapseNav') | translate"
-          (click)="toggleRail()">
-          <span class="icon icon-sidebar icon-md" aria-hidden="true"></span>
-        </button>
-      </div>
-      <shared-settings-nav
-        [groups]="categoryGroups()"
-        [activeId]="activeCategory()"
-        [collapsed]="railCollapsed()"
-        (select)="selectCategory($event)" />
-    </aside>
-
-    <section class="settings-modal__pane">
-      <header class="settings-modal__header">
-        <h3 class="settings-modal__title">{{ activeLabel() }}</h3>
-        <button
-          type="button"
-          class="settings-modal__close"
-          [attr.aria-label]="'macrodeck.app:Settings.Modal.CloseLabel' | translate"
-          (click)="close()">
-          <span class="icon icon-x icon-lg"></span>
-        </button>
-      </header>
-
-      @if (restartNotice.required()) {
-        <div class="settings-modal__restart" role="status">
-          <span class="icon icon-info icon-sm" aria-hidden="true"></span>
-          <span class="settings-modal__restart-text">
-            {{ restartNotice.message() }}
-            @if (!restartNotice.canRestart() && restartNotice.unsupportedReason(); as reason) {
-              {{ reason }}.
-            }
-          </span>
-          @if (restartNotice.canRestart()) {
-            <shared-button
-              variant="secondary"
-              [loading]="restartNotice.restarting()"
-              (click)="restartNow()">
-              {{ 'macrodeck.app:Settings.Modal.RestartNow' | translate }}
-            </shared-button>
-          }
-        </div>
+<div class="settings-modal">
+  @if (restartNotice.required()) {
+    <div class="settings-modal__restart" role="status">
+      <span class="icon icon-info icon-sm" aria-hidden="true"></span>
+      <span class="settings-modal__restart-text">
+        {{ restartNotice.message() }}
+        @if (!restartNotice.canRestart() && restartNotice.unsupportedReason(); as reason) {
+          {{ reason }}.
+        }
+      </span>
+      @if (restartNotice.canRestart()) {
+        <shared-button
+          variant="secondary"
+          [loading]="restartNotice.restarting()"
+          (click)="restartNow()">
+          {{ 'macrodeck.app:Settings.Modal.RestartNow' | translate }}
+        </shared-button>
       }
+    </div>
+  }
 
-      <div class="settings-modal__body">
-        @switch (activeCategory()) {
+  <div class="settings-modal__body">
+    @if (detailCategory(); as category) {
+      <section class="settings-page__detail">
+        <button type="button" class="settings-page__back" (click)="back()">
+          <span class="icon icon-arrow-left icon-sm" aria-hidden="true"></span>
+          {{ 'macrodeck.app:Settings.Page.Back' | translate }}
+        </button>
+        <h2 class="settings-page__title">{{ detailLabel() }}</h2>
+
+        @switch (category) {
           @case ('appearance') {
             <app-appearance-settings />
           }
@@ -74,9 +43,6 @@
           }
           @case ('network') {
             <app-network-settings />
-          }
-          @case ('devices') {
-            <app-devices-settings />
           }
           @case ('license') {
             <app-companion-app-settings />
@@ -119,7 +85,194 @@
             <app-about-settings />
           }
         }
+      </section>
+    } @else {
+      <div class="settings-page__overview">
+        <header class="settings-page__header">
+          <h2 class="settings-page__title settings-page__title--page">{{ 'macrodeck:Settings.Title' | translate }}</h2>
+          <p class="settings-page__subtitle">{{ 'macrodeck.app:Settings.Page.Subtitle' | translate }}</p>
+        </header>
+
+        <section class="settings-card" aria-labelledby="settings-card-general">
+          <div class="settings-card__head">
+            <h3 class="settings-card__title" id="settings-card-general">{{ 'macrodeck:Settings.General' | translate }}</h3>
+            <button type="button" class="settings-card__more" data-category="startup" (click)="open('startup')">
+              {{ 'macrodeck.app:Settings.Page.MoreOptions' | translate }}
+            </button>
+          </div>
+          <div class="settings-row settings-card__autostart">
+            <div class="settings-row__info">
+              <span class="settings-row__label">{{ 'macrodeck.app:Settings.Page.AutostartLabel' | translate }}</span>
+              <span class="settings-row__help">{{ 'macrodeck.app:Settings.Page.AutostartHelp' | translate }}</span>
+            </div>
+            <shared-toggle-switch
+              #autostartToggle
+              [ariaLabel]="'macrodeck.app:Settings.Page.AutostartLabel' | translate"
+              [checked]="autostartEnabled()"
+              [disabled]="!autostartSupported()"
+              [busy]="autostartBusy()"
+              (changed)="setAutostart($event, autostartToggle)" />
+          </div>
+          <div class="settings-row">
+            <div class="settings-row__info">
+              <span class="settings-row__label">{{ 'macrodeck:Settings.Language' | translate }}</span>
+            </div>
+            <shared-segmented-control
+              [ariaLabel]="'macrodeck:Settings.Language' | translate"
+              [options]="languageOptions()"
+              [value]="language()"
+              (valueChange)="selectLanguage($event)" />
+          </div>
+        </section>
+
+        <section class="settings-card" aria-labelledby="settings-card-network">
+          <div class="settings-card__head">
+            <h3 class="settings-card__title" id="settings-card-network">{{ 'macrodeck:Settings.Network' | translate }}</h3>
+            <button type="button" class="settings-card__more" data-category="network" (click)="open('network')">
+              {{ 'macrodeck.app:Settings.Page.MoreOptions' | translate }}
+            </button>
+          </div>
+          <div class="settings-row">
+            <div class="settings-row__info">
+              <span class="settings-row__label">{{ 'macrodeck.app:Settings.Page.AddressLabel' | translate }}</span>
+            </div>
+            <span class="settings-row__value">{{ addresses().join(', ') }}</span>
+          </div>
+          <div class="settings-row">
+            <div class="settings-row__info">
+              <span class="settings-row__label">{{ 'macrodeck.app:Settings.Page.PortLabel' | translate }}</span>
+            </div>
+            <span class="settings-row__value">{{ network()?.activePublicPort }}</span>
+          </div>
+          <div class="settings-row settings-card__https">
+            <div class="settings-row__info">
+              <span class="settings-row__label">{{ 'macrodeck.app:Settings.Page.HttpsLabel' | translate }}</span>
+              <span class="settings-row__help">{{ 'macrodeck.app:Settings.Page.HttpsHelp' | translate }}</span>
+            </div>
+            <shared-toggle-switch
+              #httpsToggle
+              [ariaLabel]="'macrodeck.app:Settings.Page.HttpsLabel' | translate"
+              [checked]="network()?.tlsEnabled ?? false"
+              [disabled]="!network()?.tlsCertificateConfigured"
+              [busy]="httpsBusy()"
+              (changed)="setHttps($event, httpsToggle)" />
+          </div>
+        </section>
+
+        <section class="settings-card" aria-labelledby="settings-card-updates">
+          <div class="settings-card__head">
+            <h3 class="settings-card__title" id="settings-card-updates">{{ 'macrodeck.app:Settings.Update.Heading' | translate }}</h3>
+            <button type="button" class="settings-card__more" data-category="about" (click)="open('about')">
+              {{ 'macrodeck.app:Settings.Page.MoreOptions' | translate }}
+            </button>
+          </div>
+          <div class="settings-row">
+            <div class="settings-row__info">
+              <span class="settings-row__label">{{ 'macrodeck.app:Settings.About.Version' | translate }}</span>
+            </div>
+            <span class="settings-row__value">{{ version() }}</span>
+          </div>
+          @if (channel() !== null) {
+            <div class="settings-row">
+              <div class="settings-row__info">
+                <span class="settings-row__label">{{ 'macrodeck.app:Settings.Page.ChannelLabel' | translate }}</span>
+              </div>
+              <shared-segmented-control
+                [ariaLabel]="'macrodeck.app:Settings.Page.ChannelLabel' | translate"
+                [options]="channelOptions()"
+                [value]="channel()"
+                (valueChange)="selectChannel($event)" />
+            </div>
+          }
+          @if (hasUpdateBridge) {
+            <div class="settings-row">
+              <div class="settings-row__info">
+                <span class="settings-row__label">{{ 'macrodeck.app:Settings.Page.CheckLabel' | translate }}</span>
+              </div>
+              <shared-button variant="secondary" (click)="checkForUpdates()">
+                {{ 'macrodeck.app:Settings.Update.CheckForUpdatesAction' | translate }}
+              </shared-button>
+            </div>
+          }
+        </section>
+
+        <section class="settings-card" aria-labelledby="settings-card-backups">
+          <div class="settings-card__head">
+            <h3 class="settings-card__title" id="settings-card-backups">{{ 'macrodeck:Settings.Backups' | translate }}</h3>
+            <button type="button" class="settings-card__more" data-category="backups" (click)="open('backups')">
+              {{ 'macrodeck.app:Settings.Page.MoreOptions' | translate }}
+            </button>
+          </div>
+          <div class="settings-row">
+            <div class="settings-row__info">
+              <span class="settings-row__label">{{ 'macrodeck.app:Settings.Page.BackupLabel' | translate }}</span>
+              <span class="settings-row__help">{{ 'macrodeck.app:Settings.Page.BackupHelp' | translate }}</span>
+            </div>
+            <shared-button variant="secondary" [loading]="exportBusy()" (click)="exportBackup()">
+              {{ 'macrodeck.app:Settings.Page.BackupAction' | translate }}
+            </shared-button>
+          </div>
+        </section>
+
+        <section class="settings-advanced">
+          <button
+            type="button"
+            class="settings-advanced__toggle"
+            [attr.aria-expanded]="advancedOpen()"
+            aria-controls="settings-advanced-panel"
+            (click)="toggleAdvanced()">
+            <span class="icon icon-chevron-right icon-sm settings-advanced__chevron" aria-hidden="true"></span>
+            {{ 'macrodeck:Settings.Advanced' | translate }}
+          </button>
+
+          @if (advancedOpen()) {
+            <div class="settings-card settings-advanced__panel" id="settings-advanced-panel">
+              @for (item of advancedItems(); track item.id) {
+                <button
+                  type="button"
+                  class="settings-advanced__row"
+                  [attr.data-category]="item.id"
+                  (click)="open(item.id)">
+                  <span class="icon icon-{{ item.icon }} icon-sm" aria-hidden="true"></span>
+                  <span class="settings-advanced__label">{{ item.label }}</span>
+                  <span class="icon icon-chevron-right icon-sm settings-advanced__go" aria-hidden="true"></span>
+                </button>
+              }
+              <div class="settings-row settings-advanced__devtools">
+                <div class="settings-row__info">
+                  <span class="settings-row__label">{{ 'macrodeck.app:Settings.Page.DevToolsLabel' | translate }}</span>
+                </div>
+                <shared-toggle-switch
+                  #devToolsToggle
+                  [ariaLabel]="'macrodeck.app:Settings.Page.DevToolsLabel' | translate"
+                  [checked]="devToolsChecked()"
+                  (changed)="requestDevTools($event, devToolsToggle)" />
+              </div>
+            </div>
+          }
+        </section>
       </div>
-    </section>
+    }
   </div>
-</shared-modal>
+</div>
+
+@if (devToolsConfirmOpen()) {
+  <shared-confirmation-modal
+    [heading]="'macrodeck.app:Settings.Developer.EnableConfirmHeading' | translate"
+    [message]="'macrodeck.app:Settings.Developer.EnableConfirmMessage' | translate"
+    [confirmText]="'macrodeck.app:Settings.Developer.EnableConfirmAction' | translate"
+    [cancelText]="'macrodeck:Common.Cancel' | translate"
+    [danger]="true"
+    (confirm)="confirmDevTools()"
+    (cancel)="cancelDevTools()" />
+}
+
+@if (betaConfirmOpen()) {
+  <shared-confirmation-modal
+    [heading]="'macrodeck.app:Settings.Update.EnableBetaConfirmHeading' | translate"
+    [message]="'macrodeck.app:Settings.Update.EnableBetaConfirmMessage' | translate"
+    [confirmText]="'macrodeck.app:Settings.Update.EnableBetaConfirmAction' | translate"
+    [cancelText]="'macrodeck:Common.Cancel' | translate"
+    (confirm)="confirmBeta()"
+    (cancel)="cancelBeta()" />
+}

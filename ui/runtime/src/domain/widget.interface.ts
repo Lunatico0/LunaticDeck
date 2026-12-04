@@ -170,7 +170,27 @@ export interface ActionButtonData {
   labelY?: number;
   extraLabels?: ButtonExtraLabel[];
 
+  // Marks the button as a Display so the editor shows the Display inspector. Alone it changes nothing about
+  // drawing; displayMode and displayValue only apply while it is 'display'.
+  preset?: 'display';
+  // How a Display draws displayValue. Missing or 'text' keeps the plain button.
+  displayMode?: 'text' | 'image' | 'value' | 'progress';
+  // A label-style template. For 'image' it is a local file path on the PC (png, jpg, gif, webp, bmp, svg; 5 MB).
+  displayValue?: string;
+  // Shown in place of the primary label when its template renders empty or only spaces.
+  emptyText?: string;
+  // Where {{ script }} comes from while preset is 'display'. Missing, null or 'variables' means variables only.
+  displaySource?: 'variables' | 'script' | null;
+  // The script (a GUID) run when displaySource is 'script'. Its Script-scope variable output becomes {{ script }}.
+  scriptId?: string | null;
+  // How often the script runs, in seconds. Missing or null means 30.
+  scriptIntervalSeconds?: 5 | 30 | 60 | 300 | null;
+
   border?: WidgetBorder;
+
+  // Draws icons imported from an SVG in the color of the state that shows them. Missing or null means true;
+  // .ico and .png icons are never tinted by it.
+  tintSvgIcons?: boolean | null;
 
   iconId?: string;
   icon?: WidgetIconRef;

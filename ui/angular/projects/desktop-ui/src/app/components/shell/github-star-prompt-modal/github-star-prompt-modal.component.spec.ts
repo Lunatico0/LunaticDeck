@@ -46,10 +46,10 @@ describe('GitHubStarPromptModalComponent', () => {
   };
   const closed = () => new Promise(resolve => setTimeout(resolve, 400));
 
-  it('asks whether the user likes Macro Deck and records it as shown right away', () => {
+  it('asks whether the user likes LunaticDeck and records it as shown right away', () => {
     const fixture = create();
 
-    expect(element(fixture).textContent).toContain('Do you like Macro Deck?');
+    expect(element(fixture).textContent).toContain('Do you like LunaticDeck?');
     expect(markShown).toHaveBeenCalledTimes(1);
   });
 

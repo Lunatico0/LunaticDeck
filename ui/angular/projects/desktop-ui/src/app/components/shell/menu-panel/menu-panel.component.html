@@ -1,0 +1,11 @@
+<div class="menu-scrim" (click)="closed.emit()" aria-hidden="true"></div>
+<div
+  class="menu-panel"
+  role="dialog"
+  aria-modal="true"
+  [attr.aria-label]="label"
+  cdkTrapFocus
+  [cdkTrapFocusAutoCapture]="true"
+  (click)="onPanelClick($event)">
+  <ng-content></ng-content>
+</div>

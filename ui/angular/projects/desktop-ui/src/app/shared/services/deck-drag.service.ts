@@ -6,11 +6,11 @@ import {
   GridPlacement,
   GridRect,
   GridWidget,
+  canPlaceGroup,
+  clampRectToGrid,
+  clampSizeToGrid,
   rectsEqual,
-  reflowLayout,
-  snapDrag,
   snapGroupDelta,
-  snapResize,
   validateGroupMove,
 } from '@macro-deck/runtime';
 
@@ -76,6 +76,9 @@ export class DeckDragService implements OnDestroy {
     return this.session() !== null;
   }
   readonly placeholders = signal<readonly GridRect[]>([]);
+  // False while the target would collide with another widget or fall off the grid. Releasing then
+  // applies nothing and the widget returns to where it started.
+  readonly placeholderValid = signal(true);
   readonly displacements = signal<ReadonlyMap<string, GridRect>>(new Map());
   readonly justDropped = signal<ReadonlySet<string>>(new Set());
   readonly settlingGhost = signal(false);
@@ -87,7 +90,8 @@ export class DeckDragService implements OnDestroy {
   private rafId: number | null = null;
   private lastPointer = { x: 0, y: 0 };
   private lastCandidateKey = '';
-  private lastValid: { candidate: GridRect; placements: ReadonlyMap<string, GridRect> } | null = null;
+  // What a release would apply right now: null while the target is invalid.
+  private pending: { candidate: GridRect; placements: ReadonlyMap<string, GridRect> } | null = null;
   private suppressNextClick = false;
   private settleTimer: ReturnType<typeof setTimeout> | null = null;
   private droppedTimer: ReturnType<typeof setTimeout> | null = null;
@@ -121,8 +125,8 @@ export class DeckDragService implements OnDestroy {
       widget,
       mode,
       initialRect: { x: widget.x, y: widget.y, w: widget.w, h: widget.h },
-      // Pinned widgets are locked: reflow never displaces them and a candidate that overlaps
-      // one is rejected, so a drag can neither cover nor push a pinned widget (issue #117).
+      // Pinned widgets are obstacles like any other: a target that overlaps one is invalid, so a
+      // drag can never cover a pinned widget (issue #117).
       originalLayout: config.widgets.map(w => ({ id: w.id, x: w.x, y: w.y, w: w.w, h: w.h, locked: w.isPinned })),
       cols: config.cols,
       rows: config.rows,
@@ -259,10 +263,8 @@ export class DeckDragService implements OnDestroy {
             : [{ widget: session.widget, offsetX: 0, offsetY: 0 }],
         );
       }
-      this.lastValid = {
-        candidate: session.initialRect,
-        placements: new Map(session.originalLayout.map(w => [w.id, { x: w.x, y: w.y, w: w.w, h: w.h }])),
-      };
+      this.pending = { candidate: session.initialRect, placements: new Map() };
+      this.placeholderValid.set(true);
       this.lastCandidateKey = session.members
         ? DeckDragService.groupCandidateKey(0, 0)
         : DeckDragService.candidateKey(session.initialRect);
@@ -303,24 +305,41 @@ export class DeckDragService implements OnDestroy {
       return;
     }
 
+    const stride = {
+      x: session.cell.cellWidth + session.cell.gap,
+      y: session.cell.cellHeight + session.cell.gap,
+    };
+    const stepX = Math.round(dxPx / stride.x);
+    const stepY = Math.round(dyPx / stride.y);
+    const initial = session.initialRect;
+
+    // The candidate is kept raw, unclamped: leaving the grid is what makes it invalid. Only the
+    // placeholder is clamped, so it stays inside the grid while it says the target does not fit.
     const candidate = session.mode === 'DRAG'
-      ? snapDrag(session.initialRect, dxPx, dyPx, session.cell, session.cols, session.rows)
+      ? { ...initial, x: initial.x + stepX, y: initial.y + stepY }
       : DeckDragService.clampToSpan(
-        snapResize(session.initialRect, dxPx, dyPx, session.cell, session.cols, session.rows), session);
+        { ...initial, w: Math.max(1, initial.w + stepX), h: Math.max(1, initial.h + stepY) }, session);
+    const shown = session.mode === 'DRAG'
+      ? clampRectToGrid(candidate, session.cols, session.rows)
+      : clampSizeToGrid(candidate, session.cols, session.rows);
 
     const key = DeckDragService.candidateKey(candidate);
     if (key === this.lastCandidateKey) return;
     this.lastCandidateKey = key;
 
-    const result = reflowLayout(session.originalLayout, session.widget.id, candidate, session.cols, session.rows);
-    if (!result.ok) {
-      return;
-    }
+    const obstacles = session.originalLayout.filter(w => w.id !== session.widget.id);
+    const valid = canPlaceGroup([candidate], session.cols, session.rows, obstacles);
 
     this.zone.run(() => {
-      this.lastValid = { candidate, placements: result.placements };
-      this.placeholders.set([candidate]);
-      this.displacements.set(this.buildDisplacements(session, result.placements));
+      this.pending = valid ? { candidate, placements: new Map([[session.widget.id, candidate]]) } : null;
+      this.placeholderValid.set(valid);
+      this.placeholders.set([shown]);
+      // A resize shows the widget at its live size; a move leaves every widget where it is.
+      this.displacements.set(
+        valid && session.mode === 'RESIZE' && !rectsEqual(candidate, initial)
+          ? new Map([[session.widget.id, candidate]])
+          : new Map(),
+      );
     });
   }
 
@@ -331,38 +350,33 @@ export class DeckDragService implements OnDestroy {
     dxPx: number,
     dyPx: number,
   ): void {
-    const { dx, dy } = snapGroupDelta(session.groupBounds!, dxPx, dyPx, session.cell, session.cols, session.rows);
+    const stride = {
+      x: session.cell.cellWidth + session.cell.gap,
+      y: session.cell.cellHeight + session.cell.gap,
+    };
+    // The raw delta decides validity (leaving the grid is invalid); the clamped one only places the
+    // placeholder inside the grid.
+    const rawDx = Math.round(dxPx / stride.x) || 0;
+    const rawDy = Math.round(dyPx / stride.y) || 0;
+    const shown = snapGroupDelta(session.groupBounds!, dxPx, dyPx, session.cell, session.cols, session.rows);
 
-    const key = DeckDragService.groupCandidateKey(dx, dy);
+    const key = DeckDragService.groupCandidateKey(rawDx, rawDy);
     if (key === this.lastCandidateKey) return;
     this.lastCandidateKey = key;
 
-    const placements = validateGroupMove(session.originalLayout, memberIds, dx, dy, session.cols, session.rows);
-    if (!placements) {
-      return;
-    }
+    const placements = validateGroupMove(session.originalLayout, memberIds, rawDx, rawDy, session.cols, session.rows);
+    const primary = session.initialRect;
 
-    const primaryRect = placements.get(session.widget.id) ?? session.initialRect;
     this.zone.run(() => {
-      this.lastValid = { candidate: primaryRect, placements };
-      this.placeholders.set(members.map(w => placements.get(w.id)!));
+      this.pending = placements
+        ? { candidate: placements.get(session.widget.id) ?? primary, placements }
+        : null;
+      this.placeholderValid.set(placements !== null);
+      this.placeholders.set(
+        members.map(w => ({ x: w.x + shown.dx, y: w.y + shown.dy, w: w.w, h: w.h })),
+      );
       this.displacements.set(new Map());
     });
-  }
-
-  private buildDisplacements(
-    session: DeckDragSession,
-    placements: ReadonlyMap<string, GridRect>,
-  ): ReadonlyMap<string, GridRect> {
-    const map = new Map<string, GridRect>();
-    for (const original of session.originalLayout) {
-      if (original.id === session.widget.id && session.mode === 'DRAG') continue;
-      const target = placements.get(original.id);
-      if (target && !rectsEqual(target, original)) {
-        map.set(original.id, target);
-      }
-    }
-    return map;
   }
 
   private handleUp(): void {
@@ -376,30 +390,32 @@ export class DeckDragService implements OnDestroy {
 
     this.suppressNextClick = true;
     this.onFrame();
-    const lastValid = this.lastValid;
+    const pending = this.pending;
     const changes = new Map<string, GridRect>();
-    if (lastValid) {
+    if (pending) {
       for (const original of session.originalLayout) {
-        const target = lastValid.placements.get(original.id);
+        const target = pending.placements.get(original.id);
         if (target && !rectsEqual(target, original)) {
           changes.set(original.id, target);
         }
       }
     }
 
-    const landedIds = session.memberIds ? [...session.memberIds] : [session.widget.id];
+    // An invalid release applies nothing: the widget flies back to where it started.
+    const landedIds = !pending ? [] : session.memberIds ? [...session.memberIds] : [session.widget.id];
 
     this.stopListening();
     this.zone.run(() => {
       this.placeholders.set([]);
+      this.placeholderValid.set(true);
       this.displacements.set(new Map());
       if (changes.size > 0) {
         this.dropped.next(changes);
       }
     });
 
-    if (session.mode === 'DRAG' && this.ghostEl && lastValid && !DeckDragService.prefersReducedMotion()) {
-      this.settleGhost(session, lastValid.candidate, landedIds);
+    if (session.mode === 'DRAG' && this.ghostEl && !DeckDragService.prefersReducedMotion()) {
+      this.settleGhost(session, pending?.candidate ?? session.initialRect, landedIds);
     } else {
       this.finish(landedIds);
     }
@@ -462,7 +478,7 @@ export class DeckDragService implements OnDestroy {
       }, 180);
     }
     this.sessionState = null;
-    this.lastValid = null;
+    this.pending = null;
     this.lastCandidateKey = '';
     this.ghostTransform = '';
 
@@ -470,6 +486,7 @@ export class DeckDragService implements OnDestroy {
       this.session.set(null);
       this.ghostWidgets.set([]);
       this.placeholders.set([]);
+      this.placeholderValid.set(true);
       this.displacements.set(new Map());
       this.settlingGhost.set(false);
       if (landedIds && landedIds.length > 0) {

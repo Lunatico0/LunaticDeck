@@ -137,11 +137,11 @@ describe('NotificationItemComponent', () => {
 
     fixture.componentRef.setInput(
       'notification',
-      notification({ sourceCategory: 'System', sourceName: 'Macro Deck' }),
+      notification({ sourceCategory: 'System', sourceName: 'LunaticDeck' }),
     );
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.ni-source-name')).toBeNull();
-    expect((fixture.nativeElement.querySelector('.ni-source') as HTMLElement).textContent).toContain('Macro Deck');
+    expect((fixture.nativeElement.querySelector('.ni-source') as HTMLElement).textContent).toContain('LunaticDeck');
   });
 
   it('renders no action button for the None kind', () => {

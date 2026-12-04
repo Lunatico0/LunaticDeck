@@ -6,7 +6,7 @@ import { SettingsModalService } from './settings-modal.service';
 
 describe('MenuActionService', () => {
   let service: MenuActionService;
-  let settingsModal: SettingsModalService;
+  let openSettings: jasmine.Spy;
 
   function useShell(bridge: object | null): void {
     if (bridge) {
@@ -21,22 +21,22 @@ describe('MenuActionService', () => {
       providers: [provideZonelessChangeDetection()],
     });
     service = TestBed.inject(MenuActionService);
-    settingsModal = TestBed.inject(SettingsModalService);
+    openSettings = spyOn(TestBed.inject(SettingsModalService), 'open');
   });
 
   afterEach(() => useShell(null));
 
-  it('opens the settings modal when the menu asks for it', () => {
+  it('opens Settings when the menu asks for it', () => {
     service.apply('settings');
 
-    expect(settingsModal.isOpen()).toBeTrue();
+    expect(openSettings).toHaveBeenCalledTimes(1);
   });
 
   it('ignores an action it does not know, and an empty slot', () => {
     service.apply('nonsense');
     service.apply(null);
 
-    expect(settingsModal.isOpen()).toBeFalse();
+    expect(openSettings).not.toHaveBeenCalled();
   });
 
   it('subscribes before draining the shell slot', () => {
@@ -67,7 +67,7 @@ describe('MenuActionService', () => {
     await Promise.resolve();
     await Promise.resolve();
 
-    expect(settingsModal.isOpen()).toBeTrue();
+    expect(openSettings).toHaveBeenCalledTimes(1);
   });
 
   it('applies an action emitted while it is running', () => {
@@ -83,7 +83,7 @@ describe('MenuActionService', () => {
     service.start();
     emit!({ action: 'settings' });
 
-    expect(settingsModal.isOpen()).toBeTrue();
+    expect(openSettings).toHaveBeenCalledTimes(1);
   });
 
   it('subscribes only once however often it is started', () => {
@@ -107,6 +107,6 @@ describe('MenuActionService', () => {
     useShell(null);
 
     expect(() => service.start()).not.toThrow();
-    expect(settingsModal.isOpen()).toBeFalse();
+    expect(openSettings).not.toHaveBeenCalled();
   });
 });

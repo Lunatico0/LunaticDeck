@@ -34,7 +34,7 @@ describe('form primitives', () => {
 
     expect(style.display).toBe('flex');
     expect(style.flexDirection).toBe('column');
-    expect(style.rowGap).toBe('6px');
+    expect(style.rowGap).toBe('8px');
   });
 
   it('treats a <label> child and a .form-label span identically', () => {
@@ -54,7 +54,7 @@ describe('form primitives', () => {
   it('tightens the gap and the label in the dense variant', () => {
     const at = render(group('form-group--dense'));
 
-    expect(at('.form-group').rowGap).toBe('3px');
+    expect(at('.form-group').rowGap).toBe('4px');
     expect(at('label').fontSize).toBe('12px');
     expect(at('.form-label').fontSize).toBe('12px');
     expect(at('label').fontWeight).toBe('500');

@@ -64,6 +64,7 @@ describe('ThemeService', () => {
 
     expect(service.themeMode()).toBe(DEFAULT_THEME_MODE);
     expect(service.accentColor()).toBe(DEFAULT_ACCENT_COLOR);
+    expect(DEFAULT_ACCENT_COLOR).toBe('#14B8A6');
   });
 
   it('resolves explicit modes regardless of system preference', () => {

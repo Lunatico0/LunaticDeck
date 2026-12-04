@@ -22,3 +22,10 @@
   min-width: 0;
   overflow: hidden;
 }
+
+// In a narrow window the sidebar lives inside the menu panel and fills it. The host element is an
+// inline box by default, so it is made a block the panel's full height for the card to stretch in.
+.shell.narrow app-menu-panel app-sidebar {
+  display: block;
+  height: 100%;
+}

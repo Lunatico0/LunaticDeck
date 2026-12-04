@@ -1,23 +1,16 @@
 <div class="devices">
-  <div class="devices-header">
-    <div>
-      <h2 class="devices-title">{{ 'macrodeck:Settings.Devices' | translate }}</h2>
-      <p class="devices-subtitle">
-        {{ 'macrodeck.app:Settings.Devices.DeviceCount' | translate:{ count: devices().length } }}
-      </p>
-    </div>
-  </div>
-
   @if (deviceService.loadError(); as loadError) {
     <shared-error-banner class="devices-error" [message]="loadError" [dismissible]="false" />
   }
 
   @if (devices().length === 0) {
-    <shared-empty-state
-      class="devices-empty"
-      icon="device-desktop"
-      [heading]="'macrodeck.app:Settings.Devices.EmptyHeading' | translate"
-      [message]="'macrodeck.app:Settings.Devices.EmptyMessage' | translate" />
+    <div class="devices-empty">
+      <p class="devices-empty-text">{{ 'macrodeck.app:Devices.Page.Empty' | translate }}</p>
+      <button type="button" class="devices-primary-btn devices-empty-pair" (click)="pairRequested.emit()">
+        <span class="icon icon-plus" aria-hidden="true"></span>
+        {{ 'macrodeck.app:Devices.Page.PairButton' | translate }}
+      </button>
+    </div>
   } @else {
     <ul class="devices-list">
       @for (device of devices(); track device.id) {
@@ -39,14 +32,14 @@
                     {{ 'macrodeck.app:Settings.Devices.ProvidedBy' | translate:{ provider: (device.providerName | localizedText) } }}
                   </span>
                 }
-                @if (!isProvidedDevice(device) && sessionState(device) === 'signedOut') {
-                  <span class="devices-signedout-marker">{{ 'macrodeck.app:Settings.Devices.SignedOutMarker' | translate }}</span>
-                }
               </span>
-              <span class="devices-secondary">{{ secondaryLine(device) }}</span>
-              <span class="devices-startup-line">
-                {{ 'macrodeck.app:Settings.Devices.StartupProfilePrefix' | translate }}
-                <span [class.devices-startup-warning]="isStartupProfileUnavailable(device)">{{ startupProfileLabel(device) }}</span>
+              <span class="devices-status is-{{ statusState(device) === 'signedOut' ? 'signed-out' : statusState(device) }}">
+                <span class="icon icon-{{ statusIcons[statusState(device)] }} icon-sm" aria-hidden="true"></span>{{ statusLabel(device) }}
+              </span>
+              <span class="devices-secondary">
+                @for (part of detailParts(device); track $index) {
+                  @if (!$first) {<span class="devices-sep" aria-hidden="true"> · </span>}<span [class.devices-startup-warning]="part.warn">{{ part.text }}</span>
+                }
               </span>
               @if (canHaveScreenSaver(device)) {
                 <span class="devices-startup-line devices-screensaver-line">{{ screenSaverLabel(device) }}</span>
@@ -56,12 +49,21 @@
               }
             </div>
 
-            <span
-              class="devices-online-dot"
-              [class.is-online]="device.online"
-              role="img"
-              [attr.aria-label]="statusLabel(device)"
-              [title]="statusLabel(device)"></span>
+            <div class="devices-buttons">
+              <button type="button" class="devices-action-btn devices-profile-action" (click)="startStartupProfile(device)">
+                {{ 'macrodeck.app:Devices.Page.ChangeProfile' | translate }}
+              </button>
+              @if (!isProvidedDevice(device)) {
+                <button
+                  type="button"
+                  class="devices-action-btn devices-logout"
+                  [disabled]="isThisDevice(device)"
+                  [title]="isThisDevice(device) ? ('macrodeck.app:Settings.Devices.LogOutDisabledTitle' | translate) : ''"
+                  (click)="requestLogout(device)">
+                  {{ 'macrodeck.app:Settings.Devices.LogOutAction' | translate }}
+                </button>
+              }
+            </div>
 
             <div class="devices-actions">
               <shared-dropdown-menu
@@ -79,10 +81,6 @@
                     <button type="button" class="devices-menu-item" (click)="startRename(device)">
                       <span class="icon icon-pencil icon-sm"></span>
                       <span>{{ 'macrodeck.app:Settings.Devices.RenameAction' | translate }}</span>
-                    </button>
-                    <button type="button" class="devices-menu-item devices-menu-startup" (click)="startStartupProfile(device)">
-                      <span class="icon icon-grid icon-sm"></span>
-                      <span>{{ 'macrodeck.app:Settings.Devices.StartupProfileMenuAction' | translate }}</span>
                     </button>
                     @if (canHaveScreenSaver(device)) {
                       <button type="button" class="devices-menu-item devices-menu-screensaver" (click)="openScreenSaverSettings(device)">
@@ -105,17 +103,6 @@
                       <span class="icon icon-external-link icon-sm"></span>
                       <span>{{ 'macrodeck.app:Settings.Devices.OpenProfileMenuAction' | translate }}</span>
                     </button>
-                    @if (!isProvidedDevice(device)) {
-                      <button
-                        type="button"
-                        class="devices-menu-item devices-menu-logout devices-menu-danger"
-                        [disabled]="isThisDevice(device)"
-                        [title]="isThisDevice(device) ? ('macrodeck.app:Settings.Devices.LogOutDisabledTitle' | translate) : ''"
-                        (click)="requestLogout(device)">
-                        <span class="icon icon-power icon-sm"></span>
-                        <span>{{ 'macrodeck.app:Settings.Devices.LogOutAction' | translate }}</span>
-                      </button>
-                    }
                     <button
                       type="button"
                       class="devices-menu-item devices-menu-remove devices-menu-danger"

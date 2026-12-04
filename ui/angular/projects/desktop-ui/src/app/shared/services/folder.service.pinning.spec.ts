@@ -71,6 +71,7 @@ describe('FolderService pinned widgets', () => {
       'onNotification',
       'reportFolderChanged',
       'setWidgetPinned',
+      'updateWidgetPositions',
       'updateWidgetData',
       'deleteWidget',
       'updateFolder',
@@ -133,13 +134,37 @@ describe('FolderService pinned widgets', () => {
     expect(service.currentWidgets().map(w => w.id)).toEqual([plainId, pinnedId]);
   });
 
-  it('counts a pinned widget towards the minimum grid size', () => {
+  it('does not floor the grid minimum at a pinned widget, but refuses to shrink the grid under it', async () => {
     service.folders.update(folders => folders.map(f => f.id === folderAId
       ? { ...f, widgets: [{ ...f.widgets[0], x: 3, y: 2 }] }
       : f));
 
-    expect(service.minCols()).toBe(4);
-    expect(service.minRows()).toBe(3);
+    expect(service.minCols()).toBe(1);
+    expect(service.minRows()).toBe(1);
+
+    const result = await service.setGridDimensions(2, 2);
+
+    expect(result.success).toBeFalse();
+    expect(result.error?.message).toContain('2 × 2');
+    expect(apiSpy.updateFolder).not.toHaveBeenCalled();
+    expect(apiSpy.updateWidgetPositions).not.toHaveBeenCalled();
+  });
+
+  it('moves a pinned widget of the folder being shrunk, since only pins from other folders are fixed', async () => {
+    apiSpy.updateWidgetPositions.and.resolveTo({ success: true });
+    service.folders.update(folders => folders.map(f => f.id === folderAId
+      ? { ...f, widgets: [{ ...f.widgets[0], x: 3, y: 2 }] }
+      : f));
+    service.selectedFolderId.set(folderAId);
+
+    const result = await service.setGridDimensions(2, 2);
+
+    expect(result.success).toBeTrue();
+    expect(apiSpy.updateWidgetPositions).toHaveBeenCalledWith({
+      folderId: folderAId,
+      positions: [{ id: pinnedId, positionX: 1, positionY: 1, width: 1, height: 1 }],
+    });
+    expect(apiSpy.updateFolder).toHaveBeenCalledWith({ id: folderAId, columns: 2, rows: 2 });
   });
 
   it('persists runtime data of a pinned widget to its own folder, not the selected one', async () => {
@@ -292,6 +317,7 @@ describe('FolderService pin scope reach (issue #245)', () => {
       'onNotification',
       'reportFolderChanged',
       'setWidgetPinned',
+      'updateWidgetPositions',
       'updateWidgetData',
       'deleteWidget',
       'updateFolder',
@@ -333,13 +359,13 @@ describe('FolderService pin scope reach (issue #245)', () => {
     ]);
   });
 
-  it('H7: a subtree pin raises the reached descendants\' grid minimum but leaves an unrelated folder alone', () => {
+  it('H7: a subtree pin no longer raises the grid minimum of the folders it reaches', () => {
     const w5 = widget('w5', mainId, 3, 3, true, 'Subtree');
     service.folders.update(folders => folders.map(f => f.id === mainId ? { ...f, widgets: [w5] } : f));
 
     service.selectedFolderId.set(retroId);
-    expect(service.minCols()).toBeGreaterThanOrEqual(4);
-    expect(service.minRows()).toBeGreaterThanOrEqual(4);
+    expect(service.minCols()).toBe(1);
+    expect(service.minRows()).toBe(1);
 
     service.selectedFolderId.set(mailId);
     expect(service.minCols()).toBe(1);

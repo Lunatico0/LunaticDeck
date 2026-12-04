@@ -38,7 +38,7 @@ describe('WhatsNewModalComponent', () => {
     });
     const element = fixture.nativeElement as HTMLElement;
 
-    expect(element.textContent).toContain("What's new in Macro Deck 3.2.0");
+    expect(element.textContent).toContain("What's new in LunaticDeck 3.2.0");
     expect(element.querySelector('strong')?.textContent).toBe('Faster');
     expect(element.textContent).not.toContain('NaN');
   });

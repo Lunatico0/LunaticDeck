@@ -2,13 +2,13 @@ import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TOOLTIP_SHOW_DELAY_MS } from '../../../overlay/tooltip/tooltip.directive';
-import { NavItem } from '../../../../domain/navigation.interface';
-import { NavigationService } from '../../../../services';
+import { NavigationService, SidebarNavItem as NavItem } from '../../../../services';
 import { NotificationCenterService } from '../../../../services/notification-center.service';
 import { provideLocalizationTesting } from '../../../../../testing/localization-test-support';
 import { NavItemComponent } from './nav-item.component';
 
 const notificationCenterStub = {
+  count: signal(0),
   hasNotifications: signal(false),
   hasActiveProgress: signal(false),
   badgeText: signal('0'),
@@ -77,7 +77,7 @@ describe('NavItemComponent', () => {
   // the Library entry that way).
   it('renders a glyph for every icon the navigation actually uses', () => {
     const nav = TestBed.inject(NavigationService);
-    const navIcons = [...nav.mainNavGroups().flat(), ...nav.bottomNavItems()]
+    const navIcons = [...nav.mainNavGroups().flatMap(group => group.items), ...nav.bottomNavItems()]
       .map(entry => entry.icon)
       .filter((icon, index, all) => all.indexOf(icon) === index);
 
@@ -305,16 +305,18 @@ describe('NavItemComponent', () => {
     }
   });
 
-  // The notification count has to stay readable over the glyph it sits on: issue #897 had the bell
-  // painted across the badge, because the glyph is a mask element and a mask creates a stacking
-  // context. Hit-tested rather than asserted on the declaration, so it measures the real cascade.
-  it('keeps the notification badge above the icon it overlaps', () => {
+  // While collapsed the count moves to the corner of the icon. It has to stay readable over the
+  // glyph it sits on: issue #897 had the bell painted across the badge, because the glyph is a mask
+  // element and a mask creates a stacking context. Hit-tested rather than asserted on the
+  // declaration, so it measures the real cascade.
+  it('keeps the collapsed corner count above the icon it overlaps', () => {
     setItem({
       id: 'notifications', label: 'Notifications', icon: 'bell', action: 'open-notifications',
-      indicator: '9',
+      indicator: '9', tone: 'neutral',
     });
+    setCollapsed(true);
 
-    const badge = fixture.nativeElement.querySelector('.nav-indicator') as HTMLElement;
+    const badge = fixture.nativeElement.querySelector('.nav-corner') as HTMLElement;
     const glyph = fixture.nativeElement.querySelector('.nav-icon .icon') as HTMLElement;
     // Earlier specs leave their own fixtures in the runner's page, so this one can sit below the
     // fold - and a hit test only answers for points inside the viewport.
@@ -331,5 +333,135 @@ describe('NavItemComponent', () => {
     expect(bottom).toBeGreaterThan(top);
 
     expect(document.elementFromPoint((left + right) / 2, (top + bottom) / 2)).toBe(badge);
+  });
+
+  describe('indicator', () => {
+    const approvals: NavItem = {
+      id: 'approvals', label: 'Approvals', icon: 'shield-check', route: '/approvals',
+      indicator: '2', indicatorLabel: '2 waiting', tone: 'waiting',
+    };
+
+    it('draws a waiting indicator with a clock and the count, and a neutral one with the count alone', () => {
+      setItem(approvals);
+      const waiting = fixture.nativeElement.querySelector('.nav-indicator') as HTMLElement;
+      expect(waiting.classList).toContain('waiting');
+      expect(waiting.querySelector('.icon-clock-type')).toBeTruthy();
+      expect(waiting.textContent?.trim()).toBe('2');
+
+      setItem({ ...approvals, tone: 'neutral' });
+      const neutral = fixture.nativeElement.querySelector('.nav-indicator') as HTMLElement;
+      expect(neutral.classList).not.toContain('waiting');
+      expect(neutral.querySelector('.icon-clock-type')).toBeNull();
+    });
+
+    it('shows the count inline while expanded and in the icon corner while collapsed, never both', () => {
+      setItem(approvals);
+      const visible = (selector: string): boolean => {
+        const el = fixture.nativeElement.querySelector(selector) as HTMLElement;
+        return getComputedStyle(el).display !== 'none' && getComputedStyle(el).opacity !== '0';
+      };
+
+      expect(visible('.nav-indicator')).toBeTrue();
+      expect(visible('.nav-corner')).toBeFalse();
+
+      setCollapsed(true);
+
+      expect(visible('.nav-corner')).toBeTrue();
+    });
+
+    it('hides the corner count from assistive technology, since the label carries it', () => {
+      setItem(approvals);
+
+      expect(fixture.nativeElement.querySelector('.nav-corner').getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('adds the indicator label to the accessible name of a collapsed item', () => {
+      setItem(approvals);
+      setCollapsed(true);
+
+      expect(fixture.nativeElement.querySelector('a.nav-item').getAttribute('aria-label')).toBe('Approvals · 2 waiting');
+    });
+
+    it('shows the indicator label as the secondary text of the tooltip of a collapsed item', () => {
+      jasmine.clock().install();
+      try {
+        setItem(approvals);
+        setCollapsed(true);
+
+        fixture.nativeElement.querySelector('a.nav-item').dispatchEvent(new Event('mouseenter'));
+        jasmine.clock().tick(TOOLTIP_SHOW_DELAY_MS);
+        fixture.detectChanges();
+
+        expect(tooltipEl()?.textContent).toContain('Approvals');
+        expect(tooltipEl()?.querySelector('.tt-secondary')?.textContent).toContain('2 waiting');
+      } finally {
+        jasmine.clock().uninstall();
+      }
+    });
+  });
+
+  describe('disabled with a reason', () => {
+    const plugins: NavItem = {
+      id: 'plugins', label: 'Plugins', icon: 'store', route: '/plugins', disabled: true, reason: 'Offline',
+    };
+
+    it('shows the reason as text beside the label, keeps the icon, and exposes the disabled state', () => {
+      setItem(plugins);
+
+      const el = fixture.nativeElement.querySelector('.nav-item.disabled') as HTMLElement;
+      expect(el.querySelector('.nav-reason')?.textContent?.trim()).toBe('Offline');
+      expect(el.querySelector('.nav-icon .icon')).toBeTruthy();
+      expect(el.getAttribute('aria-disabled')).toBe('true');
+    });
+
+    it('does not lower the opacity of the item', () => {
+      setItem(plugins);
+
+      const el = fixture.nativeElement.querySelector('.nav-item.disabled') as HTMLElement;
+      expect(getComputedStyle(el).opacity).toBe('1');
+    });
+
+    it('is not focusable, so the keyboard skips it', () => {
+      setItem(plugins);
+
+      const el = fixture.nativeElement.querySelector('.nav-item.disabled') as HTMLElement;
+      expect(el.tabIndex).toBe(-1);
+    });
+
+    it('puts the reason in the tooltip and the accessible name while collapsed', () => {
+      jasmine.clock().install();
+      try {
+        setItem(plugins);
+        setCollapsed(true);
+
+        const el = fixture.nativeElement.querySelector('.nav-item.disabled') as HTMLElement;
+        expect(el.getAttribute('aria-label')).toBe('Plugins · Offline');
+
+        el.dispatchEvent(new Event('mouseenter'));
+        jasmine.clock().tick(TOOLTIP_SHOW_DELAY_MS);
+        fixture.detectChanges();
+
+        expect(tooltipEl()?.querySelector('.tt-secondary')?.textContent).toContain('Offline');
+      } finally {
+        jasmine.clock().uninstall();
+      }
+    });
+  });
+
+  it('uses the tooltip text instead of the label for the collapsed tooltip and accessible name', () => {
+    setItem({ id: 'developer', label: 'Developer', tooltip: 'Developer tools', icon: 'code', route: '/developer' });
+    setCollapsed(true);
+
+    expect(fixture.nativeElement.querySelector('a.nav-item').getAttribute('aria-label')).toBe('Developer tools');
+  });
+
+  it('renders a glyph for the icons of the menu button and the Devices item', () => {
+    for (const icon of ['chevron-left', 'chevron-right', 'device-phone']) {
+      setItem({ id: icon, label: icon, icon, action: icon });
+
+      const glyph = fixture.nativeElement.querySelector('.nav-icon .icon') as HTMLElement | null;
+      expect(glyph).withContext(`no glyph rendered for icon "${icon}"`).toBeTruthy();
+      expect(glyph!.classList).toContain(`icon-${icon}`);
+    }
   });
 });

@@ -126,6 +126,8 @@ export class DeckEditorGridComponent implements OnChanges, OnDestroy {
 
   readonly creatingWidgetLabel = computed(() =>
     this.localization.translateKey(AppStrings.Widgets.Grid.CreatingWidget));
+  readonly doesNotFitLabel = computed(() =>
+    this.localization.translateKey(AppStrings.Widgets.Grid.DoesNotFit));
   readonly pinnedHintHeading = computed(() =>
     this.localization.translateKey(AppStrings.Widgets.Grid.PinnedHintHeading));
   readonly pinnedHintMessage = computed(() =>
@@ -219,6 +221,12 @@ export class DeckEditorGridComponent implements OnChanges, OnDestroy {
 
   isCellTaken(cellX: number, cellY: number): boolean {
     return this.gridRef?.isCellTaken(cellX, cellY) ?? false;
+  }
+
+  // The deck page marks where an item dragged from the palette would land.
+  showExternalPlaceholder(rect: GridRect | null, valid: boolean): void {
+    this.drag.placeholders.set(rect ? [rect] : []);
+    this.drag.placeholderValid.set(valid);
   }
 
   get layoutBounds(): { width: number; height: number } | null {
@@ -341,16 +349,15 @@ export class DeckEditorGridComponent implements OnChanges, OnDestroy {
   }
 
   onTileClick(widget: GridWidget, event: MouseEvent): void {
-    // First, exactly as before: a click that only ends a drag must not also open the editor.
+    // A click that only ends a drag must not also select.
     if (this.drag.consumeClickSuppression()) return;
 
-    const toggle = isSelectionModifier(event);
-    const range = event.shiftKey;
-    if (toggle || range) {
-      this.widgetSelect.emit({ widget, toggle, range });
-      return;
-    }
+    // A plain click replaces the selection (the inspector shows it); a double click opens the editor.
+    this.widgetSelect.emit({ widget, toggle: isSelectionModifier(event), range: event.shiftKey });
+  }
 
+  onTileDoubleClick(widget: GridWidget): void {
+    if (this.drag.consumeClickSuppression()) return;
     this.widgetEdit.emit(widget);
   }
 

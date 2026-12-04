@@ -46,14 +46,51 @@
   will-change: transform;
 }
 
+/* Teal when the dragged widget fits where it would land, red when it collides or leaves the grid.
+   Releasing on red applies nothing. The invalid state also shows an icon and a label (.drop-placeholder-note). */
 .drop-placeholder {
   position: absolute;
   z-index: 5;
   pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
   border-radius: calc(var(--widget-radius, 22px) * var(--widget-scale, 1));
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--brand);
   outline-offset: -2px;
-  background-color: var(--color-accent-muted);
+  background-color: var(--brand-soft);
+}
+
+.drop-placeholder.is-invalid {
+  outline-color: var(--danger);
+  background-color: var(--danger-soft);
+}
+
+.drop-placeholder-note {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  padding: 0 var(--space-1);
+  color: var(--danger);
+  font: var(--text-label);
+}
+
+.drop-placeholder-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Read out by screen readers when the target turns invalid; invisible on screen. */
+.drop-announcer {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: no-preference) {

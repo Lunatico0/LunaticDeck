@@ -5,6 +5,7 @@ import { Subject } from 'rxjs';
 import { IconImportBatchState } from '@macro-deck/runtime';
 import { ApiService, IconImageService } from '@shared';
 import { IconImportBatchModel, IconModel, IconPackModel, IconPackService } from '../../services/icon-pack.service';
+import { InstalledApp, InstalledAppsService } from '../../services/installed-apps.service';
 import { ShellFileDropService } from '../../services/shell-file-drop.service';
 import { IconPickerDialogComponent } from './icon-picker-dialog.component';
 
@@ -29,6 +30,13 @@ describe('IconPickerDialogComponent', () => {
   let iconsByPack: Map<string, WritableSignal<IconModel[]>>;
   let importSpy: jasmine.Spy;
   let importFromPathSpy: jasmine.Spy;
+  let listAppsSpy: jasmine.Spy;
+  let importAppSpy: jasmine.Spy;
+
+  const apps: InstalledApp[] = [
+    { id: 'app-1', name: 'Spotify', fileName: 'Spotify.exe' },
+    { id: 'app-2', name: 'Discord', fileName: 'Discord.exe' },
+  ];
 
   function pack(id: string, name: string, overrides: Partial<IconPackModel> = {}): IconPackModel {
     return {
@@ -96,6 +104,19 @@ describe('IconPickerDialogComponent', () => {
     return button;
   }
 
+  function tabButton(id: string): HTMLButtonElement {
+    return fixture.nativeElement.querySelector(`[role="tab"][data-tab="${id}"]`) as HTMLButtonElement;
+  }
+
+  async function selectTab(id: string): Promise<void> {
+    tabButton(id).click();
+    await settle();
+  }
+
+  function appCards(): HTMLButtonElement[] {
+    return Array.from(fixture.nativeElement.querySelectorAll('.app-card')) as HTMLButtonElement[];
+  }
+
   function useShell(bridge: object | null): void {
     if (bridge) {
       (window as { macroDeckShell?: unknown }).macroDeckShell = bridge;
@@ -122,6 +143,8 @@ describe('IconPickerDialogComponent', () => {
     restoreFromPathSpy = jasmine.createSpy('restoreFromPath').and.resolveTo(null);
     importPacksSpy = jasmine.createSpy('importPacks').and.resolveTo(false);
     loadPacksSpy = jasmine.createSpy('loadPacks').and.resolveTo(undefined);
+    listAppsSpy = jasmine.createSpy('list').and.resolveTo(apps);
+    importAppSpy = jasmine.createSpy('importIcon').and.resolveTo('icon-9');
 
     const iconPacksStub = {
       packs,
@@ -148,6 +171,10 @@ describe('IconPickerDialogComponent', () => {
         { provide: IconPackService, useValue: iconPacksStub },
         { provide: IconImageService, useValue: { getIconUrl: () => 'http://host/icon.webp' } },
         { provide: ApiService, useValue: apiSpy },
+        {
+          provide: InstalledAppsService,
+          useValue: { list: listAppsSpy, importIcon: importAppSpy, iconUrl: (id: string) => `http://host/apps/${id}/icon` },
+        },
       ],
     });
 
@@ -211,7 +238,7 @@ describe('IconPickerDialogComponent', () => {
     component.onIconClick(pending);
     fixture.detectChanges();
 
-    expect(findButton('Use icon').disabled).toBeTrue();
+    expect(findButton('Use this icon').disabled).toBeTrue();
   });
 
   it('narrows the icon list by search, case-insensitively', async () => {
@@ -238,7 +265,7 @@ describe('IconPickerDialogComponent', () => {
     fixture.detectChanges();
     expect(picked).toBeNull();
 
-    const confirmButton = findButton('Use icon');
+    const confirmButton = findButton('Use this icon');
     expect(confirmButton.disabled).toBeFalse();
     confirmButton.click();
     await new Promise(resolve => setTimeout(resolve, 200));
@@ -253,17 +280,18 @@ describe('IconPickerDialogComponent', () => {
 
     component.onIconClick(component.icons()[0]);
     fixture.detectChanges();
-    expect(findButton('Use icon').disabled).toBeFalse();
+    expect(findButton('Use this icon').disabled).toBeFalse();
 
     component.onPackChange('b');
     fixture.detectChanges();
 
-    expect(findButton('Use icon').disabled).toBeTrue();
+    expect(findButton('Use this icon').disabled).toBeTrue();
   });
 
   it('offers no import control for a read-only pack', async () => {
     packs.set([pack('ro', 'Read-only', { isReadOnly: true })]);
     await settle();
+    await selectTab('file');
 
     expect(component.canImport()).toBeFalse();
     expect(findButtonOrNull('Import icons…')).toBeNull();
@@ -272,6 +300,7 @@ describe('IconPickerDialogComponent', () => {
   it('imports the picked files into the selected writable pack', async () => {
     packs.set([pack('a', 'Pack A')]);
     await settle();
+    await selectTab('file');
 
     expect(findButtonOrNull('Import icons…')).not.toBeNull();
 
@@ -311,8 +340,9 @@ describe('IconPickerDialogComponent', () => {
   it('leaks no icon-pack archive into a real shell drop on the grid', async () => {
     packs.set([pack('a', 'Pack A')]);
     await settle();
+    await selectTab('file');
 
-    const grid = fixture.nativeElement.querySelector('.grid-area') as HTMLElement;
+    const grid = fixture.nativeElement.querySelector('.drop-zone') as HTMLElement;
     spyOn(document, 'elementFromPoint').and.returnValue(grid);
 
     TestBed.inject(ShellFileDropService).handleEvent({
@@ -346,6 +376,7 @@ describe('IconPickerDialogComponent', () => {
   it('stays busy while the host is still processing a batch for the selected pack', async () => {
     packs.set([pack('a', 'Pack A')]);
     await settle();
+    await selectTab('file');
     expect(component.importBusy()).toBeFalse();
 
     activeBatches.set(new Map([['batch-1', batch('batch-1', 'a', 'Processing')]]));
@@ -366,5 +397,255 @@ describe('IconPickerDialogComponent', () => {
     activeBatches.set(new Map([['batch-2', batch('batch-2', 'other', 'Processing')]]));
     fixture.detectChanges();
     expect(component.importBusy()).toBeFalse();
+  });
+
+  describe('header', () => {
+    it('titles the dialog with the target and names the state in a subtitle', async () => {
+      fixture.componentRef.setInput('targetName', 'Play');
+      fixture.componentRef.setInput('stateName', 'On');
+      await settle();
+
+      expect(fixture.nativeElement.querySelector('.modal-title').textContent.trim()).toBe('Icon for Play');
+      expect(fixture.nativeElement.querySelector('.subtitle').textContent.trim()).toBe('State On');
+    });
+
+    it('shows no subtitle when no state is given', async () => {
+      fixture.componentRef.setInput('targetName', 'Play');
+      await settle();
+
+      expect(fixture.nativeElement.querySelector('.subtitle')).toBeNull();
+    });
+  });
+
+  describe('tabs', () => {
+    function tabs(): HTMLButtonElement[] {
+      return Array.from(fixture.nativeElement.querySelectorAll('[role="tab"]')) as HTMLButtonElement[];
+    }
+
+    function press(el: HTMLElement, key: string): void {
+      el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    }
+
+    it('offers Lunatic set, Windows apps and File in a tablist, with the first one selected', async () => {
+      await settle();
+
+      expect(fixture.nativeElement.querySelector('[role="tablist"]')).not.toBeNull();
+      expect(tabs().map(t => t.textContent?.trim())).toEqual(['Lunatic set', 'Windows apps', 'File']);
+      expect(tabs().map(t => t.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false']);
+      expect(fixture.nativeElement.querySelectorAll('[role="tabpanel"]').length).toBe(1);
+    });
+
+    it('switches panel when a tab is clicked', async () => {
+      await settle();
+      await selectTab('apps');
+
+      expect(tabButton('apps').getAttribute('aria-selected')).toBe('true');
+      expect(tabButton('lunatic').getAttribute('aria-selected')).toBe('false');
+      expect(fixture.nativeElement.querySelector('.apps-help')).not.toBeNull();
+    });
+
+    it('moves with the arrow keys, wrapping around, and jumps with Home and End', async () => {
+      await settle();
+
+      press(tabButton('lunatic'), 'ArrowRight');
+      await settle();
+      expect(tabButton('apps').getAttribute('aria-selected')).toBe('true');
+
+      press(tabButton('apps'), 'ArrowRight');
+      await settle();
+      expect(tabButton('file').getAttribute('aria-selected')).toBe('true');
+
+      press(tabButton('file'), 'ArrowRight');
+      await settle();
+      expect(tabButton('lunatic').getAttribute('aria-selected')).toBe('true');
+
+      press(tabButton('lunatic'), 'ArrowLeft');
+      await settle();
+      expect(tabButton('file').getAttribute('aria-selected')).toBe('true');
+
+      press(tabButton('file'), 'Home');
+      await settle();
+      expect(tabButton('lunatic').getAttribute('aria-selected')).toBe('true');
+
+      press(tabButton('lunatic'), 'End');
+      await settle();
+      expect(tabButton('file').getAttribute('aria-selected')).toBe('true');
+    });
+
+    it('keeps only the selected tab in the tab order', async () => {
+      await settle();
+
+      expect(tabs().map(t => t.tabIndex)).toEqual([0, -1, -1]);
+    });
+
+    it('shows the drop zone only under the File tab', async () => {
+      packs.set([pack('a', 'Pack A')]);
+      await settle();
+      const zone = (): HTMLElement | null => fixture.nativeElement.querySelector('.drop-zone');
+
+      await selectTab('lunatic');
+      expect(zone()).withContext('lunatic').toBeNull();
+      await selectTab('apps');
+      expect(zone()).withContext('apps').toBeNull();
+      await selectTab('file');
+      expect(zone()).withContext('file').not.toBeNull();
+      expect(zone()!.textContent).toContain('Or drop a .ico, .svg or .png file here');
+    });
+
+    it('hides the drop zone under the File tab when the selected pack is read-only', async () => {
+      packs.set([pack('ro', 'Read-only', { isReadOnly: true })]);
+      await settle();
+
+      await selectTab('file');
+
+      expect(fixture.nativeElement.querySelector('.drop-zone')).toBeNull();
+    });
+
+    it('shows the grid of the included pack on the Lunatic tab, not the pack picked on the File tab', async () => {
+      packs.set([pack('user', 'Imported', { isDefault: true }), pack('lucide', 'Lucide', { isReadOnly: true })]);
+      setIcons('user', [icon('u1', 'user', 'mine')]);
+      setIcons('lucide', [icon('l1', 'lucide', 'home')]);
+      await settle();
+
+      expect(component.icons().map(i => i.id)).toEqual(['l1']);
+
+      await selectTab('file');
+      expect(component.icons().map(i => i.id)).toEqual(['u1']);
+    });
+  });
+
+  describe('confirm button', () => {
+    it('is disabled with no choice on every tab', async () => {
+      await settle();
+      for (const id of ['lunatic', 'apps', 'file']) {
+        await selectTab(id);
+        expect(findButton('Use this icon').disabled).withContext(id).toBeTrue();
+      }
+    });
+  });
+
+  describe('Windows apps tab', () => {
+    it('does not read the app list until the tab is opened', async () => {
+      await settle();
+
+      expect(listAppsSpy).not.toHaveBeenCalled();
+
+      await selectTab('apps');
+
+      expect(listAppsSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows the help text and a card with the name and the file name of every app', async () => {
+      await settle();
+      await selectTab('apps');
+      await settle();
+
+      expect(fixture.nativeElement.querySelector('.apps-help').textContent.trim())
+        .toBe('Apps installed on this PC. We take the icon from the executable.');
+      expect(appCards().length).toBe(2);
+      expect(appCards()[0].querySelector('.app-name')!.textContent!.trim()).toBe('Spotify');
+      expect(appCards()[0].querySelector('.app-file')!.textContent!.trim()).toBe('Spotify.exe');
+      expect(appCards()[0].querySelector('img')!.getAttribute('src')).toBe('http://host/apps/app-1/icon');
+    });
+
+    it('shows a loading state while the list is read', async () => {
+      listAppsSpy.and.returnValue(new Promise(() => undefined));
+      await settle();
+      await selectTab('apps');
+
+      expect(fixture.nativeElement.querySelector('.apps-loading').textContent.trim()).toBe('Reading installed apps');
+      expect(appCards().length).toBe(0);
+    });
+
+    it('shows an empty state when the PC has no apps', async () => {
+      listAppsSpy.and.resolveTo([]);
+      await settle();
+      await selectTab('apps');
+      await settle();
+
+      expect(fixture.nativeElement.querySelector('.apps-empty').textContent.trim()).toBe('No installed apps found.');
+    });
+
+    it('shows an error with Retry, and Retry reads the list again', async () => {
+      listAppsSpy.and.rejectWith(new Error('boom'));
+      await settle();
+      await selectTab('apps');
+      await settle();
+
+      expect(fixture.nativeElement.querySelector('.apps-error').textContent)
+        .toContain('Could not read the app list. Try again.');
+
+      listAppsSpy.and.resolveTo(apps);
+      findButton('Retry').click();
+      await settle();
+
+      expect(listAppsSpy).toHaveBeenCalledTimes(2);
+      expect(fixture.nativeElement.querySelector('.apps-error')).toBeNull();
+      expect(appCards().length).toBe(2);
+    });
+
+    it('marks the chosen card and enables the confirm button', async () => {
+      await settle();
+      await selectTab('apps');
+      await settle();
+
+      appCards()[1].click();
+      await settle();
+
+      expect(appCards()[1].getAttribute('aria-pressed')).toBe('true');
+      expect(appCards()[0].getAttribute('aria-pressed')).toBe('false');
+      expect(findButton('Use this icon').disabled).toBeFalse();
+    });
+
+    it('imports the chosen app on confirm and emits the returned iconId', async () => {
+      await settle();
+      await selectTab('apps');
+      await settle();
+
+      const picked: IconModel[] = [];
+      component.iconPicked.subscribe(i => picked.push(i));
+
+      appCards()[0].click();
+      await settle();
+      findButton('Use this icon').click();
+      await new Promise(resolve => setTimeout(resolve, 200));
+
+      expect(importAppSpy).toHaveBeenCalledOnceWith('app-1');
+      expect(picked.map(i => i.id)).toEqual(['icon-9']);
+    });
+
+    it('keeps the dialog open with a message when the import fails, and emits nothing', async () => {
+      importAppSpy.and.rejectWith(new Error('boom'));
+      await settle();
+      await selectTab('apps');
+      await settle();
+
+      const picked: IconModel[] = [];
+      component.iconPicked.subscribe(i => picked.push(i));
+
+      appCards()[0].click();
+      await settle();
+      findButton('Use this icon').click();
+      await new Promise(resolve => setTimeout(resolve, 200));
+      await settle();
+
+      expect(picked).toEqual([]);
+      expect(fixture.nativeElement.querySelector('.apps-import-error').textContent)
+        .toContain('Could not import the icon of Spotify. Try again.');
+    });
+
+    it('clears the chosen app when the tab changes', async () => {
+      await settle();
+      await selectTab('apps');
+      await settle();
+      appCards()[0].click();
+      await settle();
+
+      await selectTab('lunatic');
+      await selectTab('apps');
+      await settle();
+
+      expect(findButton('Use this icon').disabled).toBeTrue();
+    });
   });
 });

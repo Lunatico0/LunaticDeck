@@ -1,4 +1,11 @@
 @use '../../../../runtime/styles/tokens';
+// The Lunatic design tokens, bundled from lunatic/design (the one source of truth) like the phone
+// client does. They come right after the runtime tokens, which stay loaded for every screen not yet
+// redesigned: the two files share --space-1..6, --space-8 and --font-mono, and coming later is how
+// the Lunatic value wins, the same order the web client uses.
+@use '../../../../../lunatic/design/tokens/lunatic-console.tokens';
+// Redefines the legacy dark colour variables from the Lunatic tokens, so it must come after them.
+@use './styles/lunatic-bridge';
 @use '../../../../runtime/styles/reset';
 @use '../../../../runtime/styles/animations';
 @use '../../../../runtime/styles/icons';

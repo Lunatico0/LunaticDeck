@@ -176,7 +176,7 @@ describe('NetworkTlsSettingsComponent', () => {
     await settle(fixture);
 
     expect(fixture.componentInstance.canSaveHttpsPort()).toBeFalse();
-    expect(fixture.nativeElement.textContent).toContain('must be different from the port Macro Deck already uses');
+    expect(fixture.nativeElement.textContent).toContain('must be different from the port LunaticDeck already uses');
     expect(api.updateNetworkSettings).not.toHaveBeenCalled();
   });
 
@@ -251,7 +251,7 @@ describe('NetworkTlsSettingsComponent', () => {
       tlsRejection: 'HttpsPortConflictsWithPublicPort',
     });
 
-    expect(fixture.nativeElement.textContent).toContain('conflicts with the port Macro Deck already uses');
+    expect(fixture.nativeElement.textContent).toContain('conflicts with the port LunaticDeck already uses');
   });
 
   it('renders distinct copy for tlsFailure and tlsRejection', async () => {
@@ -260,7 +260,7 @@ describe('NetworkTlsSettingsComponent', () => {
 
     expect(failureFixture.nativeElement.textContent).not.toEqual(rejectionFixture.nativeElement.textContent);
     expect(failureFixture.nativeElement.textContent).toContain('invalid and could not be used');
-    expect(rejectionFixture.nativeElement.textContent).toContain('used by Macro Deck itself');
+    expect(rejectionFixture.nativeElement.textContent).toContain('used by LunaticDeck itself');
   });
 
   it('asks for confirmation before reissuing an existing certificate', async () => {

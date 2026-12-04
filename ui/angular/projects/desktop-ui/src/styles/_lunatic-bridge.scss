@@ -1,0 +1,54 @@
+// Bridge from the dark theme inherited from Macro Deck to the Lunatic tokens.
+//
+// Most screens of the PC app still read the legacy --color-* variables. Redefining them here, from the
+// Lunatic tokens (the one source of colour, see lunatic/design), gives every old screen the Lunatic
+// identity without rewriting them one by one. Desktop only: the phone client loads the runtime tokens
+// on their own and never sees this file.
+//
+// Dark theme only. The .light class goes on <html> (ThemeService.applyToDom), the same element as
+// :root, so :root:not(.light) leaves the legacy light palette alone.
+//
+// Not mapped on purpose:
+//   --color-accent, --color-accent-hover, --color-accent-muted: ThemeService writes them inline on <html>
+//     from the chosen accent, and an inline value always beats this stylesheet.
+//   --type-*, --chip-*, spacing, radii, z-index, shadows: out of scope for the bridge.
+//
+// Contrast: the legacy muted text (#666) did not reach 4.5:1 on the dark ground, so secondary and muted
+// text both take --ink-muted.
+:root:not(.light) {
+  --color-bg-primary: var(--ground);
+  --color-bg-secondary: var(--surface);
+  --color-bg-tertiary: var(--surface-raised);
+  --color-bg-elevated: var(--surface-raised);
+  --color-bg-hover: var(--fill-subtle);
+
+  --color-border: var(--edge-strong);
+  --color-border-light: var(--control-edge);
+  --color-border-overlay: var(--edge);
+
+  --color-text-primary: var(--ink);
+  --color-text-secondary: var(--ink-muted);
+  --color-text-muted: var(--ink-muted);
+
+  --color-on-accent: var(--on-brand);
+
+  --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
+  --color-danger-muted: var(--danger-soft);
+
+  --color-success: var(--success);
+  --color-success-muted: var(--success-soft);
+
+  --color-warning: var(--warning);
+  --color-warning-muted: var(--warning-soft);
+  --color-on-warning: var(--on-warning);
+
+  --color-scrim: var(--scrim);
+
+  --focus-ring: 0 0 0 var(--focus-ring-gap) var(--ground),
+    0 0 0 calc(var(--focus-ring-gap) + var(--focus-ring-width)) var(--brand-ink);
+
+  // Bricolage Grotesque is bundled and loaded (index.html links fonts/fonts.css). A font picked by the
+  // user is written inline by UiFont and still wins; with none picked this is the default.
+  --font-sans: var(--font-ui);
+}

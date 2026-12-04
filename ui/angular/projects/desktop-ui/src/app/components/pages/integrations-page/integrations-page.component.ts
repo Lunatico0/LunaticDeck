@@ -1,18 +1,18 @@
 import { Component, ElementRef, OnInit, ViewChild, computed, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FileOpenService } from '../../../services/file-open.service';
 import {
   IntegrationFilterService,
   IntegrationIssuesFilter,
   IntegrationStatusFilter,
-  IntegrationTypeFilter,
 } from '../../../services/integration-filter.service';
 import { AppStrings, IpcProvidedCapability, PLUGIN_INSTALL_ERROR_ALREADY_INSTALLED, PLUGIN_INSTALL_ERROR_CANCELLED, PluginCompatibilityReport, PluginCompatibilityState, PluginInstallActionResponse, LocalizedText, resolveLocalizedText, Strings } from '@macro-deck/runtime';
 import { ApiService, ButtonComponent, CheckboxComponent, ErrorBannerComponent, InputComponent, LocalizationService, LocalizedTextPipe, ToastService, ToggleSwitchComponent, TranslatePipe } from '@shared';
 import { ConfigFlowDialogComponent } from '../../config-flow/config-flow-dialog.component';
 import { EmptyStateComponent } from '../../feedback/empty-state/empty-state.component';
 import { LoadingStateComponent } from '../../feedback/loading-state/loading-state.component';
+import { IntegrationsOverviewComponent } from './integrations-overview.component';
 import { ConfirmationModalComponent } from '../../overlay/confirmation-modal/confirmation-modal.component';
 import { DropdownMenuComponent } from '../../overlay/dropdown-menu/dropdown-menu.component';
 import { PluginInstallConfirmModalComponent } from '../../plugins/plugin-install-confirm-modal/plugin-install-confirm-modal.component';
@@ -30,7 +30,7 @@ interface CapabilityFilterOption {
   name: LocalizedText;
 }
 
-type FilterFacet = 'status' | 'type' | 'capabilities' | 'issues';
+type FilterFacet = 'status' | 'capabilities' | 'issues';
 
 @Component({
   selector: 'app-integrations-page',
@@ -45,6 +45,7 @@ type FilterFacet = 'status' | 'type' | 'capabilities' | 'issues';
     EmptyStateComponent,
     ErrorBannerComponent,
     InputComponent,
+    IntegrationsOverviewComponent,
     LoadingStateComponent,
     PluginInstallConfirmModalComponent,
     ShellDropTargetDirective,
@@ -64,11 +65,19 @@ export class IntegrationsPageComponent implements OnInit {
   protected readonly installation = inject(PluginInstallationService);
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
+  // Optional: the page is also created outside a router, and then it is the plain Integrations page.
+  private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly toast = inject(ToastService);
   private readonly fileOpen = inject(FileOpenService);
   protected readonly filters = inject(IntegrationFilterService);
 
   @ViewChild('artifactInput') private artifactInput?: ElementRef<HTMLInputElement>;
+
+  // The Plugins route reuses this page with `data: { onlyPlugins: true }`. It narrows the list to the
+  // plugins here, so the list has no type filter of its own.
+  protected readonly onlyPlugins = this.route?.snapshot.data['onlyPlugins'] === true;
+
+  protected readonly titleKey = this.onlyPlugins ? AppStrings.Nav.Plugins : AppStrings.Nav.Integrations;
 
   protected readonly search = signal('');
 
@@ -101,17 +110,23 @@ export class IntegrationsPageComponent implements OnInit {
     return this.localization.translateKey(AppStrings.Integrations.Page.ReplaceMessage, { version });
   });
 
+  /** What this page is about: every integration, or only the plugins on the Plugins route. */
+  protected readonly scopedIntegrations = computed(() => {
+    const all = this.integrationService.integrations();
+    return this.onlyPlugins ? all.filter(i => !i.isInternal) : all;
+  });
+
+  protected readonly scopedEnabledCount = computed(() => this.scopedIntegrations().filter(i => i.enabled).length);
+
   protected readonly displayedIntegrations = computed(() => {
     const query = this.search().trim().toLowerCase();
     const status = this.filters.status();
-    const type = this.filters.type();
     const issues = this.filters.issues();
     const capabilities = this.filters.capabilities();
 
-    return this.integrationService.integrations()
+    return this.scopedIntegrations()
       .filter(i => query === '' || i.name.toLowerCase().includes(query))
       .filter(i => status === 'all' || i.enabled === (status === 'enabled'))
-      .filter(i => type === 'all' || i.isInternal === (type === 'internal'))
       // Several capabilities narrow rather than widen: an integration must provide every one of them.
       .filter(i => capabilities.every(kind => i.providedCapabilities.some(c => c.kind === kind)))
       .filter(i => issues === 'all' || this.hasIssues(i) === (issues === 'has'))
@@ -149,11 +164,6 @@ export class IntegrationsPageComponent implements OnInit {
     disabled: this.localization.translateKey(Strings.Common.Disabled),
   }));
 
-  protected readonly typeFilterLabel = computed(() => this.optionLabel(this.filters.type(), {
-    internal: this.localization.translateKey(AppStrings.Integrations.Page.InternalTag),
-    external: this.localization.translateKey(AppStrings.Store.KindLabel.Plugin),
-  }));
-
   protected readonly issuesFilterLabel = computed(() => this.optionLabel(this.filters.issues(), {
     has: this.localization.translateKey(AppStrings.Integrations.Page.FilterHasIssues),
     none: this.localization.translateKey(AppStrings.Integrations.Page.FilterNoIssues),
@@ -172,11 +182,6 @@ export class IntegrationsPageComponent implements OnInit {
 
   protected setStatusFilter(value: IntegrationStatusFilter): void {
     this.filters.status.set(value);
-    this.openFilterMenu.set(null);
-  }
-
-  protected setTypeFilter(value: IntegrationTypeFilter): void {
-    this.filters.type.set(value);
     this.openFilterMenu.set(null);
   }
 

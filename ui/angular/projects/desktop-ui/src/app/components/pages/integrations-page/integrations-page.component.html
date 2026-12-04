@@ -8,11 +8,16 @@
          the empty page - which is exactly when someone needs to install their first plugin. -->
     <div class="integrations-header">
       <div>
-        <h1 class="integrations-title">{{ 'macrodeck.app:Nav.Integrations' | translate }}</h1>
+        <h1 class="integrations-title">{{ titleKey | translate }}</h1>
         <p class="integrations-subtitle">
-          {{ 'macrodeck.app:Integrations.Page.EnabledSubtitle' | translate:{ enabled: integrationService.enabledCount(), total: integrationService.integrations().length } }}
+          @if (onlyPlugins) {
+            {{ 'macrodeck.app:Integrations.Page.EnabledSubtitle' | translate:{ enabled: scopedEnabledCount(), total: scopedIntegrations().length } }}
+          } @else {
+            {{ 'macrodeck.app:Integrations.Page.OverviewSubtitle' | translate }}
+          }
         </p>
       </div>
+      @if (onlyPlugins) {
       <div class="integrations-header-actions">
         <shared-dropdown-menu
           position="bottom-right"
@@ -35,12 +40,15 @@
           </ng-template>
         </shared-dropdown-menu>
       </div>
+      }
     </div>
 
-    @if (integrationService.isLoading()) {
+    @if (!onlyPlugins) {
+      <app-integrations-overview />
+    } @else if (integrationService.isLoading()) {
       <shared-loading-state [message]="'macrodeck.app:Integrations.Page.LoadingIntegrations' | translate" />
     } @else {
-      @if (integrationService.integrations().length > 0) {
+      @if (scopedIntegrations().length > 0) {
         <div class="integrations-toolbar">
           <div class="integrations-search">
             <shared-input
@@ -77,33 +85,6 @@
                 </button>
                 <button type="button" class="integrations-filter-option" [class.is-selected]="filters.status() === 'disabled'" (click)="setStatusFilter('disabled')">
                   {{ 'macrodeck:Common.Disabled' | translate }}
-                </button>
-              </div>
-            </ng-template>
-          </shared-dropdown-menu>
-
-          <shared-dropdown-menu
-            position="bottom-left"
-            [minWidth]="200"
-            [anchorOffset]="4"
-            [isOpen]="openFilterMenu() === 'type'"
-            (isOpenChange)="setFilterMenuOpen('type', $event)">
-            <ng-template #triggerContent>
-              <span>{{ 'macrodeck.app:Integrations.Page.FilterTypeLabel' | translate }}</span>
-              @if (typeFilterLabel(); as value) {
-                <span class="filter-value">{{ value }}</span>
-              }
-            </ng-template>
-            <ng-template #menuContent>
-              <div class="integrations-filter-menu">
-                <button type="button" class="integrations-filter-option" [class.is-selected]="filters.type() === 'all'" (click)="setTypeFilter('all')">
-                  {{ 'macrodeck.app:Integrations.Page.FilterAll' | translate }}
-                </button>
-                <button type="button" class="integrations-filter-option" [class.is-selected]="filters.type() === 'internal'" (click)="setTypeFilter('internal')">
-                  {{ 'macrodeck.app:Integrations.Page.InternalTag' | translate }}
-                </button>
-                <button type="button" class="integrations-filter-option" [class.is-selected]="filters.type() === 'external'" (click)="setTypeFilter('external')">
-                  {{ 'macrodeck.app:Store.KindLabel.Plugin' | translate }}
                 </button>
               </div>
             </ng-template>
@@ -175,7 +156,7 @@
         <shared-error-banner class="integrations-error" [message]="loadError" [dismissible]="false" />
       }
 
-      @if (integrationService.integrations().length === 0 && !integrationService.loadError()) {
+      @if (scopedIntegrations().length === 0 && !integrationService.loadError()) {
         <shared-empty-state
           class="integrations-empty"
           icon="puzzle"

@@ -1,0 +1,347 @@
+:host {
+  display: block;
+}
+
+.inspector {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.block-heading {
+  margin: 0 0 var(--space-3);
+  font: var(--text-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.stepper-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--size-control);
+}
+
+.stepper-label {
+  font: var(--text-body);
+  color: var(--ink);
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.step-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-control);
+  height: var(--size-control);
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-control);
+  color: var(--ink);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: var(--brand-edge);
+    background: var(--brand-soft);
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--brand-ink);
+    outline-offset: var(--focus-ring-gap);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+}
+
+.step-sign {
+  font: var(--text-title);
+  line-height: 1;
+}
+
+.step-value {
+  min-width: 2ch;
+  text-align: center;
+  font: var(--text-body);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.lock-note {
+  margin: var(--space-2) 0 0;
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.nothing-selected {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--ink-muted);
+}
+
+.widget-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.widget-eyebrow {
+  margin: 0;
+  font: var(--text-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.widget-title {
+  margin: 0 0 var(--space-2);
+  font: var(--text-subtitle);
+  color: var(--ink);
+}
+
+.widget-block .block-heading {
+  margin: var(--space-2) 0 0;
+}
+
+.action-summary {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--ink);
+}
+
+.icons-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.icon-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.icon-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.icon-preview {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: var(--size-control);
+  height: var(--size-control);
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-control);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  &.empty {
+    border-style: dashed;
+    border-color: var(--control-edge);
+  }
+}
+
+.icon-plus {
+  font: var(--text-title);
+  line-height: 1;
+  color: var(--ink-muted);
+}
+
+.icon-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.icon-name {
+  font: var(--text-body-sm);
+  color: var(--ink);
+}
+
+.icon-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+// The "Tint SVG icons" switch: on is brand with an on-brand knob, off is a subtle fill with a muted knob.
+.tint-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.tint-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tint-title {
+  font: var(--text-body-sm);
+  color: var(--ink);
+}
+
+.tint-help {
+  font: var(--text-body-sm);
+  color: var(--ink-muted);
+}
+
+.tint-switch {
+  position: relative;
+  flex: 0 0 auto;
+  width: var(--space-8);
+  height: var(--space-5);
+  padding: 0;
+  background: var(--fill-subtle);
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+
+  &.is-on {
+    background: var(--brand);
+    border-color: var(--brand);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+}
+
+.tint-knob {
+  position: absolute;
+  top: 50%;
+  left: var(--space-1);
+  width: var(--space-3);
+  height: var(--space-3);
+  background: var(--ink-muted);
+  border-radius: 50%;
+  transform: translateY(-50%);
+
+  .is-on > & {
+    left: calc(100% - var(--space-3) - var(--space-1));
+    background: var(--on-brand);
+  }
+}
+
+.icon-change {
+  flex: 0 0 auto;
+  min-height: var(--icon-button-size);
+  padding: 0 var(--space-3);
+  background: var(--fill-subtle);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-control);
+  font: var(--text-body-sm);
+  color: var(--ink);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: var(--brand-edge);
+    background: var(--brand-soft);
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--brand-ink);
+    outline-offset: var(--focus-ring-gap);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: var(--disabled-opacity);
+  }
+}
+
+.label-input {
+  min-height: var(--size-control);
+  padding: 0 var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius-control);
+  font: var(--text-body);
+  color: var(--ink);
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--brand-ink);
+    outline-offset: var(--focus-ring-gap);
+  }
+}
+
+// Always in the layout so the status region exists before the note does, and the panel does not jump.
+.fit-note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--space-5);
+  margin: 0;
+  font: var(--text-caption);
+  color: var(--danger);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.action-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--size-control);
+  padding: 0 var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-control);
+  font: var(--text-body-sm);
+  color: var(--ink);
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--brand-edge);
+    background: var(--brand-soft);
+  }
+
+  &.is-danger {
+    color: var(--danger);
+
+    &:hover {
+      border-color: var(--danger);
+      background: var(--danger-soft);
+    }
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--brand-ink);
+    outline-offset: var(--focus-ring-gap);
+  }
+}

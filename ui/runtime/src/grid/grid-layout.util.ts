@@ -17,6 +17,11 @@ export interface ReflowResult {
   placements: ReadonlyMap<string, GridRect>;
 }
 
+export interface RelocateResult {
+  moves: ReadonlyMap<string, GridRect>;
+  unplaced: readonly string[];
+}
+
 export function paintOrder<T extends { id: string; x: number; y: number }>(widgets: readonly T[]): T[] {
   return widgets.slice().sort((a, b) => {
     if (a.y !== b.y) return b.y - a.y;
@@ -306,4 +311,63 @@ function findNearestFreeSpot(
   }
 
   return best;
+}
+
+export function firstFreeSlot(
+  size: { w: number; h: number },
+  occupied: readonly GridRect[],
+  cols: number,
+  rows: number,
+): GridRect | null {
+  for (let y = 0; y + size.h <= rows; y++) {
+    for (let x = 0; x + size.w <= cols; x++) {
+      const rect = { x, y, w: size.w, h: size.h };
+      if (!occupied.some(other => rectsOverlap(other, rect))) {
+        return rect;
+      }
+    }
+  }
+  return null;
+}
+
+function fitsInGrid(rect: GridRect, cols: number, rows: number): boolean {
+  return rect.x >= 0 && rect.y >= 0 && rect.x + rect.w <= cols && rect.y + rect.h <= rows;
+}
+
+export function relocateForGrid(
+  widgets: readonly GridPlacement[],
+  cols: number,
+  rows: number,
+): RelocateResult {
+  const moves = new Map<string, GridRect>();
+  const unplaced: string[] = [];
+  const settled: GridRect[] = [];
+  const outside: GridPlacement[] = [];
+
+  for (const widget of widgets) {
+    if (fitsInGrid(widget, cols, rows)) {
+      settled.push({ x: widget.x, y: widget.y, w: widget.w, h: widget.h });
+    } else if (widget.locked) {
+      unplaced.push(widget.id);
+    } else {
+      outside.push(widget);
+    }
+  }
+
+  for (const widget of outside) {
+    const w = Math.min(widget.w, cols);
+    const h = Math.min(widget.h, rows);
+    const shifted = { x: Math.min(widget.x, cols - w), y: Math.min(widget.y, rows - h), w, h };
+    const spot = settled.some(other => rectsOverlap(other, shifted))
+      ? firstFreeSlot({ w, h }, settled, cols, rows)
+      : shifted;
+    if (!spot) {
+      unplaced.push(widget.id);
+      continue;
+    }
+    moves.set(widget.id, spot);
+    settled.push(spot);
+  }
+
+  return { moves, unplaced };
 }

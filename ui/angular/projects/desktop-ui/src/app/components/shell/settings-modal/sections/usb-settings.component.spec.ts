@@ -137,7 +137,7 @@ describe('UsbSettingsComponent', () => {
       .toBe(1);
     expect(row.querySelector('.icon-apple')).toBeTruthy();
     expect(row.querySelector('.usb__row-state')?.textContent?.trim()).toBe('Waiting for the app');
-    expect(row.querySelector('.usb__row-hint')?.textContent).toContain('Open Macro Deck on the iPhone or iPad.');
+    expect(row.querySelector('.usb__row-hint')?.textContent).toContain('Open LunaticDeck on the iPhone or iPad.');
     expect(row.querySelector('shared-button')).toBeNull();
     expect(fixture.nativeElement.querySelector('.usb__note-ios')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('.usb__note-android')).toBeNull();

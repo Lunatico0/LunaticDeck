@@ -1,6 +1,7 @@
 import { Injectable, Signal, inject, signal } from '@angular/core';
 import { BehaviorSubject, Subject, Observable, filter, map } from 'rxjs';
 import { ConnectionDiagnosticsService, ConnectionStep } from '../services/connection-diagnostics.service';
+import { GetPluginPackagesResponse } from '../../domain/plugin-package';
 import { HOST_URL_RESOLVER } from './host-url';
 import {
   ActiveNotificationsEvent,
@@ -1082,6 +1083,23 @@ export class ApiService {
       { path, force: force ?? false, allowUnsigned: allowUnsigned ?? false });
   }
 
+  getPluginPackages(): Promise<GetPluginPackagesResponse> {
+    return this.http('GET', '/api/plugin-packages');
+  }
+
+  async installPluginPackage(id: string): Promise<PluginInstallActionResponse> {
+    const response = await this.fetchWithAuth(
+      `/api/plugin-packages/${encodeURIComponent(id)}/install`,
+      { method: 'POST' });
+    if (response.status === 400) {
+      // The host says why in { error: 'download' | 'checksum' }; parseResponse would drop that field,
+      // and the page needs it to tell the user how to go on.
+      const body = ApiService.tryParseJson(await response.text()) as { error?: string } | null;
+      throw new TransportError(400, response.statusText || 'HTTP 400', body?.error);
+    }
+    return ApiService.parseResponse<PluginInstallActionResponse>(response);
+  }
+
   uninstallPlugin(pluginId: string, options?: { keepData?: boolean; force?: boolean }): Promise<PluginInstallActionResponse> {
     const params = new URLSearchParams();
     if (options?.keepData === false) {
@@ -2113,6 +2131,18 @@ export class ApiService {
       ...(context ? [iconAppearanceQuery(context)] : []),
     ].join('&');
     return `${this.baseUrl}/api/icons/${encodeURIComponent(iconId)}/image?${query}`;
+  }
+
+  getInstalledApps(): Promise<{ id: string; name: string; fileName: string }[]> {
+    return this.http('GET', '/api/installed-apps');
+  }
+
+  getInstalledAppIconUrl(appId: string): string {
+    return `${this.baseUrl}/api/installed-apps/${encodeURIComponent(appId)}/icon`;
+  }
+
+  importInstalledAppIcon(appId: string): Promise<{ iconId: string }> {
+    return this.http('POST', `/api/installed-apps/${encodeURIComponent(appId)}/import`);
   }
 
   getSystemFonts(): Promise<GetSystemFontsResponse> {

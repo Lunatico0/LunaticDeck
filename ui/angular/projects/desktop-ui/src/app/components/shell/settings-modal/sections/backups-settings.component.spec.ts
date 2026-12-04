@@ -416,7 +416,7 @@ describe('BackupsSettingsComponent', () => {
       fixture.detectChanges();
 
       expect(fixture.nativeElement.querySelector('shared-confirmation-modal').textContent)
-        .toContain('Macro Deck uses the recovery key you just entered');
+        .toContain('LunaticDeck uses the recovery key you just entered');
 
       confirmationButton('Restore').click();
       fixture.detectChanges();
@@ -441,7 +441,7 @@ describe('BackupsSettingsComponent', () => {
       fixture.detectChanges();
 
       expect(fixture.nativeElement.querySelector('shared-confirmation-modal').textContent)
-        .not.toContain('Macro Deck uses the recovery key you just entered');
+        .not.toContain('LunaticDeck uses the recovery key you just entered');
     });
 
     it('does not claim the recovery key changes when integrations were unchecked', async () => {
@@ -457,7 +457,7 @@ describe('BackupsSettingsComponent', () => {
       fixture.detectChanges();
 
       expect(fixture.nativeElement.querySelector('shared-confirmation-modal').textContent)
-        .not.toContain('Macro Deck uses the recovery key you just entered');
+        .not.toContain('LunaticDeck uses the recovery key you just entered');
     });
 
     it('imports a chosen backup file and goes straight on to restoring it', async () => {
@@ -486,7 +486,7 @@ describe('BackupsSettingsComponent', () => {
       await chooseImportFile(new File(['not a backup'], 'notes.macroDeckBackup'));
 
       expect(toastSpy.show).toHaveBeenCalledWith(
-        'The file is not a valid Macro Deck backup', jasmine.objectContaining({ variant: 'error' }));
+        'The file is not a valid LunaticDeck backup', jasmine.objectContaining({ variant: 'error' }));
       expect(api.inspectBackup).not.toHaveBeenCalled();
     });
 

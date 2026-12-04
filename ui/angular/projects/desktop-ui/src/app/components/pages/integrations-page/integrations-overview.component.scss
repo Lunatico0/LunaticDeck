@@ -1,0 +1,155 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.section-heading {
+  margin: 0 0 var(--space-3);
+  font: var(--text-subtitle);
+  color: var(--ink);
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--pair-column-width), 1fr));
+  gap: var(--space-3);
+}
+
+.builtin-card,
+.package-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-panel);
+  color: var(--ink);
+}
+
+.builtin-card__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.builtin-card__icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-control);
+  height: var(--size-control);
+  border-radius: var(--radius-control);
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+}
+
+.builtin-card__image {
+  width: var(--space-6);
+  height: var(--space-6);
+  object-fit: contain;
+}
+
+.builtin-card__name {
+  flex: 1;
+  min-width: 0;
+  font: var(--text-subtitle);
+  overflow-wrap: anywhere;
+}
+
+.builtin-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.builtin-card__states {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.builtin-card__status,
+.builtin-card__issues {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  font: var(--text-label);
+}
+
+.builtin-card[data-status='active'] .builtin-card__status,
+.builtin-card[data-status='connected'] .builtin-card__status {
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+}
+
+.builtin-card[data-status='unconfigured'] .builtin-card__status {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.builtin-card[data-status='off'] .builtin-card__status {
+  background: var(--fill-subtle);
+  color: var(--ink-muted);
+}
+
+.builtin-card__issues {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.package-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.package-card__name {
+  font: var(--text-subtitle);
+}
+
+.package-card__includes {
+  font: var(--text-body);
+  color: var(--ink-muted);
+}
+
+.package-card__version {
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.package-card__result {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font: var(--text-caption);
+}
+
+.package-card__result--done {
+  color: var(--brand-ink);
+}
+
+.package-card__result--failed {
+  color: var(--danger);
+}
+
+.packages__note {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--ink-muted);
+}
+
+.packages__unavailable {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}

@@ -1,0 +1,215 @@
+<div class="inspector">
+  <ng-template #overview>
+    <app-deck-palette
+      (typeAdd)="typeAdd.emit($event)"
+      (dragMove)="dragMove.emit($event)"
+      (dragDrop)="dragDrop.emit($event)"
+      (dragCancel)="dragCancel.emit()" />
+
+    <section class="grid-block" aria-labelledby="deck-inspector-grid-heading">
+      <h2 class="block-heading" id="deck-inspector-grid-heading">{{ 'macrodeck.app:Deck.Inspector.GridHeading' | translate }}</h2>
+
+      <div class="stepper-row">
+        <span class="stepper-label">{{ 'macrodeck.app:Widgets.GridSettings.Columns' | translate }}</span>
+        <div class="stepper">
+          <button type="button" class="step-button"
+                  [attr.aria-label]="'macrodeck.app:Deck.Inspector.FewerColumns' | translate"
+                  [disabled]="colsLocked || cols <= minCols"
+                  (click)="step('cols', -1)">
+            <span class="step-sign" aria-hidden="true">-</span>
+          </button>
+          <span class="step-value" data-grid-value="cols">{{ cols }}</span>
+          <button type="button" class="step-button"
+                  [attr.aria-label]="'macrodeck.app:Deck.Inspector.MoreColumns' | translate"
+                  [disabled]="colsLocked || cols >= maxCols"
+                  (click)="step('cols', 1)">
+            <span class="step-sign" aria-hidden="true">+</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="stepper-row">
+        <span class="stepper-label">{{ 'macrodeck.app:Widgets.GridSettings.Rows' | translate }}</span>
+        <div class="stepper">
+          <button type="button" class="step-button"
+                  [attr.aria-label]="'macrodeck.app:Deck.Inspector.FewerRows' | translate"
+                  [disabled]="rowsLocked || rows <= minRows"
+                  (click)="step('rows', -1)">
+            <span class="step-sign" aria-hidden="true">-</span>
+          </button>
+          <span class="step-value" data-grid-value="rows">{{ rows }}</span>
+          <button type="button" class="step-button"
+                  [attr.aria-label]="'macrodeck.app:Deck.Inspector.MoreRows' | translate"
+                  [disabled]="rowsLocked || rows >= maxRows"
+                  (click)="step('rows', 1)">
+            <span class="step-sign" aria-hidden="true">+</span>
+          </button>
+        </div>
+      </div>
+
+      @if ((colsLocked || rowsLocked) && lockNote) {
+        <p class="lock-note">{{ lockNote }}</p>
+      }
+    </section>
+
+    <p class="nothing-selected">{{ 'macrodeck.app:Deck.Inspector.NothingSelected' | translate }}</p>
+  </ng-template>
+
+  @if (selectedWidget; as widget) {
+    <section class="widget-block" aria-labelledby="deck-inspector-widget-heading">
+      @if (isDisplay(widget)) {
+        <p class="widget-eyebrow">{{ 'macrodeck.app:Deck.Inspector.Display.Eyebrow' | translate }}</p>
+        <h2 class="widget-title" id="deck-inspector-widget-heading">{{ 'macrodeck.app:Deck.Inspector.Display.Title' | translate }}</h2>
+        <app-display-section [widget]="widget" (displayChange)="displayChange.emit($event)" />
+      } @else {
+        <h2 class="widget-title" id="deck-inspector-widget-heading">{{ typeName(widget) }}</h2>
+      }
+
+      @if (isActionButton(widget) && !isDisplay(widget)) {
+        <h3 class="block-heading">{{ 'macrodeck.app:Deck.Inspector.ActionHeading' | translate }}</h3>
+        <p class="action-summary">
+          @if (actionSummary(widget); as summary) {
+            {{ summary }}
+          } @else {
+            {{ 'macrodeck.app:Deck.Inspector.ActionNone' | translate }}
+          }
+        </p>
+        <button type="button" class="action-button" (click)="widgetEdit.emit(widget)">
+          {{ 'macrodeck.app:Deck.Inspector.ChangeAction' | translate }}
+        </button>
+
+        <label class="block-heading" for="deck-inspector-label">{{ 'macrodeck.app:Deck.Inspector.LabelHeading' | translate }}</label>
+        <input id="deck-inspector-label" class="label-input" type="text"
+               [value]="labelOf(widget)"
+               (input)="labelEdited()"
+               (keydown.enter)="commitLabel(widget, $event)"
+               (blur)="commitLabel(widget, $event)" />
+
+      }
+
+      @if (isActionButton(widget)) {
+        <section class="icons-block" aria-labelledby="deck-inspector-icons-heading">
+          <h3 class="block-heading" id="deck-inspector-icons-heading">{{ 'macrodeck.app:Deck.Inspector.Icons.Heading' | translate }}</h3>
+          <ul class="icon-rows">
+            @for (row of iconRows(widget); track row.key) {
+              <li class="icon-row">
+                <span class="icon-preview" [class.empty]="!row.url" aria-hidden="true">
+                  @if (row.url) {
+                    <img [src]="row.url" alt="" />
+                  } @else {
+                    <span class="icon-plus">+</span>
+                  }
+                </span>
+                <span class="icon-text">
+                  <span class="icon-name">{{ row.name }}</span>
+                  <span class="icon-sub">{{ row.subtitle }}</span>
+                </span>
+                <button type="button" class="icon-change"
+                        [disabled]="iconLocked(widget)"
+                        [attr.aria-label]="'macrodeck.app:Deck.Inspector.Icons.ChangeFor' | translate:{ state: row.name }"
+                        (click)="openPicker(widget, row)">
+                  {{ 'macrodeck.app:Deck.Inspector.Icons.Change' | translate }}
+                </button>
+              </li>
+            }
+          </ul>
+          <div class="tint-row">
+            <span class="tint-text">
+              <span class="tint-title" id="deck-inspector-tint-title">{{ 'macrodeck.app:Deck.Inspector.Icons.TintSvg' | translate }}</span>
+              <span class="tint-help">{{ 'macrodeck.app:Deck.Inspector.Icons.TintSvgHelp' | translate }}</span>
+            </span>
+            <button type="button" class="tint-switch" role="switch"
+                    [class.is-on]="tintOn(widget)"
+                    [attr.aria-checked]="tintOn(widget)"
+                    aria-labelledby="deck-inspector-tint-title"
+                    [attr.title]="'macrodeck.app:Deck.Inspector.Icons.TintSvg' | translate"
+                    (click)="toggleTint(widget)">
+              <span class="tint-knob" aria-hidden="true"></span>
+            </button>
+          </div>
+        </section>
+      }
+
+      @if (pickerTarget(); as target) {
+        <shared-icon-picker-dialog
+          [targetName]="target.targetName"
+          [stateName]="target.stateName"
+          (iconPicked)="onIconPicked($event.id)"
+          (closed)="closePicker()" />
+      }
+
+      <h3 class="block-heading">{{ 'macrodeck.app:Deck.Inspector.SizeHeading' | translate }}</h3>
+
+      <div class="stepper-row">
+        <span class="stepper-label">{{ 'macrodeck.app:Deck.Inspector.Width' | translate }}</span>
+        <div class="stepper">
+          <button type="button" class="step-button"
+                  [attr.aria-label]="'macrodeck.app:Deck.Inspector.LessWidth' | translate"
+                  [disabled]="sizeDisabled(widget, 'w', -1)"
+                  (click)="resizeBy(widget, 'w', -1)">
+            <span class="step-sign" aria-hidden="true">-</span>
+          </button>
+          <span class="step-value" data-size-value="w">{{ widget.w }}</span>
+          <button type="button" class="step-button"
+                  [attr.aria-label]="'macrodeck.app:Deck.Inspector.MoreWidth' | translate"
+                  [disabled]="sizeDisabled(widget, 'w', 1)"
+                  (click)="resizeBy(widget, 'w', 1)">
+            <span class="step-sign" aria-hidden="true">+</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="stepper-row">
+        <span class="stepper-label">{{ 'macrodeck.app:Deck.Inspector.Height' | translate }}</span>
+        <div class="stepper">
+          <button type="button" class="step-button"
+                  [attr.aria-label]="'macrodeck.app:Deck.Inspector.LessHeight' | translate"
+                  [disabled]="sizeDisabled(widget, 'h', -1)"
+                  (click)="resizeBy(widget, 'h', -1)">
+            <span class="step-sign" aria-hidden="true">-</span>
+          </button>
+          <span class="step-value" data-size-value="h">{{ widget.h }}</span>
+          <button type="button" class="step-button"
+                  [attr.aria-label]="'macrodeck.app:Deck.Inspector.MoreHeight' | translate"
+                  [disabled]="sizeDisabled(widget, 'h', 1)"
+                  (click)="resizeBy(widget, 'h', 1)">
+            <span class="step-sign" aria-hidden="true">+</span>
+          </button>
+        </div>
+      </div>
+
+      @if (widget.isPinned) {
+        <p class="lock-note">{{ 'macrodeck.app:Widgets.Grid.PinnedHintHeading' | translate }}</p>
+      }
+
+      <p class="fit-note" role="status">
+        @if (doesNotFit()) {
+          <span class="icon icon-x icon-sm" aria-hidden="true"></span>
+          <span>{{ 'macrodeck.app:Widgets.Grid.DoesNotFit' | translate }}</span>
+        }
+      </p>
+
+      <div class="actions">
+        <button type="button" class="action-button" (click)="widgetEdit.emit(widget)">
+          {{ 'macrodeck.app:Deck.Inspector.MoreOptions' | translate }}
+        </button>
+        <button type="button" class="action-button is-danger" (click)="widgetDelete.emit(widget.id)">
+          <span class="icon icon-trash icon-sm" aria-hidden="true"></span>
+          <span>{{ 'macrodeck.app:Deck.Inspector.DeleteWidget' | translate }}</span>
+        </button>
+      </div>
+    </section>
+  } @else if (selectionCount > 1) {
+    <section class="widget-block" aria-labelledby="deck-inspector-selection-heading">
+      <h2 class="widget-title selection-count" id="deck-inspector-selection-heading">{{ 'macrodeck.app:Deck.Inspector.SelectedCount' | translate:{ count: selectionCount } }}</h2>
+      <div class="actions">
+        <button type="button" class="action-button is-danger" (click)="selectionDelete.emit()">
+          <span class="icon icon-trash icon-sm" aria-hidden="true"></span>
+          <span>{{ 'macrodeck.app:Deck.Inspector.DeleteSelected' | translate:{ count: selectionCount } }}</span>
+        </button>
+      </div>
+    </section>
+  } @else {
+    <ng-container *ngTemplateOutlet="overview" />
+  }
+</div>

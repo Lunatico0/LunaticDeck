@@ -309,7 +309,8 @@ function parseSortMode(value: string | null): WidgetTypeSortMode {
   return value === 'alphabetical' || value === 'type' ? value : 'default';
 }
 
-function compareByDefaultOrder(a: WidgetTypeInfo, b: WidgetTypeInfo): number {
+/** The order the type selector lists types in by default; the deck palette lists them the same way. */
+export function compareByDefaultOrder(a: WidgetTypeInfo, b: WidgetTypeInfo): number {
   return defaultRank(a) - defaultRank(b) || compareIds(a.id, b.id);
 }
 

@@ -164,7 +164,7 @@ describe('UpdateCheckComponent', () => {
     const fixture = await createFixture();
 
     const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('Ready to install. Macro Deck restarts to finish.');
+    expect(text).toContain('Ready to install. LunaticDeck restarts to finish.');
     expect(text).not.toContain('Downloading and installing');
   });
 
@@ -177,8 +177,8 @@ describe('UpdateCheckComponent', () => {
     const fixture = await createFixture();
 
     const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('Ready to install. Macro Deck installs it when you quit.');
-    expect(text).not.toContain('Macro Deck will restart');
+    expect(text).toContain('Ready to install. LunaticDeck installs it when you quit.');
+    expect(text).not.toContain('LunaticDeck will restart');
     expect(text).toContain('View details');
   });
 

@@ -5,10 +5,12 @@ import { Router } from '@angular/router';
 import { GridWidget, WidgetType, computeCellDimensions, iconSizeBucket, parseWidgetData } from '@macro-deck/runtime';
 import { IconPrefetchService, ProfileService, WidgetClipboardService, WidgetStyleClipboardService } from '@shared';
 import { IconPackService } from '../../../services/icon-pack.service';
+import { NarrowMenuService } from '../../shell/narrow-menu.service';
 import { PortabilityService } from '../../../services/portability.service';
 import { WidgetSelectionService } from '../../../services/widget-selection.service';
 import { FileOpenService, FolderService } from '../../../services';
 import { DeckPageComponent } from './deck-page.component';
+import { DISPLAY_INITIAL_DATA, DISPLAY_PALETTE_ID } from '../../deck-editor/deck-palette/display-preset';
 import { provideLocalizationTesting } from '../../../../testing/localization-test-support';
 
 function widget(overrides: Partial<GridWidget> = {}): GridWidget {
@@ -28,6 +30,8 @@ describe('DeckPageComponent copy/cut/paste', () => {
     pasteWidget: jasmine.Spy;
     removeWidget: jasmine.Spy;
     widgetSpanError: jasmine.Spy;
+    setGridDimensions: jasmine.Spy;
+    selectedFolder: jasmine.Spy;
     isCurrentProfileLocked?: unknown;
   };
   let clipboard: WidgetClipboardService;
@@ -44,6 +48,7 @@ describe('DeckPageComponent copy/cut/paste', () => {
         { provide: IconPrefetchService, useValue: { prefetch: jasmine.createSpy('prefetch') } },
         { provide: FileOpenService, useValue: { pending: signal([]), claim: () => null } },
         { provide: Router, useValue: { navigate: jasmine.createSpy('navigate') } },
+        { provide: NarrowMenuService, useValue: { isNarrow: signal(false) } },
       ],
     });
     clipboard = TestBed.inject(WidgetClipboardService);
@@ -57,6 +62,8 @@ describe('DeckPageComponent copy/cut/paste', () => {
       pasteWidget: jasmine.createSpy('pasteWidget').and.resolveTo(widget({ id: 'new-widget' })),
       removeWidget: jasmine.createSpy('removeWidget').and.resolveTo({ success: true }),
       widgetSpanError: jasmine.createSpy('widgetSpanError').and.returnValue(null),
+      setGridDimensions: jasmine.createSpy('setGridDimensions').and.resolveTo({ success: true }),
+      selectedFolder: jasmine.createSpy('selectedFolder').and.returnValue({ cols: 5, rows: 3 }),
     };
   });
 
@@ -134,6 +141,19 @@ describe('DeckPageComponent copy/cut/paste', () => {
     expect((component as unknown as { deckError: () => string | null }).deckError()).toBe('too large');
   });
 
+  it('shows the warning of a grid that could not shrink and keeps the other axis as it was', async () => {
+    const component = createComponent();
+    folderStub.setGridDimensions.and.resolveTo({
+      success: false,
+      error: { code: 'GRID_TOO_SMALL', message: '2 widgets do not fit' },
+    });
+
+    await component.onColsChange(2);
+
+    expect(folderStub.setGridDimensions).toHaveBeenCalledWith(2, 3);
+    expect((component as unknown as { deckError: () => string | null }).deckError()).toBe('2 widgets do not fit');
+  });
+
   it('ignores paste when the clipboard is empty', async () => {
     const component = createComponent();
 
@@ -164,6 +184,7 @@ describe('DeckPageComponent application drop', () => {
         { provide: IconPrefetchService, useValue: { prefetch: jasmine.createSpy('prefetch') } },
         { provide: FileOpenService, useValue: { pending: signal([]), claim: () => null } },
         { provide: Router, useValue: router },
+        { provide: NarrowMenuService, useValue: { isNarrow: signal(false) } },
       ],
     });
 
@@ -286,6 +307,7 @@ describe('DeckPageComponent icon prefetch', () => {
         { provide: IconPrefetchService, useValue: { prefetch } },
         { provide: FileOpenService, useValue: { pending: signal([]), claim: () => null } },
         { provide: Router, useValue: { navigate: jasmine.createSpy('navigate') } },
+        { provide: NarrowMenuService, useValue: { isNarrow: signal(false) } },
       ],
     });
     const component = TestBed.createComponent(DeckPageComponent).componentInstance;
@@ -420,6 +442,7 @@ describe('DeckPageComponent keyboard shortcuts and batch actions', () => {
         { provide: IconPrefetchService, useValue: { prefetch: jasmine.createSpy('prefetch') } },
         { provide: FileOpenService, useValue: { pending: signal([]), claim: () => null } },
         { provide: Router, useValue: { navigate: jasmine.createSpy('navigate') } },
+        { provide: NarrowMenuService, useValue: { isNarrow: signal(false) } },
       ],
     });
     clipboard = TestBed.inject(WidgetClipboardService);
@@ -681,6 +704,7 @@ describe('DeckPageComponent copy and paste style', () => {
         { provide: IconPrefetchService, useValue: { prefetch: jasmine.createSpy('prefetch') } },
         { provide: FileOpenService, useValue: { pending: signal([]), claim: () => null } },
         { provide: Router, useValue: { navigate: jasmine.createSpy('navigate') } },
+        { provide: NarrowMenuService, useValue: { isNarrow: signal(false) } },
       ],
     });
     clipboard = TestBed.inject(WidgetClipboardService);
@@ -815,5 +839,372 @@ describe('DeckPageComponent copy and paste style', () => {
 
     expect(deckError(component)).toBeTruthy();
     expect(styleClipboard.style()).toBe('style-1');
+  });
+});
+
+describe('DeckPageComponent adding widgets from the palette', () => {
+  const COLS = 3;
+  const ROWS = 2;
+  let widgets: GridWidget[];
+  let folderStub: Record<string, jasmine.Spy>;
+  let router: { navigate: jasmine.Spy };
+  let narrow: ReturnType<typeof signal<boolean>>;
+  let placeholder: jasmine.Spy;
+  let cell: { x: number; y: number } | null;
+
+  interface GridProbe {
+    cellAtViewportPoint: () => { x: number; y: number } | null;
+    isCellTaken: () => boolean;
+    showExternalPlaceholder: jasmine.Spy;
+  }
+
+  function createComponent(): DeckPageComponent {
+    narrow = signal(false);
+    router = { navigate: jasmine.createSpy('navigate') };
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        ...provideLocalizationTesting(),
+        { provide: FolderService, useValue: folderStub },
+        { provide: ProfileService, useValue: { isCurrentProfileLocked: () => false, selectedProfileId: () => 'p1' } },
+        { provide: PortabilityService, useValue: {} },
+        { provide: IconPackService, useValue: {} },
+        { provide: IconPrefetchService, useValue: { prefetch: jasmine.createSpy('prefetch') } },
+        { provide: FileOpenService, useValue: { pending: signal([]), claim: () => null } },
+        { provide: Router, useValue: router },
+        { provide: NarrowMenuService, useValue: { isNarrow: narrow } },
+      ],
+    });
+    const component = TestBed.createComponent(DeckPageComponent).componentInstance;
+    placeholder = jasmine.createSpy('showExternalPlaceholder');
+    const grid: GridProbe = {
+      cellAtViewportPoint: () => cell,
+      isCellTaken: () => false,
+      showExternalPlaceholder: placeholder,
+    };
+    (component as unknown as { widgetGrid: GridProbe }).widgetGrid = grid;
+    return component;
+  }
+
+  function deckError(component: DeckPageComponent): string | null {
+    return (component as unknown as { deckError: () => string | null }).deckError();
+  }
+
+  type PaletteApi = {
+    onPaletteAdd(type: string): Promise<void>;
+    onPaletteDragMove(point: { type: string; x: number; y: number }): void;
+    onPaletteDrop(point: { type: string; x: number; y: number }): Promise<void>;
+    onPaletteDragCancel(): void;
+    stacked(): boolean;
+  };
+  const api = (component: DeckPageComponent): PaletteApi => component as unknown as PaletteApi;
+
+  beforeEach(() => {
+    cell = null;
+    widgets = [
+      widget({ id: 'w1', x: 0, y: 0, w: 1, h: 1 }),
+      widget({ id: 'w2', x: 1, y: 0, w: 2, h: 1 }),
+    ];
+    folderStub = {
+      selectedFolderId: jasmine.createSpy().and.returnValue('f1'),
+      selectedFolder: jasmine.createSpy().and.returnValue({ id: 'f1', cols: COLS, rows: ROWS }),
+      folders: jasmine.createSpy().and.returnValue([]),
+      currentWidgets: jasmine.createSpy().and.callFake(() => widgets),
+      currentCols: jasmine.createSpy().and.returnValue(COLS),
+      currentRows: jasmine.createSpy().and.returnValue(ROWS),
+      isLoading: jasmine.createSpy().and.returnValue(true),
+      commitWidgetLayout: jasmine.createSpy().and.resolveTo({ success: true }),
+      updateWidget: jasmine.createSpy().and.resolveTo(true),
+      addWidgetAt: jasmine.createSpy().and.callFake(async () => {
+        const created = widget({ id: 'created', x: 0, y: 1, w: 1, h: 1 });
+        widgets.push(created);
+        return created;
+      }),
+    };
+  });
+
+  it('a tap creates the widget in the first free slot and selects it without leaving the page', async () => {
+    const component = createComponent();
+    const selection = TestBed.inject(WidgetSelectionService);
+    TestBed.tick();
+
+    await api(component).onPaletteAdd(WidgetType.Clock);
+
+    // Row 0 is full (w1 at x0, w2 across x1 and x2), so the first free cell is the start of row 1.
+    expect(folderStub['addWidgetAt']).toHaveBeenCalledOnceWith(0, 1, WidgetType.Clock);
+    expect([...selection.ids()]).toEqual(['created']);
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(deckError(component)).toBeNull();
+  });
+
+  it('a drop on a free cell also selects the new widget instead of opening it', async () => {
+    cell = { x: 0, y: 1 };
+    const component = createComponent();
+    const selection = TestBed.inject(WidgetSelectionService);
+    TestBed.tick();
+    // The first change detection resets the view query that stands for the grid; put the probe back.
+    (component as unknown as { widgetGrid: GridProbe }).widgetGrid = {
+      cellAtViewportPoint: () => cell,
+      isCellTaken: () => false,
+      showExternalPlaceholder: placeholder,
+    };
+
+    await api(component).onPaletteDrop({ type: WidgetType.Clock, x: 10, y: 10 });
+
+    expect([...selection.ids()]).toEqual(['created']);
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('a tap on the Display creates an Action Button that starts as the display preset', async () => {
+    const component = createComponent();
+    TestBed.tick();
+
+    await api(component).onPaletteAdd(DISPLAY_PALETTE_ID);
+
+    expect(folderStub['addWidgetAt']).toHaveBeenCalledOnceWith(0, 1, WidgetType.ActionButton, DISPLAY_INITIAL_DATA);
+  });
+
+  it('dropping the Display on a free cell creates it there with the display preset', async () => {
+    cell = { x: 0, y: 1 };
+    const component = createComponent();
+    TestBed.tick();
+    (component as unknown as { widgetGrid: GridProbe }).widgetGrid = {
+      cellAtViewportPoint: () => cell,
+      isCellTaken: () => false,
+      showExternalPlaceholder: placeholder,
+    };
+
+    await api(component).onPaletteDrop({ type: DISPLAY_PALETTE_ID, x: 10, y: 10 });
+
+    expect(folderStub['addWidgetAt']).toHaveBeenCalledOnceWith(0, 1, WidgetType.ActionButton, DISPLAY_INITIAL_DATA);
+  });
+
+  it('a size change from the inspector goes through the same commit as the corner resize', async () => {
+    const component = createComponent();
+    const changes = new Map([['w1', { x: 0, y: 0, w: 2, h: 1 }]]);
+
+    await (component as unknown as { onLayoutCommit(c: typeof changes): Promise<void> }).onLayoutCommit(changes);
+
+    expect(folderStub['commitWidgetLayout']).toHaveBeenCalledOnceWith(changes);
+  });
+
+  it('More options of the inspector opens the full editor of the widget', () => {
+    const component = createComponent();
+
+    (component as unknown as { onWidgetEdit(w: GridWidget): void }).onWidgetEdit(widgets[0]);
+
+    expect(router.navigate).toHaveBeenCalledWith(['/deck/widgets', 'w1']);
+  });
+
+  describe('basics of an action button from the inspector', () => {
+    type BasicsApi = {
+      onWidgetLabelChange(e: { widgetId: string; label: string }): Promise<void>;
+      onWidgetIconChange(e: { widgetId: string; icon: { type: string; reference: string } | undefined }): Promise<void>;
+      onWidgetDisplayChange(e: { widgetId: string; changes: Record<string, unknown> }): Promise<void>;
+      onWidgetStateIconChange(e: { widgetId: string; stateId: string; icon: { type: string; reference: string } | undefined }): Promise<void>;
+    };
+    const basics = (component: DeckPageComponent): BasicsApi => component as unknown as BasicsApi;
+
+    beforeEach(() => {
+      widgets.push(widget({
+        id: 'btn', x: 0, y: 1, w: 1, h: 1,
+        data: { label: 'Mute', iconId: 'legacy', backgroundColor: '#123456' },
+      }));
+    });
+
+    it('saves the new label and keeps every other field of the widget', async () => {
+      const component = createComponent();
+
+      await basics(component).onWidgetLabelChange({ widgetId: 'btn', label: 'Mic' });
+
+      expect(folderStub['updateWidget']).toHaveBeenCalledOnceWith('btn', {
+        data: { label: 'Mic', iconId: 'legacy', backgroundColor: '#123456' },
+      });
+    });
+
+    it('saves a chosen icon as the icon object and drops the legacy iconId, as the host editor does', async () => {
+      const component = createComponent();
+
+      await basics(component).onWidgetIconChange({ widgetId: 'btn', icon: { type: 'icon-pack', reference: 'new' } });
+
+      expect(folderStub['updateWidget']).toHaveBeenCalledOnceWith('btn', {
+        data: { label: 'Mute', backgroundColor: '#123456', icon: { type: 'icon-pack', reference: 'new' } },
+      });
+    });
+
+    it('removing the icon drops both icon keys', async () => {
+      const component = createComponent();
+
+      await basics(component).onWidgetIconChange({ widgetId: 'btn', icon: undefined });
+
+      expect(folderStub['updateWidget']).toHaveBeenCalledOnceWith('btn', {
+        data: { label: 'Mute', backgroundColor: '#123456' },
+      });
+    });
+
+    it('saves the icon of one state and leaves the other states and the base icon alone', async () => {
+      widgets.push(widget({
+        id: 'multi', x: 0, y: 2, w: 1, h: 1,
+        data: {
+          label: 'Mic', iconId: 'base', stateMode: true,
+          states: [
+            { id: 's1', label: '', appearance: { iconId: 'old', backgroundColor: '#111111' } },
+            { id: 's2', label: 'Muted', appearance: { icon: { type: 'icon-pack', reference: 'keep' } } },
+          ],
+        },
+      }));
+      const component = createComponent();
+
+      await basics(component).onWidgetStateIconChange({ widgetId: 'multi', stateId: 's1', icon: { type: 'icon-pack', reference: 'new' } });
+
+      expect(folderStub['updateWidget']).toHaveBeenCalledOnceWith('multi', {
+        data: {
+          label: 'Mic', iconId: 'base', stateMode: true,
+          states: [
+            { id: 's1', label: '', appearance: { backgroundColor: '#111111', icon: { type: 'icon-pack', reference: 'new' } } },
+            { id: 's2', label: 'Muted', appearance: { icon: { type: 'icon-pack', reference: 'keep' } } },
+          ],
+        },
+      });
+    });
+
+    it('creates the appearance of a state that had none, and ignores an unknown widget', async () => {
+      widgets.push(widget({
+        id: 'multi', x: 0, y: 2, w: 1, h: 1,
+        data: { stateMode: true, states: [{ id: 's1', label: '' }] },
+      }));
+      const component = createComponent();
+
+      await basics(component).onWidgetStateIconChange({ widgetId: 'gone', stateId: 's1', icon: undefined });
+      expect(folderStub['updateWidget']).not.toHaveBeenCalled();
+
+      await basics(component).onWidgetStateIconChange({ widgetId: 'multi', stateId: 's1', icon: { type: 'icon-pack', reference: 'n' } });
+      expect(folderStub['updateWidget']).toHaveBeenCalledOnceWith('multi', {
+        data: { stateMode: true, states: [{ id: 's1', label: '', appearance: { icon: { type: 'icon-pack', reference: 'n' } } }] },
+      });
+    });
+
+    it('saves the changes of the Display inspector over the data of the widget, through updateWidget', async () => {
+      const component = createComponent();
+
+      await basics(component).onWidgetDisplayChange({ widgetId: 'btn', changes: { displayMode: 'value', displayValue: '{{ vars.a }}' } });
+
+      expect(folderStub['updateWidget']).toHaveBeenCalledOnceWith('btn', {
+        data: { label: 'Mute', iconId: 'legacy', backgroundColor: '#123456', displayMode: 'value', displayValue: '{{ vars.a }}' },
+      });
+    });
+
+    it('does nothing for a widget that is no longer in the folder', async () => {
+      const component = createComponent();
+      await basics(component).onWidgetDisplayChange({ widgetId: 'gone', changes: { emptyText: 'x' } });
+
+      await basics(component).onWidgetLabelChange({ widgetId: 'gone', label: 'x' });
+      await basics(component).onWidgetIconChange({ widgetId: 'gone', icon: undefined });
+
+      expect(folderStub['updateWidget']).not.toHaveBeenCalled();
+    });
+
+    it('Change action goes to the same editor route as More options', () => {
+      const component = createComponent();
+
+      (component as unknown as { onWidgetEdit(w: GridWidget): void }).onWidgetEdit(widgets[2]);
+
+      expect(router.navigate).toHaveBeenCalledWith(['/deck/widgets', 'btn']);
+    });
+  });
+
+  it('Delete of the inspector opens the existing confirmation, for one widget or for the selection', () => {
+    const component = createComponent();
+    const page = component as unknown as {
+      onWidgetDelete(id: string): void;
+      onBatchDelete(): void;
+      showDeleteConfirm: () => boolean;
+      widgetToDelete: () => string[] | null;
+    };
+
+    page.onWidgetDelete('w1');
+    expect(page.showDeleteConfirm()).toBeTrue();
+    expect(page.widgetToDelete()).toEqual(['w1']);
+
+    const selection = TestBed.inject(WidgetSelectionService);
+    TestBed.tick();
+    selection.setMany(['w1', 'w2'], false);
+    page.onBatchDelete();
+    expect(page.widgetToDelete()).toEqual(['w1', 'w2']);
+  });
+
+  it('a tap with no room creates nothing and shows the notice', async () => {
+    widgets.push(widget({ id: 'w3', x: 0, y: 1, w: 3, h: 1 }));
+    const component = createComponent();
+
+    await api(component).onPaletteAdd(WidgetType.Clock);
+
+    expect(folderStub['addWidgetAt']).not.toHaveBeenCalled();
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(deckError(component)).toBe('No free space for this widget. Make the grid bigger or move something.');
+  });
+
+  describe('dropping on the grid', () => {
+    it('creates the widget on the free cell under the pointer', async () => {
+      cell = { x: 2, y: 1 };
+      const component = createComponent();
+
+      await api(component).onPaletteDrop({ type: WidgetType.Weather, x: 300, y: 200 });
+
+      expect(folderStub['addWidgetAt']).toHaveBeenCalledOnceWith(2, 1, WidgetType.Weather);
+      expect(placeholder).toHaveBeenCalledWith(null, true);
+    });
+
+    it('creates nothing on an occupied cell', async () => {
+      cell = { x: 1, y: 0 };
+      const component = createComponent();
+
+      await api(component).onPaletteDrop({ type: WidgetType.Weather, x: 300, y: 50 });
+
+      expect(folderStub['addWidgetAt']).not.toHaveBeenCalled();
+      expect(router.navigate).not.toHaveBeenCalled();
+    });
+
+    it('creates nothing when the pointer is released off the grid', async () => {
+      cell = null;
+      const component = createComponent();
+
+      await api(component).onPaletteDrop({ type: WidgetType.Weather, x: 900, y: 900 });
+
+      expect(folderStub['addWidgetAt']).not.toHaveBeenCalled();
+    });
+
+    it('marks a free cell valid (teal) and an occupied one invalid (red) while the pointer moves', () => {
+      const component = createComponent();
+
+      cell = { x: 0, y: 1 };
+      api(component).onPaletteDragMove({ type: WidgetType.Clock, x: 10, y: 10 });
+      expect(placeholder).toHaveBeenCalledWith({ x: 0, y: 1, w: 1, h: 1 }, true);
+
+      cell = { x: 0, y: 0 };
+      api(component).onPaletteDragMove({ type: WidgetType.Clock, x: 10, y: 10 });
+      expect(placeholder).toHaveBeenCalledWith({ x: 0, y: 0, w: 1, h: 1 }, false);
+
+      cell = null;
+      api(component).onPaletteDragMove({ type: WidgetType.Clock, x: 10, y: 10 });
+      expect(placeholder).toHaveBeenCalledWith(null, true);
+    });
+
+    it('clears the marker when the drag is cancelled', () => {
+      const component = createComponent();
+
+      api(component).onPaletteDragCancel();
+
+      expect(placeholder).toHaveBeenCalledWith(null, true);
+    });
+  });
+
+  it('puts the inspector below the grid in a narrow window and beside it otherwise', () => {
+    const component = createComponent();
+    expect(api(component).stacked()).toBeFalse();
+
+    narrow.set(true);
+
+    expect(api(component).stacked()).toBeTrue();
   });
 });

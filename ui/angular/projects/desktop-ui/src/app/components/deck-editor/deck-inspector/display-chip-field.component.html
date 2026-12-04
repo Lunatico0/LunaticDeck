@@ -1,0 +1,41 @@
+<div class="chip-field">
+  <input #field class="field-input" type="text" role="combobox" autocomplete="off" spellcheck="false"
+         aria-autocomplete="list"
+         [attr.id]="inputId || null"
+         [attr.aria-label]="label"
+         [attr.placeholder]="placeholder || null"
+         [attr.aria-expanded]="open() ? 'true' : 'false'"
+         [attr.aria-controls]="open() ? listId : null"
+         [attr.aria-activedescendant]="open() && matches().length ? optionId(active()) : null"
+         [value]="text()"
+         (input)="onInput($event)"
+         (keydown)="onKeydown($event)"
+         (blur)="commit()" />
+
+  @if (open()) {
+    <ul class="picker" role="listbox" [id]="listId" [attr.aria-label]="'macrodeck.app:Deck.Inspector.Display.Variables' | translate">
+      @for (name of matches(); track name; let i = $index) {
+        <li class="picker-option" role="option" [id]="optionId(i)"
+            [class.is-active]="i === active()"
+            [attr.aria-selected]="i === active() ? 'true' : 'false'"
+            (mousedown)="$event.preventDefault()"
+            (click)="choose(name)">{{ name }}</li>
+      } @empty {
+        <li class="picker-empty">{{ 'macrodeck.app:Deck.Inspector.Display.NoVariables' | translate }}</li>
+      }
+    </ul>
+  }
+
+  @if (hasChips()) {
+    <!-- A preview of what the field says: the same text, with each variable drawn as a chip. -->
+    <p class="chips" aria-hidden="true">
+      @for (segment of segments(); track $index) {
+        @if (segment.kind === 'chip') {
+          <span class="chip">{{ '{' + segment.name + '}' }}</span>
+        } @else {
+          <span class="chip-text">{{ segment.text }}</span>
+        }
+      }
+    </p>
+  }
+</div>

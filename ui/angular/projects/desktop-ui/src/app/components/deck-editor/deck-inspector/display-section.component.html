@@ -1,0 +1,136 @@
+<div class="display-section">
+  <h3 class="section-heading">{{ 'macrodeck.app:Deck.Inspector.Display.ShowHeading' | translate }}</h3>
+  <div class="segmented" data-group="mode" role="radiogroup" [attr.aria-label]="'macrodeck.app:Deck.Inspector.Display.ModeGroup' | translate">
+    @for (option of modes; track option.mode) {
+      <button type="button" class="segment" role="radio"
+              [attr.data-mode]="option.mode"
+              [attr.aria-checked]="mode() === option.mode ? 'true' : 'false'"
+              [class.is-selected]="mode() === option.mode"
+              (click)="selectMode(option.mode)">{{ option.key | translate }}</button>
+    }
+  </div>
+
+  @switch (mode()) {
+    @case ('image') {
+      <div class="field" data-field="file">
+        <label class="field-label" [attr.for]="idOf('file')">{{ 'macrodeck.app:Deck.Inspector.Display.FilePath' | translate }}</label>
+        <input class="text-input" type="text" spellcheck="false" autocomplete="off"
+               [attr.id]="idOf('file')"
+               [attr.aria-describedby]="idOf('file-help')"
+               [value]="displayValue()"
+               (keydown.enter)="commitFile($event)"
+               (blur)="commitFile($event)" />
+        <p class="help" [attr.id]="idOf('file-help')">{{ 'macrodeck.app:Deck.Inspector.Display.FilePathHelp' | translate }}</p>
+      </div>
+    }
+    @case ('value') {
+      <div class="field" data-field="value">
+        <label class="field-label" [attr.for]="idOf('value')">{{ 'macrodeck.app:Deck.Inspector.Display.Value' | translate }}</label>
+        <app-display-chip-field
+          [inputId]="idOf('value')"
+          [label]="'macrodeck.app:Deck.Inspector.Display.Value' | translate"
+          [value]="displayValue()"
+          [variables]="variableNames()"
+          (valueChange)="setValue($event)" />
+      </div>
+    }
+    @case ('progress') {
+      <div class="field" data-field="value">
+        <label class="field-label" [attr.for]="idOf('value')">{{ 'macrodeck.app:Deck.Inspector.Display.Value' | translate }}</label>
+        <app-display-chip-field
+          [inputId]="idOf('value')"
+          [label]="'macrodeck.app:Deck.Inspector.Display.Value' | translate"
+          [value]="displayValue()"
+          [variables]="variableNames()"
+          (valueChange)="setValue($event)" />
+        <p class="help">{{ 'macrodeck.app:Deck.Inspector.Display.ProgressHelp' | translate }}</p>
+      </div>
+    }
+    @default {
+      <section class="lines" data-section="lines">
+        <h3 class="section-heading">{{ 'macrodeck.app:Deck.Inspector.Display.LinesHeading' | translate }}</h3>
+        @for (line of lines(); track $index; let i = $index) {
+          <div class="line" data-line>
+            <div class="line-head">
+              <span class="line-name">{{ 'macrodeck.app:Deck.Inspector.Display.Line' | translate:{ number: i + 1 } }}</span>
+              <div class="size-toggle" role="group" [attr.aria-label]="'macrodeck.app:Deck.Inspector.Display.SizeGroup' | translate:{ number: i + 1 }">
+                <button type="button" class="size-button" [class.is-selected]="line.size === 'large'"
+                        [attr.aria-pressed]="line.size === 'large' ? 'true' : 'false'"
+                        (click)="setSize(i, 'large')">{{ 'macrodeck.app:Deck.Inspector.Display.SizeLarge' | translate }}</button>
+                <button type="button" class="size-button" [class.is-selected]="line.size === 'small'"
+                        [attr.aria-pressed]="line.size === 'small' ? 'true' : 'false'"
+                        (click)="setSize(i, 'small')">{{ 'macrodeck.app:Deck.Inspector.Display.SizeSecondary' | translate }}</button>
+              </div>
+              @if (i > 0) {
+                <button type="button" class="remove-button"
+                        [attr.aria-label]="'macrodeck.app:Deck.Inspector.Display.RemoveLine' | translate:{ number: i + 1 }"
+                        (click)="remove(i)">
+                  <span class="icon icon-x icon-sm" aria-hidden="true"></span>
+                </button>
+              }
+            </div>
+            <app-display-chip-field
+              [label]="'macrodeck.app:Deck.Inspector.Display.Line' | translate:{ number: i + 1 }"
+              [value]="line.text"
+              [variables]="variableNames()"
+              (valueChange)="setLine(i, $event)" />
+          </div>
+        }
+        @if (canAddLine()) {
+          <button type="button" class="add-button" data-action="add-line" (click)="add()">
+            <span class="icon icon-plus icon-sm" aria-hidden="true"></span>
+            <span>{{ 'macrodeck.app:Deck.Inspector.Display.AddLine' | translate }}</span>
+          </button>
+        }
+      </section>
+    }
+  }
+
+  <h3 class="section-heading">{{ 'macrodeck.app:Deck.Inspector.Display.SourceHeading' | translate }}</h3>
+  <div class="segmented" data-group="source" role="radiogroup" [attr.aria-label]="'macrodeck.app:Deck.Inspector.Display.SourceGroup' | translate">
+    @for (option of sourceOptions; track option.source) {
+      <button type="button" class="segment" role="radio"
+              [attr.data-source]="option.source"
+              [attr.aria-checked]="source() === option.source ? 'true' : 'false'"
+              [class.is-selected]="source() === option.source"
+              (click)="selectSource(option.source)">{{ option.key | translate }}</button>
+    }
+  </div>
+  @if (source() === 'script') {
+    <div class="script-fields" data-field="script">
+      @if (scripts().length === 0) {
+        <p class="help">{{ 'macrodeck.app:Deck.Inspector.Display.NoScripts' | translate }}</p>
+      } @else {
+        <div class="field">
+          <label class="field-label" [attr.for]="idOf('script')">{{ 'macrodeck.app:Deck.Inspector.Display.ScriptLabel' | translate }}</label>
+          <select class="text-input" [attr.id]="idOf('script')" (change)="chooseScript($event)">
+            <option value="" [selected]="scriptId() === ''">{{ 'macrodeck.app:Deck.Inspector.Display.ScriptChoose' | translate }}</option>
+            @for (script of scripts(); track script.id) {
+              <option [value]="script.id" [selected]="script.id === scriptId()">{{ script.name }}</option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label" [attr.for]="idOf('interval')">{{ 'macrodeck.app:Deck.Inspector.Display.IntervalLabel' | translate }}</label>
+          <select class="text-input" [attr.id]="idOf('interval')" (change)="chooseInterval($event)">
+            @for (option of intervals; track option.seconds) {
+              <option [value]="option.seconds" [selected]="option.seconds === interval()">{{ option.key | translate }}</option>
+            }
+          </select>
+        </div>
+      }
+    </div>
+  }
+  <p class="help">{{ 'macrodeck.app:Deck.Inspector.Display.SourceHelp' | translate }}</p>
+  <p class="help">{{ 'macrodeck.app:Deck.Inspector.Display.SourceHelpScript' | translate }}</p>
+
+  <div class="field" data-field="empty">
+    <h3 class="section-heading">{{ 'macrodeck.app:Deck.Inspector.Display.EmptyHeading' | translate }}</h3>
+    <label class="field-label" [attr.for]="idOf('empty')">{{ 'macrodeck.app:Deck.Inspector.Display.EmptyText' | translate }}</label>
+    <input class="text-input" type="text" autocomplete="off"
+           [attr.id]="idOf('empty')"
+           [value]="emptyText()"
+           (keydown.enter)="commitEmpty($event)"
+           (blur)="commitEmpty($event)" />
+  </div>
+</div>

@@ -196,7 +196,7 @@ describe('AdbSettingsComponent', () => {
     const fixture = await create();
 
     const row = Array.from(fixture.nativeElement.querySelectorAll('shared-settings-row') as NodeListOf<HTMLElement>)
-      .find(candidate => candidate.textContent!.includes('Stop ADB server when Macro Deck exits'))!;
+      .find(candidate => candidate.textContent!.includes('Stop ADB server when LunaticDeck exits'))!;
     expect(row.textContent).toContain('Android Studio');
     const toggle = row.querySelector('shared-toggle-switch .ts-input') as HTMLInputElement;
     expect(toggle.checked).toBeFalse();
@@ -295,7 +295,7 @@ describe('AdbSettingsComponent', () => {
     await fixture.componentInstance.connectOverWifi();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('Macro Deck could not connect to 192.168.1.20:5555');
+    expect(fixture.nativeElement.textContent).toContain('LunaticDeck could not connect to 192.168.1.20:5555');
     expect(fixture.nativeElement.textContent).toContain('Connection refused');
     expect(fixture.componentInstance.connectDraft()).toBe('192.168.1.20:5555');
   });

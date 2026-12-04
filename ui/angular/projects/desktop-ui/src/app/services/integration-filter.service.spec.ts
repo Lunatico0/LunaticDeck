@@ -19,7 +19,6 @@ describe('IntegrationFilterService', () => {
     const service = create();
 
     expect(service.status()).toBe('all');
-    expect(service.type()).toBe('all');
     expect(service.issues()).toBe('all');
     expect(service.capabilities()).toEqual([]);
     expect(service.hasActiveFilters()).toBeFalse();
@@ -28,7 +27,6 @@ describe('IntegrationFilterService', () => {
   it('restores the selection a previous run left behind', () => {
     const previous = create();
     previous.status.set('enabled');
-    previous.type.set('external');
     previous.issues.set('has');
     previous.toggleCapability('weather');
     TestBed.tick();
@@ -36,7 +34,6 @@ describe('IntegrationFilterService', () => {
     const restored = create();
 
     expect(restored.status()).toBe('enabled');
-    expect(restored.type()).toBe('external');
     expect(restored.issues()).toBe('has');
     expect(restored.capabilities()).toEqual(['weather']);
   });
@@ -53,7 +50,6 @@ describe('IntegrationFilterService', () => {
   it('drops values that are not selectable instead of filtering by them', () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
       status: 'archived',
-      type: 'external',
       issues: 7,
       capabilities: ['weather', 42],
     }));
@@ -62,8 +58,17 @@ describe('IntegrationFilterService', () => {
 
     expect(service.status()).toBe('all');
     expect(service.issues()).toBe('all');
-    expect(service.type()).toBe('external');
     expect(service.capabilities()).toEqual(['weather']);
+  });
+
+  it('ignores a type an older version saved: it filters nothing and is not written back', () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ type: 'internal' }));
+
+    const service = create();
+    TestBed.tick();
+
+    expect(service.hasActiveFilters()).toBeFalse();
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}').type).toBeUndefined();
   });
 
   it('clears every facet at once', () => {

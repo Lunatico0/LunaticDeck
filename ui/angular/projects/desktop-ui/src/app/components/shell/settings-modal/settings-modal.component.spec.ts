@@ -1,10 +1,13 @@
-import { provideZonelessChangeDetection, signal } from '@angular/core';
+import { Component, provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
 import { EMPTY, Subject } from 'rxjs';
-import { DeveloperSettingsChangedEvent, LogEntryLevel } from '@macro-deck/runtime';
-import { ApiService, LocalizationService } from '@shared';
+import { AppStrings, BackupSummary, DeveloperSettingsChangedEvent, LogEntryLevel } from '@macro-deck/runtime';
+import { ApiService, LocalizationService, ToastService } from '@shared';
+import { BackupService } from '../../../services/backup.service';
 import { SettingsModalService } from '../../../services/settings-modal.service';
-import { SETTINGS_RAIL_COLLAPSED_KEY, SettingsModalComponent } from './settings-modal.component';
+import { UpdateService } from '../../../services/update.service';
+import { SettingsModalComponent } from './settings-modal.component';
 import { provideColorPaletteTesting } from '../../../../testing/color-palette-test-support';
 
 const TLS_DEFAULTS = {
@@ -52,19 +55,23 @@ const ENGLISH_SETTINGS_LABELS: Record<string, string> = {
   'macrodeck:Settings.Logging': 'Logging',
   'macrodeck:Settings.Developer': 'Developer',
   'macrodeck:Settings.About': 'About',
+  'macrodeck.app:Settings.Page.Back': 'Volver a Ajustes',
+  'macrodeck.app:Settings.Page.MoreOptions': 'Más opciones',
+  'macrodeck.app:Settings.Page.DevToolsLabel': 'Mostrar herramientas de desarrollo',
 };
 
-class FakeMediaQueryList extends EventTarget {
-  matches = false;
+@Component({ standalone: true, template: '' })
+class BlankPageComponent {}
 
-  constructor(readonly media: string) {
-    super();
-  }
+const SETTINGS_ROUTES = [
+  { path: 'deck', component: BlankPageComponent },
+  { path: 'settings', component: BlankPageComponent },
+  { path: 'settings/:category', component: BlankPageComponent },
+];
 
-  emit(matches: boolean): void {
-    this.matches = matches;
-    this.dispatchEvent(Object.assign(new Event('change'), { matches }));
-  }
+/** Lets the router finish the navigation a category change started. */
+async function navigated(): Promise<void> {
+  await new Promise(resolve => setTimeout(resolve));
 }
 
 describe('SettingsModalComponent', () => {
@@ -72,18 +79,9 @@ describe('SettingsModalComponent', () => {
   let component: SettingsModalComponent;
   let service: SettingsModalService;
   let api: jasmine.SpyObj<ApiService>;
-  let narrowQuery: FakeMediaQueryList;
-
-  afterEach(() => localStorage.clear());
 
   beforeEach(async () => {
-    localStorage.clear();
     localStorage.setItem('md.localization.translations', JSON.stringify(ENGLISH_SETTINGS_LABELS));
-
-    narrowQuery = new FakeMediaQueryList('(max-width: 768px)');
-    const realMatchMedia = window.matchMedia.bind(window);
-    spyOn(window, 'matchMedia').and.callFake((query: string) =>
-      query === narrowQuery.media ? (narrowQuery as unknown as MediaQueryList) : realMatchMedia(query));
 
     api = jasmine.createSpyObj<ApiService>('ApiService', [
       'getAppearanceSettings',
@@ -104,6 +102,11 @@ describe('SettingsModalComponent', () => {
       'getLocalization',
       'updateLocalizationSettings',
       'getMigrationSources',
+      'getAutostartSettings',
+      'updateAutostartSettings',
+      'getConnectionInfo',
+      'updateNetworkSettings',
+      'createBackup',
     ]);
     // DeveloperModeService reads this in a constructor effect, so every category in the modal
     // needs it - createSpyObj only stubs methods, never signal-valued properties.
@@ -161,184 +164,349 @@ describe('SettingsModalComponent', () => {
       success: true, error: null, culture: 'en', fallbackCulture: 'en', followSystem: false,
     });
     api.getMigrationSources.and.resolveTo({ sources: [] });
+    api.getAutostartSettings.and.resolveTo({ supported: true, enabled: false, openMinimized: false });
+    api.updateAutostartSettings.and.resolveTo({ success: true, error: null, supported: true, enabled: true, openMinimized: false });
+    api.getConnectionInfo.and.resolveTo({
+      instanceName: 'PC',
+      endpoints: [{ address: '192.168.1.20', port: 8193, ssl: false }],
+      publicListenerUnavailable: false,
+      version: '1.0.0',
+    });
+    api.createBackup.and.resolveTo({ success: true } as never);
 
     await TestBed.configureTestingModule({
       imports: [SettingsModalComponent],
-      providers: [provideZonelessChangeDetection(), ...provideColorPaletteTesting(), { provide: ApiService, useValue: api }],
+      providers: [provideZonelessChangeDetection(), provideRouter(SETTINGS_ROUTES), ...provideColorPaletteTesting(), { provide: ApiService, useValue: api }],
     }).compileComponents();
 
     service = TestBed.inject(SettingsModalService);
-    service.open('appearance');
+    await TestBed.inject(Router).navigateByUrl('/settings');
 
     fixture = TestBed.createComponent(SettingsModalComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });
 
-  it('renders the category rail and the appearance section by default', () => {
-    const railButtons = fixture.nativeElement.querySelectorAll('.settings-nav__item');
-    expect(railButtons.length).toBe(16);
-    expect(fixture.nativeElement.querySelector('app-appearance-settings')).toBeTruthy();
-    expect(fixture.nativeElement.querySelector('.settings-modal__title')?.textContent).toContain('Appearance');
-  });
 
-  it('announces a pending port restart under the header of every category', async () => {
-    await fixture.whenStable();
-    fixture.detectChanges();
+  afterEach(() => localStorage.clear());
 
-    const banner = fixture.nativeElement.querySelector('.settings-modal__restart');
-    expect(banner).not.toBeNull();
-    expect(banner.textContent).toContain('9100');
+  const el = (): HTMLElement => fixture.nativeElement;
 
-    (banner.querySelector('shared-button button') as HTMLButtonElement).click();
-    await fixture.whenStable();
-
-    expect(api.restartApplication).toHaveBeenCalledTimes(1);
-  });
-
-  it('explains instead of offering a restart the host cannot perform', async () => {
-    api.getNetworkSettings.and.resolveTo({
-      publicPort: 9100,
-      defaultPublicPort: 8193,
-      activePublicPort: 8193,
-      overriddenByEnvironment: false,
-      configuredPortIgnored: false,
-      publicListenerUnavailable: false,
-      restartRequired: true,
-      restartSupported: false,
-      restartUnsupportedReason: 'Restarting is only available in the installed desktop app',
-      minimumPublicPort: 1024,
-      maximumPublicPort: 65535,
-      ...TLS_DEFAULTS,
-    });
-    const standalone = TestBed.createComponent(SettingsModalComponent);
-    standalone.detectChanges();
-    await standalone.whenStable();
-    standalone.detectChanges();
-
-    const banner = standalone.nativeElement.querySelector('.settings-modal__restart');
-    expect(banner.textContent).toContain('only available in the installed desktop app');
-    expect(banner.querySelector('shared-button')).toBeNull();
-  });
-
-  it('exposes a close affordance labelled for assistive tech', () => {
-    const close = fixture.nativeElement.querySelector('.settings-modal__close') as HTMLElement;
-    expect(close).toBeTruthy();
-    expect(close.getAttribute('aria-label')).toBe('Close settings');
-  });
-
-  it('switches the active category through the service', () => {
-    component.selectCategory('security');
-    expect(service.activeCategory()).toBe('security');
-    expect(component.activeLabel()).toBe('Security');
-  });
-
-  it('renders the backups section when its category is selected', async () => {
-    component.selectCategory('backups');
+  async function settle(): Promise<void> {
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
+  }
 
-    expect(component.activeLabel()).toBe('Backups');
-    expect(fixture.nativeElement.querySelector('app-backups-settings')).toBeTruthy();
-  });
+  async function goTo(url: string): Promise<void> {
+    await TestBed.inject(Router).navigateByUrl(url);
+    await settle();
+  }
 
-  it('renders the migration section when its category is selected', () => {
-    component.selectCategory('migration');
-    fixture.detectChanges();
+  async function recreate(url: string, developerMode = false): Promise<void> {
+    api.getDeveloperSettings.and.resolveTo({ enabled: developerMode });
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [SettingsModalComponent],
+      providers: [provideZonelessChangeDetection(), provideRouter(SETTINGS_ROUTES), ...provideColorPaletteTesting(), { provide: ApiService, useValue: api }],
+    }).compileComponents();
+    service = TestBed.inject(SettingsModalService);
+    await TestBed.inject(Router).navigateByUrl(url);
+    fixture = TestBed.createComponent(SettingsModalComponent);
+    component = fixture.componentInstance;
+    await settle();
+  }
 
-    expect(component.activeLabel()).toBe('Migration');
-    expect(fixture.nativeElement.querySelector('app-migration-settings')).toBeTruthy();
-  });
+  async function openAdvanced(): Promise<void> {
+    el().querySelector<HTMLButtonElement>('.settings-advanced__toggle')!.click();
+    await settle();
+  }
 
-  it('re-labels the rail in place when the language changes', async () => {
-    const rail = (): (string | undefined)[] =>
-      [...fixture.nativeElement.querySelectorAll('.settings-nav__item')].map(
-        (item: Element) => item.textContent?.trim());
+  describe('overview', () => {
+    it('shows the overview at /settings and no detail', async () => {
+      await settle();
 
-    expect(rail()).toContain('Appearance');
-
-    // The surface is already on screen: a language change has to re-label what is rendered, not just
-    // what is rendered next. Nothing re-opens the modal and no new request is made for the tree.
-    api.getLocalization.and.resolveTo({
-      culture: 'de',
-      fallbackCulture: 'en',
-      translations: {
-        ...ENGLISH_SETTINGS_LABELS,
-        'macrodeck:Settings.Appearance': 'Darstellung',
-        'macrodeck:Settings.Language': 'Sprache',
-        'macrodeck:Settings.Advanced': 'Erweitert',
-      },
-      availableCultures: ['de', 'en'],
-      followSystem: false,
+      expect(el().querySelector('.settings-page__overview')).toBeTruthy();
+      expect(el().querySelector('.settings-page__detail')).toBeNull();
+      expect(el().querySelectorAll('.settings-card').length).toBe(4);
     });
 
-    await TestBed.inject(LocalizationService).loadFromHost();
-    fixture.detectChanges();
-    await fixture.whenStable();
+    it('is a page, not a dialog, and has no rail', async () => {
+      await settle();
 
-    expect(rail()).toContain('Darstellung');
-    expect(rail()).toContain('Sprache');
-    expect(rail()).not.toContain('Appearance');
+      expect(el().querySelector('shared-modal')).toBeNull();
+      expect(el().querySelector('.settings-modal__rail')).toBeNull();
+      expect(el().querySelector('shared-settings-nav')).toBeNull();
+      expect(el().querySelector('.settings-modal__rail-toggle')).toBeNull();
+    });
+
+    it('opens the full category from each "More options" link', async () => {
+      await settle();
+      const categories = [...el().querySelectorAll<HTMLButtonElement>('.settings-card__more')]
+        .map(link => link.dataset['category']);
+
+      expect(categories).toEqual(['startup', 'network', 'about', 'backups']);
+
+      for (const category of categories) {
+        el().querySelector<HTMLButtonElement>(`.settings-card__more[data-category="${category}"]`)!.click();
+        await navigated();
+        expect(TestBed.inject(Router).url).toBe(`/settings/${category}`);
+        await goTo('/settings');
+      }
+    });
+
+    it('starts the Avanzado section folded and lists the categories when opened', async () => {
+      await settle();
+      const toggle = el().querySelector<HTMLButtonElement>('.settings-advanced__toggle')!;
+
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      expect(el().querySelectorAll('.settings-advanced__row').length).toBe(0);
+
+      await openAdvanced();
+
+      expect(toggle.getAttribute('aria-expanded')).toBe('true');
+      expect([...el().querySelectorAll<HTMLElement>('.settings-advanced__row')].map(row => row.dataset['category']))
+        .toEqual(['appearance', 'security', 'usb', 'license', 'ai-clients', 'adb', 'http', 'logging', 'developer', 'migration', 'about']);
+    });
+
+    it('opens a category from its Avanzado row', async () => {
+      await settle();
+      await openAdvanced();
+
+      el().querySelector<HTMLButtonElement>('.settings-advanced__row[data-category="adb"]')!.click();
+      await navigated();
+
+      expect(TestBed.inject(Router).url).toBe('/settings/adb');
+    });
+
+    it('asks to confirm before the dev-tools switch turns developer mode on', async () => {
+      await settle();
+      await openAdvanced();
+      api.updateDeveloperSettings.and.resolveTo({ enabled: true });
+
+      el().querySelector<HTMLInputElement>('.settings-advanced__devtools input')!.click();
+      await settle();
+
+      expect(api.updateDeveloperSettings).not.toHaveBeenCalled();
+      expect(el().querySelector('shared-confirmation-modal')).toBeTruthy();
+
+      component.confirmDevTools();
+      await settle();
+
+      expect(api.updateDeveloperSettings).toHaveBeenCalledWith({ enabled: true });
+    });
+
+    it('turns developer mode off straight from the switch', async () => {
+      api.updateDeveloperSettings.and.resolveTo({ enabled: false });
+      await recreate('/settings', true);
+      await openAdvanced();
+
+      el().querySelector<HTMLInputElement>('.settings-advanced__devtools input')!.click();
+      await settle();
+
+      expect(api.updateDeveloperSettings).toHaveBeenCalledWith({ enabled: false });
+    });
+
+    it('turns autostart on from the General card', async () => {
+      await settle();
+
+      el().querySelector<HTMLInputElement>('.settings-card__autostart input')!.click();
+      await settle();
+
+      expect(api.updateAutostartSettings).toHaveBeenCalledWith({ enabled: true, openMinimized: false });
+    });
+
+    it('shows the address and the port of the network', async () => {
+      await settle();
+
+      expect(el().textContent).toContain('192.168.1.20');
+      expect(el().textContent).toContain('8193');
+    });
   });
 
-  it('renders the language section when its category is selected', () => {
-    component.selectCategory('language');
-    fixture.detectChanges();
+  describe('detail', () => {
+    it('shows the detail of /settings/adb with the back button', async () => {
+      await goTo('/settings/adb');
 
-    expect(component.activeLabel()).toBe('Language');
-    expect(fixture.nativeElement.querySelector('app-language-settings')).toBeTruthy();
+      expect(el().querySelector('.settings-page__overview')).toBeNull();
+      expect(el().querySelector('app-adb-settings')).toBeTruthy();
+      expect(el().querySelector('.settings-page__back')?.textContent).toContain('Volver a Ajustes');
+    });
+
+    it('goes back to the overview', async () => {
+      await goTo('/settings/adb');
+
+      el().querySelector<HTMLButtonElement>('.settings-page__back')!.click();
+      await navigated();
+      await settle();
+
+      expect(TestBed.inject(Router).url).toBe('/settings');
+      expect(el().querySelector('.settings-page__overview')).toBeTruthy();
+    });
+
+    it('shows the title of the category and follows the URL', async () => {
+      await goTo('/settings/logging');
+
+      expect(el().querySelector('.settings-page__title')?.textContent).toContain('Logging');
+      expect(el().querySelector('app-logging-settings')).toBeTruthy();
+    });
+
+    it('renders the backups section deferred', async () => {
+      await goTo('/settings/backups');
+      await settle();
+
+      expect(el().querySelector('app-backups-settings')).toBeTruthy();
+    });
+
+    it('renders the migration, language and developer sections', async () => {
+      await goTo('/settings/migration');
+      expect(el().querySelector('app-migration-settings')).toBeTruthy();
+      await goTo('/settings/language');
+      expect(el().querySelector('app-language-settings')).toBeTruthy();
+      await goTo('/settings/developer');
+      expect(el().querySelector('app-developer-settings')).toBeTruthy();
+    });
+
+    it('does not render Devices, which has its own page', async () => {
+      await goTo('/settings/appearance');
+
+      expect(el().querySelector('app-devices-settings')).toBeNull();
+    });
   });
 
-  it('groups the categories and keeps About apart from the configuration groups', () => {
-    const groups = Array.from(
-      fixture.nativeElement.querySelectorAll('.settings-nav__group'),
-    ) as HTMLElement[];
+  describe('restart notice', () => {
+    it('shows the pending port restart in the overview and in a detail', async () => {
+      await settle();
+      const banner = (): HTMLElement | null => el().querySelector('.settings-modal__restart');
 
-    expect(groups.map(group => group.querySelector('.settings-nav__group-label')?.textContent?.trim()))
-      .toEqual(['General', 'Connectivity', 'Privacy & Security', 'Backup & Data', 'Advanced', undefined]);
+      expect(banner()?.textContent).toContain('9100');
 
-    expect(groups.map(group => Array.from(group.querySelectorAll('.settings-nav__item'))
-      .map(item => item.textContent?.trim())))
-      .toEqual([
-        ['Appearance', 'Startup', 'Language'],
-        ['Network', 'Devices', 'USB connections', 'Companion App', 'AI clients'],
-        ['Security'],
-        ['Backups', 'Migration'],
-        ['ADB', 'HTTP', 'Logging', 'Developer'],
-        ['About'],
-      ]);
+      await goTo('/settings/adb');
+      expect(banner()?.textContent).toContain('9100');
 
-    expect(groups[5].classList).toContain('settings-nav__group--divided');
+      banner()!.querySelector<HTMLButtonElement>('shared-button button')!.click();
+      await settle();
+      expect(api.restartApplication).toHaveBeenCalledTimes(1);
+    });
+
+    it('explains instead of offering a restart the host cannot perform', async () => {
+      api.getNetworkSettings.and.resolveTo({
+        publicPort: 9100,
+        defaultPublicPort: 8193,
+        activePublicPort: 8193,
+        overriddenByEnvironment: false,
+        configuredPortIgnored: false,
+        publicListenerUnavailable: false,
+        restartRequired: true,
+        restartSupported: false,
+        restartUnsupportedReason: 'Restarting is only available in the installed desktop app',
+        minimumPublicPort: 1024,
+        maximumPublicPort: 65535,
+        ...TLS_DEFAULTS,
+      });
+      const standalone = TestBed.createComponent(SettingsModalComponent);
+      standalone.detectChanges();
+      await standalone.whenStable();
+      standalone.detectChanges();
+
+      const banner = standalone.nativeElement.querySelector('.settings-modal__restart');
+      expect(banner.textContent).toContain('only available in the installed desktop app');
+      expect(banner.querySelector('shared-button')).toBeNull();
+    });
   });
 
-  it('gives USB connections its own USB icon', () => {
-    const items = Array.from(fixture.nativeElement.querySelectorAll('.settings-nav__item')) as HTMLElement[];
-    const usb = items.find(item => item.textContent?.trim() === 'USB connections');
+  describe('export backup', () => {
+    let backups: BackupService;
+    let toast: jasmine.Spy;
+    const created = { id: 'b1', name: 'Backup b1' } as BackupSummary;
 
-    expect(usb?.querySelector('.icon-usb')).toBeTruthy();
-  });
+    beforeEach(() => {
+      backups = TestBed.inject(BackupService);
+      toast = spyOn(TestBed.inject(ToastService), 'show');
+      spyOn(backups, 'createBackup').and.resolveTo({ ok: true, backup: created });
+      spyOn(backups, 'downloadBackup').and.resolveTo({ status: 'canceled' });
+    });
 
-  it('renders the logging section when its category is selected', () => {
-    component.selectCategory('logging');
-    fixture.detectChanges();
+    it('creates the backup and then offers it for saving', async () => {
+      await component.exportBackup();
 
-    expect(component.activeLabel()).toBe('Logging');
-    expect(fixture.nativeElement.querySelector('app-logging-settings')).toBeTruthy();
+      expect(backups.createBackup).toHaveBeenCalledTimes(1);
+      expect(backups.downloadBackup).toHaveBeenCalledOnceWith(created);
+    });
+
+    it('shows the host error and does not download when the create fails', async () => {
+      (backups.createBackup as jasmine.Spy).and.resolveTo({ ok: false, error: 'Disk full' });
+
+      await component.exportBackup();
+
+      expect(toast).toHaveBeenCalledOnceWith('Disk full', { variant: 'error' });
+      expect(backups.downloadBackup).not.toHaveBeenCalled();
+    });
+
+    it('shows nothing and does not download when the create is cancelled', async () => {
+      (backups.createBackup as jasmine.Spy).and.resolveTo({ ok: false, error: 'Cancelled', cancelled: true });
+
+      await component.exportBackup();
+
+      expect(toast).not.toHaveBeenCalled();
+      expect(backups.downloadBackup).not.toHaveBeenCalled();
+    });
+
+    it('shows an error when the host reports success without the backup', async () => {
+      (backups.createBackup as jasmine.Spy).and.resolveTo({ ok: true });
+
+      await component.exportBackup();
+
+      expect(toast).toHaveBeenCalledTimes(1);
+      expect(toast.calls.mostRecent().args[1]).toEqual({ variant: 'error' });
+      expect(backups.downloadBackup).not.toHaveBeenCalled();
+    });
+
+    it('shows the save error when the download fails', async () => {
+      (backups.downloadBackup as jasmine.Spy).and.resolveTo({ status: 'error', message: 'Could not write' });
+
+      await component.exportBackup();
+
+      expect(toast).toHaveBeenCalledOnceWith('Could not write', { variant: 'error' });
+    });
+
+    it('confirms with the saved path', async () => {
+      (backups.downloadBackup as jasmine.Spy).and.resolveTo({ status: 'saved', path: '/tmp/b1.macroDeckBackup' });
+
+      await component.exportBackup();
+
+      expect(toast).toHaveBeenCalledTimes(1);
+      expect(toast.calls.mostRecent().args[1]).toEqual({ detail: '/tmp/b1.macroDeckBackup', variant: 'success' });
+    });
+
+    it('says nothing when the save dialog is cancelled or no path is known', async () => {
+      await component.exportBackup();
+      (backups.downloadBackup as jasmine.Spy).and.resolveTo({ status: 'saved' });
+      await component.exportBackup();
+
+      expect(toast).not.toHaveBeenCalled();
+    });
+
+    it('stays busy through the download and is free afterwards', async () => {
+      let finish!: (value: { status: 'canceled' }) => void;
+      (backups.downloadBackup as jasmine.Spy).and.returnValue(new Promise(resolve => { finish = resolve; }));
+
+      const running = component.exportBackup();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(component.exportBusy()).toBeTrue();
+
+      finish({ status: 'canceled' });
+      await running;
+      expect(component.exportBusy()).toBeFalse();
+    });
   });
 
   describe('Experiments', () => {
     let developerModeChanged: Subject<DeveloperSettingsChangedEvent>;
 
-    function advancedItems(): string[] {
-      const groups = Array.from(fixture.nativeElement.querySelectorAll('.settings-nav__group')) as HTMLElement[];
-      return Array.from(groups[4].querySelectorAll('.settings-nav__item')).map(item => item.textContent?.trim() ?? '');
-    }
-
-    async function settle(): Promise<void> {
-      fixture.detectChanges();
-      await fixture.whenStable();
-      fixture.detectChanges();
+    function advancedCategories(): (string | undefined)[] {
+      return [...el().querySelectorAll<HTMLElement>('.settings-advanced__row')].map(row => row.dataset['category']);
     }
 
     beforeEach(() => {
@@ -347,235 +515,110 @@ describe('SettingsModalComponent', () => {
         name === 'DeveloperSettingsChangedEvent' ? developerModeChanged.asObservable() : EMPTY) as never);
     });
 
-    async function createWithDeveloperMode(enabled: boolean): Promise<void> {
-      api.getDeveloperSettings.and.resolveTo({ enabled });
-      TestBed.resetTestingModule();
-      await TestBed.configureTestingModule({
-        imports: [SettingsModalComponent],
-        providers: [provideZonelessChangeDetection(), ...provideColorPaletteTesting(), { provide: ApiService, useValue: api }],
-      }).compileComponents();
-      service = TestBed.inject(SettingsModalService);
-      service.open('appearance');
-      fixture = TestBed.createComponent(SettingsModalComponent);
-      component = fixture.componentInstance;
-      await settle();
-    }
+    it('is hidden from Avanzado while developer mode is off', async () => {
+      await recreate('/settings', false);
+      await openAdvanced();
 
-    it('is hidden from Advanced while Developer mode is off', async () => {
-      await createWithDeveloperMode(false);
-
-      expect(advancedItems()).toEqual(['ADB', 'HTTP', 'Logging', 'Developer']);
+      expect(advancedCategories()).not.toContain('experiments');
     });
 
-    it('is listed last in Advanced while Developer mode is on and shows the Car Thing card', async () => {
-      await createWithDeveloperMode(true);
+    it('is listed last in Avanzado while developer mode is on', async () => {
+      await recreate('/settings', true);
+      await openAdvanced();
 
-      expect(advancedItems()).toEqual(['ADB', 'HTTP', 'Logging', 'Developer', 'Experiments']);
-
-      component.selectCategory('experiments');
-      fixture.detectChanges();
-
-      expect(fixture.nativeElement.querySelector('app-experiments-settings')).toBeTruthy();
+      expect(advancedCategories().at(-1)).toBe('experiments');
     });
 
-    it('appears and disappears as Developer mode is toggled', async () => {
-      await createWithDeveloperMode(false);
-
-      developerModeChanged.next({ enabled: true });
-      await settle();
-      expect(advancedItems()).toContain('Experiments');
+    it('leaves the Experiments detail for Developer when developer mode is turned off', async () => {
+      await recreate('/settings', true);
+      await goTo('/settings/experiments');
+      expect(el().querySelector('app-experiments-settings')).toBeTruthy();
 
       developerModeChanged.next({ enabled: false });
       await settle();
-      expect(advancedItems()).not.toContain('Experiments');
-    });
-
-    it('leaves the Experiments pane for Developer when Developer mode is turned off', async () => {
-      await createWithDeveloperMode(true);
-      component.selectCategory('experiments');
-      await settle();
-
-      developerModeChanged.next({ enabled: false });
+      await navigated();
       await settle();
 
       expect(service.activeCategory()).toBe('developer');
-      expect(fixture.nativeElement.querySelector('app-experiments-settings')).toBeFalsy();
+      expect(el().querySelector('app-experiments-settings')).toBeFalsy();
     });
   });
 
-  it('renders the developer section when its category is selected', () => {
-    component.selectCategory('developer');
-    fixture.detectChanges();
+  describe('a save that fails', () => {
+    let toast: jasmine.Spy;
+    const message = (key: string): string => TestBed.inject(LocalizationService).translateKey(key);
+    const refused = { success: false, error: 'refused', supported: true, enabled: false, openMinimized: false };
 
-    expect(component.activeLabel()).toBe('Developer');
-    expect(fixture.nativeElement.querySelector('app-developer-settings')).toBeTruthy();
-  });
+    beforeEach(async () => {
+      await settle();
+      toast = spyOn(TestBed.inject(ToastService), 'show');
+    });
 
-  it('clears open state when the modal signals close (escape/backdrop)', () => {
-    component.onModalClose();
-    expect(service.isOpen()).toBeFalse();
-  });
+    it('tells the user when the language could not be changed and keeps the real one', async () => {
+      api.updateLocalizationSettings.and.resolveTo({
+        success: false, error: 'refused', culture: 'en', fallbackCulture: 'en', followSystem: false,
+      });
 
-  async function expectEscapeClosesOnlyTheOverlayFirst(triggerSelector: string): Promise<void> {
-    await fixture.whenStable();
-    fixture.detectChanges();
-    jasmine.clock().install();
-    try {
-      const trigger = fixture.nativeElement.querySelector(triggerSelector) as HTMLButtonElement;
-      const pressEscape = () => trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      trigger.click();
-      fixture.detectChanges();
-      expect(trigger.getAttribute('aria-expanded')).toBe('true');
+      await component.selectLanguage('es');
 
-      pressEscape();
-      fixture.detectChanges();
-      jasmine.clock().tick(150);
+      expect(toast).toHaveBeenCalledOnceWith(message(AppStrings.Settings.Language.ChangeFailed), { variant: 'error' });
+      expect(component.language()).toBe('en');
+    });
 
-      expect(trigger.getAttribute('aria-expanded')).toBe('false');
-      expect(service.isOpen()).toBeTrue();
+    it('tells the user when autostart could not be saved and puts the switch back', async () => {
+      api.updateAutostartSettings.and.rejectWith(new Error('offline'));
 
-      pressEscape();
-      jasmine.clock().tick(150);
+      el().querySelector<HTMLInputElement>('.settings-card__autostart input')!.click();
+      await settle();
 
-      expect(service.isOpen()).toBeFalse();
-    } finally {
-      jasmine.clock().uninstall();
-    }
-  }
+      expect(toast).toHaveBeenCalledOnceWith(message(AppStrings.Settings.Startup.SaveFailed), { variant: 'error' });
+      expect(component.autostartEnabled()).toBeFalse();
+      expect(el().querySelector<HTMLInputElement>('.settings-card__autostart input')!.checked).toBeFalse();
+    });
 
-  it('closes only the open font family select on Escape, and the dialog on the next Escape', async () => {
-    await expectEscapeClosesOnlyTheOverlayFirst('.font-select button.control');
-  });
+    it('treats an autostart answer that says it failed as a failure', async () => {
+      api.updateAutostartSettings.and.resolveTo(refused);
 
-  it('closes only the open accent colour popover on Escape, and the dialog on the next Escape', async () => {
-    await expectEscapeClosesOnlyTheOverlayFirst('app-appearance-settings .cp-chip');
-  });
+      await component.setAutostart(true);
 
-  it('plays the exit animation before closing from the custom close button', () => {
-    jasmine.clock().install();
-    try {
-      const close = fixture.nativeElement.querySelector('.settings-modal__close') as HTMLButtonElement;
-      close.click();
+      expect(toast).toHaveBeenCalledOnceWith(message(AppStrings.Settings.Startup.SaveFailed), { variant: 'error' });
+      expect(component.autostartEnabled()).toBeFalse();
+    });
 
-      expect(service.isOpen()).toBeTrue();
+    it('tells the user when HTTPS could not be saved, reloads the network and puts the switch back', async () => {
+      component.network.update(state => ({ ...state!, tlsCertificateConfigured: true }));
+      await settle();
+      api.updateNetworkSettings.and.rejectWith(new Error('offline'));
+      api.getNetworkSettings.calls.reset();
 
-      jasmine.clock().tick(150);
-      expect(service.isOpen()).toBeFalse();
-    } finally {
-      jasmine.clock().uninstall();
-    }
-  });
+      el().querySelector<HTMLInputElement>('.settings-card__https input')!.click();
+      await settle();
 
-  it('sizes the dialog with a higher width and height ceiling than the old fixed cap', () => {
-    const dialog = fixture.nativeElement.querySelector('.modal-dialog') as HTMLElement;
-    expect(dialog.style.maxWidth).toBe('1280px');
+      expect(toast).toHaveBeenCalledOnceWith(message(AppStrings.Settings.Network.Tls.SaveFailed), { variant: 'error' });
+      expect(api.getNetworkSettings).toHaveBeenCalledTimes(1);
+      expect(el().querySelector<HTMLInputElement>('.settings-card__https input')!.checked).toBeFalse();
+    });
 
-    const host = fixture.nativeElement.querySelector('shared-modal') as HTMLElement;
-    expect(getComputedStyle(host).getPropertyValue('--modal-height').trim()).toBe('min(48.75rem, 90vh)');
-  });
+    it('tells the user when the update channel could not be changed', async () => {
+      spyOn(TestBed.inject(UpdateService), 'setChannel').and.rejectWith(new Error('offline'));
 
-  it('collapses the rail to an icon column when the viewport crosses the breakpoint while open', async () => {
-    const modal = (): HTMLElement => fixture.nativeElement.querySelector('.settings-modal');
-    expect(modal().classList).not.toContain('settings-modal--collapsed');
+      component.selectChannel('stable');
+      await settle();
 
-    narrowQuery.emit(true);
-    await fixture.whenStable();
+      expect(toast).toHaveBeenCalledOnceWith(message(AppStrings.Settings.Update.ChannelChangeFailed), { variant: 'error' });
+    });
 
-    expect(modal().classList).toContain('settings-modal--collapsed');
+    it('tells the user when developer mode could not be turned off and puts the switch back', async () => {
+      api.updateDeveloperSettings.and.rejectWith(new Error('offline'));
+      await recreate('/settings', true);
+      await openAdvanced();
+      toast = spyOn(TestBed.inject(ToastService), 'show');
 
-    narrowQuery.emit(false);
-    await fixture.whenStable();
+      el().querySelector<HTMLInputElement>('.settings-advanced__devtools input')!.click();
+      await settle();
 
-    expect(modal().classList).not.toContain('settings-modal--collapsed');
-  });
-
-  it('stays a scrolling vertical rail at every width instead of an unscrollable tab strip', async () => {
-    const rail = (): HTMLElement => fixture.nativeElement.querySelector('.settings-modal__rail');
-    expect(getComputedStyle(rail()).overflowY).toBe('auto');
-
-    narrowQuery.emit(true);
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    const styles = getComputedStyle(rail());
-    expect(styles.overflowY).toBe('auto');
-    expect(styles.flexDirection).toBe('column');
-  });
-
-  it('collapses and expands on the toggle, and remembers the choice', async () => {
-    const toggle = fixture.nativeElement.querySelector('.settings-modal__rail-toggle') as HTMLButtonElement;
-    expect(component.railCollapsed()).toBeFalse();
-    expect(toggle.getAttribute('aria-expanded')).toBe('true');
-
-    toggle.click();
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    expect(component.railCollapsed()).toBeTrue();
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(localStorage.getItem(SETTINGS_RAIL_COLLAPSED_KEY)).toBe('1');
-
-    toggle.click();
-    await fixture.whenStable();
-
-    expect(component.railCollapsed()).toBeFalse();
-    expect(localStorage.getItem(SETTINGS_RAIL_COLLAPSED_KEY)).toBe('0');
-  });
-
-  it('opens collapsed when that was the remembered choice', async () => {
-    localStorage.setItem(SETTINGS_RAIL_COLLAPSED_KEY, '1');
-
-    const reopened = TestBed.createComponent(SettingsModalComponent);
-    reopened.detectChanges();
-    await reopened.whenStable();
-
-    expect(reopened.componentInstance.railCollapsed()).toBeTrue();
-  });
-
-  it('expands on the toggle even while the narrow viewport forces the collapse', async () => {
-    narrowQuery.emit(true);
-    await fixture.whenStable();
-    fixture.detectChanges();
-    expect(component.railCollapsed()).toBeTrue();
-
-    (fixture.nativeElement.querySelector('.settings-modal__rail-toggle') as HTMLButtonElement).click();
-    await fixture.whenStable();
-
-    expect(component.railCollapsed()).toBeFalse();
-  });
-
-  it('re-applies the responsive collapse once the constraint genuinely changes again', async () => {
-    narrowQuery.emit(true);
-    await fixture.whenStable();
-    fixture.detectChanges();
-    (fixture.nativeElement.querySelector('.settings-modal__rail-toggle') as HTMLButtonElement).click();
-    await fixture.whenStable();
-    expect(component.railCollapsed()).toBeFalse();
-
-    narrowQuery.emit(false);
-    await fixture.whenStable();
-    narrowQuery.emit(true);
-    await fixture.whenStable();
-
-    expect(component.railCollapsed()).toBeTrue();
-  });
-
-  it('does not persist a collapse the narrow viewport forced', async () => {
-    narrowQuery.emit(true);
-    await fixture.whenStable();
-
-    expect(component.railCollapsed()).toBeTrue();
-    expect(localStorage.getItem(SETTINGS_RAIL_COLLAPSED_KEY)).toBeNull();
-  });
-
-  it('lets the section cards fill the scrolling body instead of a fixed content column', () => {
-    const body = fixture.nativeElement.querySelector('.settings-modal__body') as HTMLElement;
-    const section = fixture.nativeElement.querySelector('.appearance') as HTMLElement;
-
-    expect(body.contains(section)).toBeTrue();
-    expect(fixture.nativeElement.querySelector('.settings-modal__content')).toBeNull();
-    expect(getComputedStyle(section).maxWidth).toBe('none');
-
-    expect(getComputedStyle(body).overflowY).toBe('auto');
+      expect(toast).toHaveBeenCalledOnceWith(message(AppStrings.Settings.Developer.SaveFailed), { variant: 'error' });
+      expect(el().querySelector<HTMLInputElement>('.settings-advanced__devtools input')!.checked).toBeTrue();
+    });
   });
 });

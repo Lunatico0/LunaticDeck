@@ -12,7 +12,7 @@ function sortNewestFirst(backups: readonly BackupSummary[]): BackupSummary[] {
   return [...backups].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
 }
 
-export type BackupOperationResult = { ok: true } | { ok: false; error: string; cancelled?: boolean };
+export type BackupOperationResult = { ok: true; backup?: BackupSummary } | { ok: false; error: string; cancelled?: boolean };
 
 export type BackupRecoveryKeyOutcome =
   | { status: 'success'; key: string; state: GetBackupRecoveryKeyStateResponse }
@@ -155,7 +155,7 @@ export class BackupService {
           cancelled: response.error?.code === CANCELLED_ERROR,
         };
       }
-      return { ok: true };
+      return { ok: true, backup: response.backup };
     } catch (error) {
       return { ok: false, error: errorMessage(error, this.localization.translateKey(AppStrings.Errors.Backup.OperationFailed)) };
     }

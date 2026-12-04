@@ -169,6 +169,17 @@ describe('BackupService', () => {
       expect(service.pendingRestore()?.restartSupported).toBeFalse();
     });
   });
+  describe('creating a backup', () => {
+    it('returns the summary of the backup the host just wrote', async () => {
+      const created = summary('new', '2026-08-17T03:00:00Z');
+      apiSpy.createBackup.and.resolveTo({ success: true, backup: created } as never);
+
+      const result = await service.createBackup();
+
+      expect(result).toEqual({ ok: true, backup: created });
+    });
+  });
+
   describe('creating the recovery key', () => {
     it('reports a key that already exists as such, not as a failure', async () => {
       apiSpy.createBackupRecoveryKey.and.resolveTo({

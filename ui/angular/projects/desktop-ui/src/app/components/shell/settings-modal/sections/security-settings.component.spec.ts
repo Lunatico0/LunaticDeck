@@ -250,14 +250,13 @@ describe('SecuritySettingsComponent - lock screen setting (issue #462)', () => {
       expect(auth.logout).toHaveBeenCalled();
     });
 
-    it('leaves no settings dialog over the login form the shell falls back to', async () => {
+    it('leaves the settings page for the deck before the login form the shell falls back to', async () => {
       const fixture = await create();
-      const settingsModal = TestBed.inject(SettingsModalService);
-      settingsModal.open('security');
+      const close = spyOn(TestBed.inject(SettingsModalService), 'close');
 
       await fixture.componentInstance.confirmSignOut();
 
-      expect(settingsModal.isOpen()).toBeFalse();
+      expect(close).toHaveBeenCalledTimes(1);
     });
   });
 });

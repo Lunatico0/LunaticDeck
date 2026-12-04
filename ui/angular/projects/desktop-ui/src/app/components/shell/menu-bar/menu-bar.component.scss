@@ -1,0 +1,59 @@
+// The narrow window's top bar (design EdSidebar): one row on the surface, every value a token.
+:host {
+  display: block;
+  flex-shrink: 0;
+}
+
+.menu-bar {
+  height: var(--topbar-height);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-inline: var(--space-3);
+  background-color: var(--surface);
+  border-bottom: 1px solid var(--edge);
+  color: var(--ink);
+  font-family: var(--font-ui);
+}
+
+.menu-bar-open {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-control);
+  height: var(--size-control);
+  border: none;
+  border-radius: var(--radius-control);
+  background-color: var(--fill-subtle);
+  color: var(--ink);
+  cursor: default;
+}
+
+.menu-bar-open:focus-visible {
+  outline: var(--focus-ring-width) solid var(--brand-ink);
+  outline-offset: var(--focus-ring-gap);
+}
+
+.menu-bar-logo {
+  width: var(--logo-size);
+  height: var(--logo-size);
+  flex: none;
+}
+
+.menu-bar-section {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--text-subtitle);
+}
+
+// Notifications reuses the sidebar item in its collapsed form: a square of one control.
+.menu-bar-notifications {
+  --nav-icon-column: var(--size-control);
+  flex: none;
+  width: var(--size-control);
+}

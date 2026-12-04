@@ -1,0 +1,26 @@
+<section class="palette" aria-labelledby="deck-palette-heading">
+  <h2 class="palette-heading" id="deck-palette-heading">{{ 'macrodeck.app:Deck.Palette.Heading' | translate }}</h2>
+  <div class="palette-grid">
+    @for (item of items(); track item.id) {
+      <button
+        type="button"
+        class="palette-item"
+        [attr.data-type-id]="item.id"
+        [attr.aria-label]="name(item)"
+        [title]="name(item)"
+        (pointerdown)="onPointerDown(item.id, $event)"
+        (click)="onClick(item.id)">
+        <span [class]="'icon icon-md ' + iconClass(item)" aria-hidden="true"></span>
+        <span class="palette-name">{{ name(item) }}</span>
+      </button>
+    }
+  </div>
+</section>
+
+@if (ghost(); as dragged) {
+  <!-- Follows the pointer so the drag has a visible object. It never takes pointer events itself. -->
+  <div class="palette-ghost" aria-hidden="true" [style.left.px]="dragged.x" [style.top.px]="dragged.y">
+    <span [class]="'icon icon-md ' + iconClass(dragged.item)"></span>
+    <span class="palette-name">{{ name(dragged.item) }}</span>
+  </div>
+}

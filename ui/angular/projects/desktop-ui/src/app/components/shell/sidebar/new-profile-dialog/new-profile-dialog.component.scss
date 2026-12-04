@@ -1,0 +1,19 @@
+// The dialog body only arranges what the shared modal, input and button already style.
+.new-profile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.new-profile-label {
+  font: var(--text-body-sm);
+  color: var(--ink);
+}
+
+// Red is for warnings, and a failed creation is one. The text says what happened; the colour only
+// backs it up.
+.new-profile-error {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--danger);
+}

@@ -1,0 +1,19 @@
+<div class="devices-page">
+  <div class="devices-page__content">
+    <header class="devices-page__header">
+      <div>
+        <h1 class="devices-page__title">{{ 'macrodeck.app:Nav.Devices' | translate }}</h1>
+        <p class="devices-page__subtitle">{{ 'macrodeck.app:Devices.Page.Subtitle' | translate }}</p>
+      </div>
+      <button type="button" class="devices-page__pair" (click)="openPairing()">
+        <span class="icon icon-plus" aria-hidden="true"></span>
+        {{ 'macrodeck.app:Devices.Page.PairButton' | translate }}
+      </button>
+    </header>
+    <app-devices-settings (pairRequested)="openPairing()" />
+  </div>
+
+  @if (pairing()) {
+    <app-pair-phone-dialog (closed)="closePairing()" />
+  }
+</div>

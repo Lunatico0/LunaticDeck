@@ -83,3 +83,31 @@
   min-height: 0;
   overflow: hidden;
 }
+
+// The inspector sits in a column to the right of the grid, with its own scroll. Width follows the
+// tokens so the panel stays between 300 and 340 px.
+.deck-inspector {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: clamp(var(--inspector-min-width), 26vw, var(--inspector-max-width));
+  padding: var(--space-4);
+  overflow-y: auto;
+  border-left: 1px solid var(--edge);
+  background-color: var(--surface);
+
+  &.is-stacked {
+    width: auto;
+    max-height: 45%;
+    border-left: 0;
+    border-top: 1px solid var(--edge);
+  }
+}
+
+.deck-page.is-stacked {
+  flex-direction: column;
+
+  .deck-content {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+}

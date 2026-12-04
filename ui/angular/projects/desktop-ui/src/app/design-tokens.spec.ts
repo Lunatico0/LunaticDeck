@@ -51,13 +51,13 @@ describe('design tokens', () => {
   });
 
   it('renders the spacing scale at whole pixels', () => {
-    expect(renderedPx('--space-1')).toBe(3);
-    expect(renderedPx('--space-2')).toBe(6);
-    expect(renderedPx('--space-3')).toBe(10);
-    expect(renderedPx('--space-4')).toBe(13);
+    expect(renderedPx('--space-1')).toBe(4);
+    expect(renderedPx('--space-2')).toBe(8);
+    expect(renderedPx('--space-3')).toBe(12);
+    expect(renderedPx('--space-4')).toBe(16);
     expect(renderedPx('--space-5')).toBe(20);
-    expect(renderedPx('--space-6')).toBe(26);
-    expect(renderedPx('--space-8')).toBe(39);
+    expect(renderedPx('--space-6')).toBe(24);
+    expect(renderedPx('--space-8')).toBe(32);
   });
 
   it('renders the radii and the control and navigation heights at whole pixels', () => {

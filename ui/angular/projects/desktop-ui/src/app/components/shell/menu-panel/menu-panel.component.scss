@@ -1,0 +1,21 @@
+// Fills the positioned content row, so the scrim covers the page and never the bar above it or the
+// footer below. The host adds no box of its own.
+:host {
+  display: contents;
+}
+
+.menu-scrim {
+  position: absolute;
+  inset: 0;
+  background-color: var(--scrim-menu);
+  z-index: var(--z-overlay);
+}
+
+.menu-panel {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: var(--menu-panel-width);
+  max-width: 100%;
+  z-index: var(--z-overlay);
+}

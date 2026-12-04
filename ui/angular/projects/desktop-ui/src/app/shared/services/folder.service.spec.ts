@@ -95,6 +95,7 @@ describe('FolderService widget layout', () => {
       'pasteWidgetStyle',
       'onWidgetTypeCatalogChanged',
       'getWidgetTypes',
+      'getFolders',
     ]);
     apiSpy.onNotification.and.callFake(<T>(method: string): Observable<T> => {
       let subject = notifications.get(method);
@@ -104,6 +105,7 @@ describe('FolderService widget layout', () => {
       }
       return subject.asObservable() as Observable<T>;
     });
+    apiSpy.getFolders.and.resolveTo({ folders: [] });
     apiSpy.updateWidgetPositions.and.resolveTo({ success: true });
     apiSpy.onWidgetTypeCatalogChanged.and.returnValue(new Subject<never>().asObservable());
     apiSpy.getWidgetTypes.and.resolveTo({ success: true, types: [] });
@@ -155,6 +157,178 @@ describe('FolderService widget layout', () => {
 
       expect(service.maxRows()).toBe(4);
       expect(service.maxCols()).toBe(6);
+    });
+  });
+
+  describe('shrinking the grid', () => {
+    function place(...rects: { id: string; x: number; y: number; w?: number; h?: number }[]): void {
+      service.folders.update(folders => folders.map(f => ({
+        ...f,
+        widgets: rects.map(r => ({ ...widget(r.id, r.x, r.y), w: r.w ?? 1, h: r.h ?? 1 })),
+      })));
+    }
+
+    function rectOf(id: string) {
+      const w = service.folders()[0].widgets.find(x => x.id === id)!;
+      return { x: w.x, y: w.y, w: w.w, h: w.h };
+    }
+
+    it('no longer floors the grid minimum at the extent of the widgets', () => {
+      currentProfile = stubProfile();
+      place({ id: widgetAId, x: 4, y: 2 });
+
+      expect(service.minCols()).toBe(1);
+      expect(service.minRows()).toBe(1);
+    });
+
+    it('keeps the minimum the host declares', () => {
+      currentProfile = stubProfile({
+        layout: {
+          rows: 3, columns: 5, rowsLocked: false, columnsLocked: false,
+          constraint: {
+            rows: 3, columns: 5, minRows: 2, maxRows: 4, minColumns: 3, maxColumns: 6,
+            rowsLocked: false, columnsLocked: false,
+          },
+        },
+      });
+      place({ id: widgetAId, x: 0, y: 0 });
+
+      expect(service.minCols()).toBe(3);
+      expect(service.minRows()).toBe(2);
+    });
+
+    it('moves what is left outside to the first free slot, saves the positions and then changes the grid', async () => {
+      const order: string[] = [];
+      apiSpy.updateWidgetPositions.and.callFake(async () => { order.push('positions'); return { success: true }; });
+      apiSpy.updateFolder.and.callFake(async () => { order.push('grid'); return { success: true }; });
+      place({ id: widgetAId, x: 0, y: 0 }, { id: widgetBId, x: 4, y: 0 });
+
+      const result = await service.setGridDimensions(2, 3);
+
+      expect(result.success).toBeTrue();
+      expect(order).toEqual(['positions', 'grid']);
+      expect(apiSpy.updateWidgetPositions).toHaveBeenCalledTimes(1);
+      expect(apiSpy.updateWidgetPositions).toHaveBeenCalledWith({
+        folderId,
+        positions: [{ id: widgetBId, positionX: 1, positionY: 0, width: 1, height: 1 }],
+      });
+      expect(apiSpy.updateFolder).toHaveBeenCalledWith({ id: folderId, columns: 2, rows: 3 });
+      expect(rectOf(widgetBId)).toEqual({ x: 1, y: 0, w: 1, h: 1 });
+      expect(service.folders()[0].cols).toBe(2);
+    });
+
+    it('does not save positions when every widget already fits', async () => {
+      apiSpy.updateFolder.and.resolveTo({ success: true });
+      place({ id: widgetAId, x: 0, y: 0 }, { id: widgetBId, x: 1, y: 0 });
+
+      const result = await service.setGridDimensions(3, 3);
+
+      expect(result.success).toBeTrue();
+      expect(apiSpy.updateWidgetPositions).not.toHaveBeenCalled();
+      expect(apiSpy.updateFolder).toHaveBeenCalledWith({ id: folderId, columns: 3, rows: 3 });
+    });
+
+    it('changes nothing and says so when a widget has no place in the smaller grid', async () => {
+      place({ id: widgetAId, x: 0, y: 0 }, { id: widgetBId, x: 1, y: 0 });
+
+      const result = await service.setGridDimensions(1, 1);
+
+      expect(result.success).toBeFalse();
+      expect(result.error?.message).toBe("A widget doesn't fit in a 1 × 1 grid. Move or remove it and try again.");
+      expect(apiSpy.updateWidgetPositions).not.toHaveBeenCalled();
+      expect(apiSpy.updateFolder).not.toHaveBeenCalled();
+      expect(service.folders()[0].cols).toBe(5);
+      expect(service.folders()[0].rows).toBe(3);
+      expect(rectOf(widgetBId)).toEqual({ x: 1, y: 0, w: 1, h: 1 });
+    });
+
+    it('puts the moved widgets back, here and in the host, when the grid change is refused', async () => {
+      apiSpy.updateWidgetPositions.and.resolveTo({ success: true });
+      apiSpy.updateFolder.and.resolveTo({ success: false, error: { code: 'REFUSED', message: 'The host said no.' } });
+      place({ id: widgetAId, x: 0, y: 0 }, { id: widgetBId, x: 4, y: 0 });
+
+      const result = await service.setGridDimensions(2, 3);
+
+      expect(result.success).toBeFalse();
+      expect(result.error?.message).toBe('The host said no.');
+      expect(service.folders()[0].cols).toBe(5);
+      expect(rectOf(widgetBId)).toEqual({ x: 4, y: 0, w: 1, h: 1 });
+      expect(apiSpy.updateWidgetPositions).toHaveBeenCalledTimes(2);
+      expect(apiSpy.updateWidgetPositions.calls.mostRecent().args[0]).toEqual({
+        folderId,
+        positions: [{ id: widgetBId, positionX: 4, positionY: 0, width: 1, height: 1 }],
+      });
+    });
+
+    it('puts the moved widgets back when saving the grid change throws', async () => {
+      apiSpy.updateWidgetPositions.and.resolveTo({ success: true });
+      apiSpy.updateFolder.and.rejectWith(new Error('offline'));
+      spyOn(console, 'error');
+      place({ id: widgetAId, x: 0, y: 0 }, { id: widgetBId, x: 4, y: 0 });
+
+      const result = await service.setGridDimensions(2, 3);
+
+      expect(result.success).toBeFalse();
+      expect(result.error?.message).toBe('offline');
+      expect(service.folders()[0].cols).toBe(5);
+      expect(rectOf(widgetBId)).toEqual({ x: 4, y: 0, w: 1, h: 1 });
+      expect(apiSpy.updateWidgetPositions).toHaveBeenCalledTimes(2);
+    });
+
+    it('reloads the layout and tells the user when the moved widgets cannot be put back either', async () => {
+      apiSpy.updateWidgetPositions.and.returnValues(
+        Promise.resolve({ success: true }),
+        Promise.resolve({ success: false, error: { code: 'DOWN', message: 'The host is gone.' } }));
+      apiSpy.updateFolder.and.resolveTo({ success: false, error: { code: 'REFUSED', message: 'The host said no.' } });
+      spyOn(console, 'error');
+      place({ id: widgetAId, x: 0, y: 0 }, { id: widgetBId, x: 4, y: 0 });
+
+      const result = await service.setGridDimensions(2, 3);
+
+      expect(result.success).toBeFalse();
+      expect(apiSpy.getFolders).toHaveBeenCalledTimes(1);
+      expect(TestBed.inject(ToastService).toasts()).toEqual([
+        jasmine.objectContaining({ variant: 'error', message: 'Failed to resize the grid' }),
+      ]);
+    });
+
+    it('neither reloads nor toasts when the moved widgets are put back', async () => {
+      apiSpy.updateFolder.and.resolveTo({ success: false, error: { code: 'REFUSED', message: 'The host said no.' } });
+      place({ id: widgetAId, x: 0, y: 0 }, { id: widgetBId, x: 4, y: 0 });
+
+      await service.setGridDimensions(2, 3);
+
+      expect(apiSpy.getFolders).not.toHaveBeenCalled();
+      expect(TestBed.inject(ToastService).toasts()).toEqual([]);
+    });
+
+    it('counts the widgets that do not fit', async () => {
+      place({ id: widgetAId, x: 0, y: 0 }, { id: widgetBId, x: 1, y: 0 }, { id: 'cccccccc-cccc-cccc-cccc-cccccccccccc', x: 2, y: 0 });
+
+      const result = await service.setGridDimensions(1, 1);
+
+      expect(result.error?.message).toBe("2 widgets don't fit in a 1 × 1 grid. Move or remove some and try again.");
+    });
+
+    it('relocates against the inherited size when the grid is reset to inherit', async () => {
+      apiSpy.updateFolder.and.resolveTo({ success: true });
+      service.folders.update(folders => folders.map(f => ({ ...f, cols: 8 })));
+      place({ id: widgetAId, x: 6, y: 0 });
+
+      const result = await service.setGridDimensions(null, null);
+
+      expect(result.success).toBeTrue();
+      expect(rectOf(widgetAId)).toEqual({ x: 4, y: 0, w: 1, h: 1 });
+      expect(apiSpy.updateFolder).toHaveBeenCalledWith({ id: folderId, columns: -1, rows: -1 });
+    });
+
+    it('does not touch the host when the grid grows', async () => {
+      apiSpy.updateFolder.and.resolveTo({ success: true });
+      place({ id: widgetAId, x: 0, y: 0 });
+
+      await service.setGridDimensions(6, 4);
+
+      expect(apiSpy.updateWidgetPositions).not.toHaveBeenCalled();
     });
   });
 
@@ -401,6 +575,30 @@ describe('FolderService widget layout', () => {
       expect(created).not.toBeNull();
       expect(created!.data).toEqual({} as unknown as WidgetData);
       expect(created!.data).not.toBeUndefined();
+    });
+
+    it('lays the initial data over the default data of the type and sends both to the host', async () => {
+      await seedCatalog([catalogEntry({
+        id: WidgetType.ActionButton, defaultData: { label: 'Button', backgroundColor: '#112233' },
+      })]);
+
+      const created = await service.addWidgetAt(2, 0, WidgetType.ActionButton,
+        { preset: 'display', displayMode: 'text', label: '' });
+
+      expect(created!.data).toEqual(jasmine.objectContaining({
+        preset: 'display', displayMode: 'text', label: '', backgroundColor: '#112233',
+      }));
+      const sent = JSON.parse(apiSpy.createWidget.calls.mostRecent().args[0].data as string);
+      expect(sent).toEqual(jasmine.objectContaining({ preset: 'display', displayMode: 'text', label: '' }));
+    });
+
+    it('without initial data the widget gets exactly the default data, as before', async () => {
+      await seedCatalog([catalogEntry({ id: WidgetType.ActionButton, defaultData: { label: 'Button' } })]);
+
+      const created = await service.addWidgetAt(2, 0, WidgetType.ActionButton);
+
+      expect(created!.data).toEqual(jasmine.objectContaining({ label: 'Button' }));
+      expect((created!.data as ActionButtonData).preset).toBeUndefined();
     });
   });
 

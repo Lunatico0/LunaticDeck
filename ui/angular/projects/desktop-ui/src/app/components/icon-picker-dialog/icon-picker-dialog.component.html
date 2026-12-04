@@ -1,68 +1,146 @@
-<shared-modal [heading]="heading()" size="large" [showFooter]="false" (close)="closed.emit()">
+<shared-modal [heading]="heading" size="large" (close)="closed.emit()">
   <div class="picker">
-    <div class="controls">
-      <shared-select
-        class="pack-select"
-        [options]="packOptions()"
-        [ngModel]="selectedPackId()"
-        (ngModelChange)="onPackChange($event)" />
-      <shared-input
-        class="search"
-        type="search"
-        [placeholder]="searchPlaceholder()"
-        [ngModel]="searchQuery()"
-        (ngModelChange)="searchQuery.set($event)" />
+    @if (stateName) {
+      <p class="subtitle">{{ subtitle }}</p>
+    }
+
+    <div class="tabs" role="tablist" [attr.aria-label]="tabsLabel()">
+      @for (tab of tabs; track tab.id; let i = $index) {
+        <button
+          type="button"
+          class="tab"
+          role="tab"
+          [id]="'icon-tab-' + tab.id"
+          [attr.data-tab]="tab.id"
+          [attr.aria-selected]="activeTab() === tab.id"
+          [attr.aria-controls]="'icon-panel-' + tab.id"
+          [tabIndex]="activeTab() === tab.id ? 0 : -1"
+          (click)="selectTab(tab.id)"
+          (keydown)="onTabKeydown($event, i)">
+          {{ tab.label() }}
+        </button>
+      }
     </div>
 
     <div
-      class="grid-area"
-      [class.can-import]="canImport()"
-      sharedFileDrop
-      (filesDropped)="onFilesDropped($event)"
-      sharedIconDropTarget
-      [multiple]="true"
-      (iconPathsDropped)="onPathsDropped($event)">
-      @if (icons().length === 0) {
-        <shared-empty-state
-          icon="image"
-          [heading]="noIconsHeading()"
-          [message]="emptyMessage()" />
-      } @else {
-        <shared-icon-grid
-          [icons]="icons()"
-          [tileSize]="72"
-          [selectable]="true"
-          [selectedIconId]="selectedIcon()?.id ?? null"
-          (iconClick)="onIconClick($event.icon)" />
-      }
-
-      @if (canImport()) {
-        <div class="drop-hint" aria-hidden="true">
-          <span class="icon icon-download icon-2xl"></span>
-          <span>{{ dropHintText() }}</span>
-        </div>
+      class="panel"
+      role="tabpanel"
+      [id]="'icon-panel-' + activeTab()"
+      [attr.aria-labelledby]="'icon-tab-' + activeTab()">
+      @switch (activeTab()) {
+        @case ('lunatic') {
+          <shared-input
+            class="search"
+            type="search"
+            [placeholder]="searchPlaceholder()"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event)" />
+          <ng-container *ngTemplateOutlet="gridTpl" />
+        }
+        @case ('apps') {
+          <p class="apps-help">{{ appsHelp() }}</p>
+          @switch (appsState()) {
+            @case ('loading') {
+              <p class="apps-loading" role="status">{{ appsLoading() }}</p>
+            }
+            @case ('error') {
+              <div class="apps-error" role="alert">
+                <span>{{ appsError() }}</span>
+                <shared-button variant="secondary" (click)="loadApps()">{{ appsRetry() }}</shared-button>
+              </div>
+            }
+            @case ('ready') {
+              @if (apps().length === 0) {
+                <p class="apps-empty">{{ appsEmpty() }}</p>
+              } @else {
+                <div class="app-grid">
+                  @for (app of apps(); track app.id) {
+                    <button
+                      type="button"
+                      class="app-card"
+                      [class.chosen]="selectedApp()?.id === app.id"
+                      [attr.aria-pressed]="selectedApp()?.id === app.id"
+                      (click)="onAppClick(app)">
+                      <img class="app-icon" [src]="installedApps.iconUrl(app.id)" alt="" />
+                      <span class="app-name">{{ app.name }}</span>
+                      <span class="app-file">{{ app.fileName }}</span>
+                    </button>
+                  }
+                </div>
+              }
+            }
+          }
+          @if (appImportError(); as message) {
+            <p class="apps-import-error" role="alert">{{ message }}</p>
+          }
+        }
+        @case ('file') {
+          <div class="controls">
+            <shared-select
+              class="pack-select"
+              [options]="packOptions()"
+              [ngModel]="selectedPackId()"
+              (ngModelChange)="onPackChange($event)" />
+            <shared-input
+              class="search"
+              type="search"
+              [placeholder]="searchPlaceholder()"
+              [ngModel]="searchQuery()"
+              (ngModelChange)="searchQuery.set($event)" />
+          </div>
+          <ng-container *ngTemplateOutlet="gridTpl" />
+          @if (canImport()) {
+            <div class="import-action">
+              <shared-button variant="secondary" [disabled]="importBusy()" (click)="pickFiles()">
+                <span class="icon icon-download icon-sm"></span>
+                <span>{{ importIconsLabel() }}</span>
+              </shared-button>
+              @if (importBusy()) {
+                <span class="import-status">{{ importingLabel() }}</span>
+              }
+            </div>
+          }
+        }
       }
     </div>
 
-    <shared-button-group class="actions">
-      @if (canImport()) {
-        <div class="import-action">
-          <shared-button variant="secondary" [disabled]="importBusy()" (click)="pickFiles()">
-            <span class="icon icon-download icon-sm"></span>
-            <span>{{ importIconsLabel() }}</span>
-          </shared-button>
-          @if (importBusy()) {
-            <span class="import-status">{{ importingLabel() }}</span>
-          }
-        </div>
-      }
-      <div class="actions-end">
-        <shared-button variant="secondary" (click)="onCancel()">{{ 'macrodeck:Common.Cancel' | translate }}</shared-button>
-        <shared-button variant="primary" [disabled]="!selectedIcon()" (click)="pick()">{{ useIconLabel() }}</shared-button>
+    @if (activeTab() === 'file' && canImport()) {
+      <div
+        class="drop-zone"
+        sharedFileDrop
+        (filesDropped)="onFilesDropped($event)"
+        sharedIconDropTarget
+        [multiple]="true"
+        (iconPathsDropped)="onPathsDropped($event)">
+        <span class="icon icon-download icon-sm" aria-hidden="true"></span>
+        <span>{{ dropZoneText() }}</span>
       </div>
-    </shared-button-group>
+    }
+  </div>
+
+  <div modal-footer class="footer">
+    <shared-button variant="secondary" (click)="onCancel()">{{ 'macrodeck:Common.Cancel' | translate }}</shared-button>
+    <shared-button variant="primary" [disabled]="!canConfirm()" (click)="pick()">{{ useIconLabel() }}</shared-button>
   </div>
 </shared-modal>
+
+<ng-template #gridTpl>
+  <div class="grid-area">
+    @if (icons().length === 0) {
+      <shared-empty-state
+        icon="image"
+        [heading]="noIconsHeading()"
+        [message]="emptyMessage()" />
+    } @else {
+      <shared-icon-grid
+        [icons]="icons()"
+        [tileSize]="72"
+        [selectable]="true"
+        [selectedIconId]="selectedIcon()?.id ?? null"
+        (iconClick)="onIconClick($event.icon)" />
+    }
+  </div>
+</ng-template>
 
 <input #fileInput type="file" hidden multiple accept=".png,.jpg,.jpeg,.gif,.webp,.svg,.lottie,.json" (change)="onImportFiles($event)" />
 

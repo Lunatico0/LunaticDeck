@@ -39,6 +39,23 @@ export const routes: Routes = [
         loadComponent: () => import('./components/pages').then(m => m.IntegrationsPageComponent)
       },
       {
+        path: 'plugins',
+        loadComponent: () => import('./components/pages').then(m => m.IntegrationsPageComponent),
+        data: { onlyPlugins: true }
+      },
+      {
+        path: 'devices',
+        loadComponent: () => import('./components/pages/devices-page/devices-page.component').then(m => m.DevicesPageComponent)
+      },
+      {
+        path: 'settings',
+        loadComponent: () => import('./components/shell/settings-modal/settings-modal.component').then(m => m.SettingsModalComponent)
+      },
+      {
+        path: 'settings/:category',
+        loadComponent: () => import('./components/shell/settings-modal/settings-modal.component').then(m => m.SettingsModalComponent)
+      },
+      {
         path: 'integrations/:integrationId',
         loadComponent: () => import('./components/pages').then(m => m.IntegrationDetailPageComponent)
       },

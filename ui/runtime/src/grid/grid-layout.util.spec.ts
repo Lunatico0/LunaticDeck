@@ -6,11 +6,13 @@ import {
   clampSizeToGrid,
   computeCellDimensions,
   computePasteRect,
+  firstFreeSlot,
   GridPlacement,
   GridRect,
   paintOrder,
   rectsOverlap,
   reflowLayout,
+  relocateForGrid,
   snapDrag,
   snapGroupDelta,
   snapResize,
@@ -511,5 +513,100 @@ describe('paintOrder', () => {
 
     expect(ids(paintOrder(input))).toBe('a b');
     expect(ids(input)).toBe('b a');
+  });
+});
+
+
+describe('firstFreeSlot', () => {
+  it('returns the top-left cell when nothing is occupied', () => {
+    expect(firstFreeSlot({ w: 1, h: 1 }, [], 3, 2)).toEqual({ x: 0, y: 0, w: 1, h: 1 });
+  });
+
+  it('scans row by row from the top left', () => {
+    const occupied = [{ x: 0, y: 0, w: 1, h: 1 }, { x: 1, y: 0, w: 1, h: 1 }];
+
+    expect(firstFreeSlot({ w: 1, h: 1 }, occupied, 3, 2)).toEqual({ x: 2, y: 0, w: 1, h: 1 });
+  });
+
+  it('moves to the next row when the size does not fit at the end of a row', () => {
+    const occupied = [{ x: 0, y: 0, w: 2, h: 1 }];
+
+    expect(firstFreeSlot({ w: 2, h: 1 }, occupied, 3, 2)).toEqual({ x: 0, y: 1, w: 2, h: 1 });
+  });
+
+  it('prefers an earlier row over an earlier column', () => {
+    const occupied = [{ x: 0, y: 0, w: 1, h: 2 }];
+
+    expect(firstFreeSlot({ w: 1, h: 2 }, occupied, 3, 2)).toEqual({ x: 1, y: 0, w: 1, h: 2 });
+  });
+
+  it('returns null when there is no place for it', () => {
+    const occupied = [{ x: 0, y: 0, w: 2, h: 2 }];
+
+    expect(firstFreeSlot({ w: 1, h: 1 }, occupied, 2, 2)).toBeNull();
+    expect(firstFreeSlot({ w: 3, h: 1 }, [], 2, 2)).toBeNull();
+  });
+});
+
+describe('relocateForGrid', () => {
+  const at = (id: string, x: number, y: number, w = 1, h = 1): GridPlacement => ({ id, x, y, w, h });
+
+  it('changes nothing when every widget already fits', () => {
+    const result = relocateForGrid([at('a', 0, 0), at('b', 2, 1, 1, 1)], 3, 2);
+
+    expect(result.moves.size).toBe(0);
+    expect(result.unplaced).toEqual([]);
+  });
+
+  it('keeps in place the widgets that fit and moves the ones left outside to the first free slot', () => {
+    const result = relocateForGrid([at('a', 0, 0), at('b', 1, 0), at('c', 4, 0), at('d', 4, 1)], 2, 2);
+
+    expect(result.unplaced).toEqual([]);
+    expect(result.moves.has('a')).toBeFalse();
+    expect(result.moves.has('b')).toBeFalse();
+    expect(result.moves.get('c')).toEqual({ x: 0, y: 1, w: 1, h: 1 });
+    expect(result.moves.get('d')).toEqual({ x: 1, y: 1, w: 1, h: 1 });
+  });
+
+  it('shifts a widget that sticks out into the grid before looking for another slot', () => {
+    const result = relocateForGrid([at('wide', 2, 0, 2, 1)], 3, 2);
+
+    expect(result.moves.get('wide')).toEqual({ x: 1, y: 0, w: 2, h: 1 });
+  });
+
+  it('crops a widget bigger than the new grid', () => {
+    const result = relocateForGrid([at('big', 0, 0, 4, 3)], 2, 2);
+
+    expect(result.unplaced).toEqual([]);
+    expect(result.moves.get('big')).toEqual({ x: 0, y: 0, w: 2, h: 2 });
+  });
+
+  it('does not let a shifted widget take the place of one that already fits', () => {
+    const result = relocateForGrid([at('out', 2, 0, 2, 1), at('stay', 1, 0)], 3, 2);
+
+    expect(result.moves.has('stay')).toBeFalse();
+    expect(result.moves.get('out')).toEqual({ x: 0, y: 1, w: 2, h: 1 });
+  });
+
+  it('reports as unplaced the widgets that have no free slot, without shrinking them to 1x1', () => {
+    const result = relocateForGrid([at('a', 0, 0, 2, 1), at('b', 0, 1), at('c', 3, 0, 2, 2)], 2, 2);
+
+    expect(result.unplaced).toEqual(['c']);
+    expect(result.moves.has('c')).toBeFalse();
+  });
+
+  it('treats a locked widget as fixed and unplaced when it does not fit', () => {
+    const fits = relocateForGrid([{ ...at('pin', 0, 0), locked: true }, at('a', 1, 0)], 2, 2);
+    const outside = relocateForGrid([{ ...at('pin', 3, 0), locked: true }], 2, 2);
+
+    expect(fits.moves.size).toBe(0);
+    expect(outside.unplaced).toEqual(['pin']);
+  });
+
+  it('processes the widgets outside in the order they are given', () => {
+    const result = relocateForGrid([at('first', 5, 5), at('second', 5, 5)], 2, 2);
+
+    expect(result.moves.get('first')).toEqual({ x: 1, y: 1, w: 1, h: 1 });
+    expect(result.moves.get('second')).toEqual({ x: 0, y: 0, w: 1, h: 1 });
   });
 });

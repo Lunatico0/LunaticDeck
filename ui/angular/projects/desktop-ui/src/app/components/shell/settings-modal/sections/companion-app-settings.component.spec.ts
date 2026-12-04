@@ -91,12 +91,13 @@ describe('CompanionAppSettingsComponent', () => {
 
   it('sends the user to the ADB settings while ADB is off', async () => {
     api.getCompanionApp.and.resolveTo(status({ adbEnabled: false }));
+    const setCategory = spyOn(settingsModal, 'setCategory');
     const fixture = await create();
 
     const notice = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="companion-app-adb-disabled"]')!;
     (notice.querySelector('button') as HTMLButtonElement).click();
 
-    expect(settingsModal.activeCategory()).toBe('adb');
+    expect(setCategory).toHaveBeenCalledWith('adb');
     expect(fixture.nativeElement.querySelector('[data-testid="companion-app-device"]')).toBeNull();
   });
 

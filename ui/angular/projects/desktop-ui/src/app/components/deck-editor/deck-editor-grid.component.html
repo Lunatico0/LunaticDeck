@@ -26,12 +26,24 @@
       @for (placeholder of drag.placeholders(); track $index) {
         <div
           class="drop-placeholder"
+          [class.is-valid]="drag.placeholderValid()"
+          [class.is-invalid]="!drag.placeholderValid()"
           [style.left.px]="grid.cellLeft(placeholder)"
           [style.top.px]="grid.cellTop(placeholder)"
           [style.width.px]="grid.rectWidth(placeholder)"
           [style.height.px]="grid.rectHeight(placeholder)">
+          <!-- Red never travels alone: an invalid target also carries an icon and the words. -->
+          @if (!drag.placeholderValid() && $first) {
+            <span class="drop-placeholder-note" aria-hidden="true">
+              <span class="icon icon-x icon-sm"></span>
+              <span class="drop-placeholder-text">{{ doesNotFitLabel() }}</span>
+            </span>
+          }
         </div>
       }
+      <div class="drop-announcer" role="status" aria-live="polite">
+        {{ drag.placeholderValid() ? '' : doesNotFitLabel() }}
+      </div>
       <div
         #marqueeOverlay
         class="marquee-overlay"
@@ -69,6 +81,7 @@
     [class.is-pinned]="widget.isPinned"
     (pointerdown)="onTilePointerDown(widget, $event)"
     (click)="onTileClick(widget, $event)"
+    (dblclick)="onTileDoubleClick(widget)"
     (auxclick)="onTileAuxClick(widget, $event)"
     (contextmenu)="onTileContextMenu(widget, $event)">
 
@@ -92,11 +105,12 @@
         [title]="resizeNote()"
         [attr.aria-label]="resizeNote()"
         (pointerdown)="$event.stopPropagation()"
-        (click)="stopClick($event)">
+        (click)="stopClick($event)"
+        (dblclick)="stopClick($event)">
         <div class="resize-dot"></div>
       </div>
     } @else {
-      <div class="resize-handle" (pointerdown)="onResizePointerDown(widget, $event)" (click)="stopClick($event)">
+      <div class="resize-handle" (pointerdown)="onResizePointerDown(widget, $event)" (click)="stopClick($event)" (dblclick)="stopClick($event)">
         <div class="resize-dot"></div>
       </div>
     }

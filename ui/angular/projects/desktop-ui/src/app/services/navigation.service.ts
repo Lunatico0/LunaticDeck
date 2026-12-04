@@ -1,15 +1,32 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { AppStrings, Strings } from '@macro-deck/runtime';
-import { LocalizationService } from '@shared';
+import { ApiService, LocalizationService } from '@shared';
 import { NavItem } from '../domain/navigation.interface';
+import { DeveloperModeService } from './developer-mode.service';
 import { NotificationCenterService } from './notification-center.service';
 import { SecretApprovalService } from './secret-approval.service';
+
+/** An entry of the editor sidebar: a navigation item plus what the EdSidebar design adds to it. */
+export interface SidebarNavItem extends NavItem {
+  /** Name shown in the collapsed tooltip and used as its accessible name, when it differs from the label. */
+  tooltip?: string;
+  /** Why the item is disabled, in words: shown beside the label, never only by dimming. */
+  reason?: string;
+  /** `waiting` is the amber clock count of something that needs an answer; `neutral` is a plain count. */
+  tone?: 'neutral' | 'waiting';
+}
+
+export interface SidebarNavGroup {
+  /** Title over the group. Leave it out for the untitled main group. */
+  label?: string;
+  items: SidebarNavItem[];
+}
+
+const MAX_INDICATOR_COUNT = 99;
 
 export function formatBuildVersion(version: string, isDevelopmentBuild: boolean, commit: string | null): string {
   return isDevelopmentBuild ? `dev/${commit ?? 'unknown'}` : version;
 }
-
-const MAX_INDICATOR_COUNT = 99;
 
 export const SIDEBAR_COLLAPSED_KEY = 'md.sidebar.userCollapsed';
 
@@ -28,7 +45,7 @@ function writePersistedCollapsed(collapsed: boolean): void {
   }
 }
 
-export const SIDEBAR_EXPANDED_WIDTH = 220;
+export const SIDEBAR_EXPANDED_WIDTH = 240;
 export const SIDEBAR_COLLAPSED_WIDTH = 64;
 
 export const MIN_CONTENT_WIDTH_REM = 44;
@@ -41,9 +58,11 @@ export function isWorkspaceConstrained(availableWidth: number, rootFontSizePx: n
   providedIn: 'root'
 })
 export class NavigationService {
-  private readonly notificationCenter = inject(NotificationCenterService);
   private readonly localization = inject(LocalizationService);
+  private readonly api = inject(ApiService);
+  private readonly notificationCenter = inject(NotificationCenterService);
   private readonly secretApprovals = inject(SecretApprovalService);
+  private readonly developerMode = inject(DeveloperModeService);
 
   private readonly userCollapsed = signal(readPersistedCollapsed());
   private readonly spaceConstrained = signal(false);
@@ -61,48 +80,84 @@ export class NavigationService {
     return formatBuildVersion(this.appVersion(), this.isDevelopmentBuild(), this.developmentCommit());
   });
 
-  readonly mainNavGroups = computed<NavItem[][]>(() => {
-    const text = (key: string): string => this.localization.translateKey(key);
+  // Every sidebar destination lives here. Plugins, Devices and Settings are pages of their own.
+  readonly mainNavGroups = computed<SidebarNavGroup[]>(() => {
+    const text = (key: string, params?: Record<string, unknown>): string =>
+      this.localization.translateKey(key, params);
+    const connected = this.api.connectionStateSignal() === 'connected';
     const pendingApprovals = this.secretApprovals.count();
 
+    const plugins: SidebarNavItem = {
+      id: 'plugins', label: text(AppStrings.Nav.Plugins), icon: 'store', route: '/plugins',
+    };
+    if (!connected) {
+      plugins.disabled = true;
+      plugins.reason = text(AppStrings.Nav.Offline);
+    }
+
+    const tools: SidebarNavItem[] = [
+      { id: 'scripts', label: text(AppStrings.Nav.Scripts), icon: 'list-play', route: '/scripts' },
+      { id: 'automations', label: text(AppStrings.Nav.Automations), icon: 'zap', route: '/automations' },
+      { id: 'variables', label: text(AppStrings.Nav.Variables), icon: 'braces-x', route: '/variables' },
+      { id: 'library', label: text(AppStrings.Nav.Library), icon: 'layers', route: '/library' },
+    ];
+    if (pendingApprovals > 0) {
+      tools.push({
+        id: 'approvals',
+        label: text(AppStrings.Nav.SecretApprovals),
+        icon: 'shield-check',
+        route: '/approvals',
+        indicator: pendingApprovals > MAX_INDICATOR_COUNT ? `${MAX_INDICATOR_COUNT}+` : `${pendingApprovals}`,
+        indicatorLabel: text(AppStrings.Nav.Waiting, { count: pendingApprovals }),
+        tone: 'waiting',
+      });
+    }
+
     return [
-      [
-        { id: 'deck', label: text(AppStrings.Nav.Deck), icon: 'grid', route: '/deck' },
-      ],
-      [
-        { id: 'scripts', label: text(AppStrings.Nav.Scripts), icon: 'list-play', route: '/scripts' },
-        { id: 'automations', label: text(AppStrings.Nav.Automations), icon: 'zap', route: '/automations' },
-        ...(pendingApprovals > 0
-          ? [{
-            id: 'approvals',
-            label: text(AppStrings.Nav.SecretApprovals),
-            icon: 'shield-check',
-            route: '/approvals',
-            indicator: pendingApprovals > MAX_INDICATOR_COUNT ? `${MAX_INDICATOR_COUNT}+` : `${pendingApprovals}`,
-            indicatorLabel: this.localization.translateKey(AppStrings.SecretApprovals.PendingCount, { count: pendingApprovals }),
-          }]
-          : []),
-      ],
-      [
-        { id: 'variables', label: text(AppStrings.Nav.Variables), icon: 'braces-x', route: '/variables' },
-        { id: 'integrations', label: text(AppStrings.Nav.Integrations), icon: 'puzzle', route: '/integrations' },
-        { id: 'library', label: text(AppStrings.Nav.Library), icon: 'layers', route: '/library' },
-      ],
+      {
+        items: [
+          { id: 'deck', label: text(AppStrings.Nav.Deck), icon: 'grid', route: '/deck' },
+          { id: 'integrations', label: text(AppStrings.Nav.Integrations), icon: 'puzzle', route: '/integrations' },
+          plugins,
+          { id: 'devices', label: text(AppStrings.Nav.Devices), icon: 'device-phone', route: '/devices' },
+        ],
+      },
+      { label: text(AppStrings.Nav.Tools), items: tools },
     ];
   });
 
-  readonly bottomNavItems = computed<NavItem[]>(() => [
-    {
-      id: 'notifications',
-      label: this.localization.translateKey(AppStrings.Nav.Notifications),
-      icon: 'bell',
-      action: 'open-notifications',
-      indicator: this.notificationCenter.hasNotifications() ? this.notificationCenter.badgeText() : null,
-      activity: this.notificationCenter.hasActiveProgress(),
-    },
-    { id: 'developer', label: this.localization.translateKey(AppStrings.Nav.DeveloperTools), icon: 'code', route: '/developer' },
-    { id: 'settings', label: this.localization.translateKey(Strings.Settings.Title), icon: 'settings', action: 'open-settings' },
-  ]);
+  readonly bottomNavItems = computed<SidebarNavItem[]>(() => {
+    const text = (key: string, params?: Record<string, unknown>): string =>
+      this.localization.translateKey(key, params);
+    const hasNotifications = this.notificationCenter.hasNotifications();
+
+    const items: SidebarNavItem[] = [];
+    if (this.developerMode.enabled()) {
+      items.push({
+        id: 'developer',
+        label: text(AppStrings.Nav.Development),
+        tooltip: text(AppStrings.Nav.DeveloperTools),
+        icon: 'code',
+        route: '/developer',
+      });
+    }
+    items.push(
+      {
+        id: 'notifications',
+        label: text(AppStrings.Nav.Notifications),
+        icon: 'bell',
+        action: 'open-notifications',
+        indicator: hasNotifications ? this.notificationCenter.badgeText() : null,
+        indicatorLabel: hasNotifications
+          ? text(AppStrings.Nav.NewCount, { count: this.notificationCenter.count() })
+          : null,
+        tone: 'neutral',
+        activity: this.notificationCenter.hasActiveProgress(),
+      },
+      { id: 'settings', label: text(Strings.Settings.Title), icon: 'settings', route: '/settings' },
+    );
+    return items;
+  });
 
   readonly isConnectionPanelOpen = signal(false);
 

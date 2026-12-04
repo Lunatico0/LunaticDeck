@@ -131,7 +131,7 @@ describe('BackupListComponent', () => {
 
   // The complaint that produced this: the banner offered a Restart button, it vanished on click, and a
   // toast explained the restart was never possible. The capability is static, so it is said up front.
-  it('explains that Macro Deck must be restarted by hand instead of offering a dead button', () => {
+  it('explains that LunaticDeck must be restarted by hand instead of offering a dead button', () => {
     configure([], null, {
       restoreId: 'r1', backupId: 'b1', stagedAt: '2026-08-17T03:00:00Z', components: ['Profiles'],
       restartSupported: false, restartUnavailableReason: 'Restarting is only available in the installed desktop app',
@@ -139,7 +139,7 @@ describe('BackupListComponent', () => {
     fixture = create();
 
     const banner = fixture.nativeElement.querySelector('.bl-pending');
-    expect(banner.textContent).toContain('Quit Macro Deck and start it again');
+    expect(banner.textContent).toContain('Quit LunaticDeck and start it again');
     expect(banner.textContent).toContain('installed desktop app');
     expect(banner.querySelector('.bl-pending-restart')).toBeNull();
     expect(banner.querySelector('.bl-pending-cancel')).toBeTruthy();
@@ -154,7 +154,7 @@ describe('BackupListComponent', () => {
 
     const banner = fixture.nativeElement.querySelector('.bl-pending');
     expect(banner.querySelector('.bl-pending-restart')).toBeTruthy();
-    expect(banner.textContent).not.toContain('Quit Macro Deck');
+    expect(banner.textContent).not.toContain('Quit LunaticDeck');
   });
 
   // Nothing was applied and the user has to act, so announcing it as a success is the wrong signal.

@@ -117,6 +117,34 @@ describe('DevicesSettingsComponent', () => {
     expect(fixture.nativeElement.querySelector('.devices-row')).toBeNull();
   });
 
+  it('tells in one line that there are no phones yet and offers the pair button', async () => {
+    configure([]);
+    fixture = await create();
+
+    expect(fixture.nativeElement.querySelector('.devices-empty-text')?.textContent?.trim())
+      .toBe('No phones yet. Pair one to use the deck.');
+    const button = fixture.nativeElement.querySelector('.devices-empty-pair') as HTMLButtonElement;
+    expect(button.textContent?.trim()).toBe('Pair phone');
+  });
+
+  it('asks to pair a phone from the empty state', async () => {
+    configure([]);
+    fixture = await create();
+    const requested = jasmine.createSpy('pairRequested');
+    fixture.componentInstance.pairRequested.subscribe(requested);
+
+    (fixture.nativeElement.querySelector('.devices-empty-pair') as HTMLButtonElement).click();
+
+    expect(requested).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not show the empty state once there is a device', async () => {
+    configure([device('d1')]);
+    fixture = await create();
+
+    expect(fixture.nativeElement.querySelector('.devices-empty')).toBeNull();
+  });
+
   it('shows the load error banner when present', async () => {
     configure([]);
     loadErrorSignal.set('Failed to load devices');
@@ -141,14 +169,45 @@ describe('DevicesSettingsComponent', () => {
     expect(text).toContain('Admin UI');
   });
 
-  it('renders the secondary line with browser, platform and last-seen', async () => {
-    configure([device('d1', { browser: 'Chrome 141', platform: 'Windows' })]);
-    fixture = await create();
+  describe('detail line', () => {
+    function line(): string {
+      return (fixture.nativeElement.querySelector('.devices-secondary')?.textContent as string)
+        .replace(/\s+/g, ' ').trim();
+    }
 
-    const secondary = fixture.nativeElement.querySelector('.devices-secondary')?.textContent as string;
-    expect(secondary).toContain('Chrome 141');
-    expect(secondary).toContain('Windows');
-    expect(secondary).toContain('last seen');
+    it('reads platform, app version and the profile it opens with', async () => {
+      configure([device('d1', {
+        platform: 'Android 12',
+        appVersion: '0.1.0',
+        startupProfileId: 'p1',
+        startupProfileName: 'Desktop',
+      })]);
+      fixture = await create();
+
+      expect(line()).toBe('Android 12 · LunaticDeck 0.1.0 · Profile on open: Desktop');
+    });
+
+    it('leaves out the parts the device did not report', async () => {
+      configure([device('d1')]);
+      fixture = await create();
+
+      expect(line()).toBe('Profile on open: Default');
+    });
+
+    it('leaves out only the missing version', async () => {
+      configure([device('d1', { platform: 'Android 12' })]);
+      fixture = await create();
+
+      expect(line()).toBe('Android 12 · Profile on open: Default');
+    });
+
+    it('no longer shows the browser or the last seen time', async () => {
+      configure([device('d1', { browser: 'Chrome 141', platform: 'Windows' })]);
+      fixture = await create();
+
+      expect(line()).not.toContain('Chrome 141');
+      expect(line()).not.toContain('last seen');
+    });
   });
 
   it('marks the current device with a "This device" marker and sorts it first', async () => {
@@ -177,38 +236,42 @@ describe('DevicesSettingsComponent', () => {
   });
 
   describe('session state (issue #250)', () => {
-    it('shows an offline device with no active session as "Signed out"', async () => {
+    function status(): HTMLElement {
+      return fixture.nativeElement.querySelector('.devices-status') as HTMLElement;
+    }
+
+    it('shows an offline device with no active session as "Signed out", with an icon', async () => {
       configure([device('d1', { online: false, hasActiveSession: false, connectionCount: 0 })]);
       fixture = await create();
 
-      expect(fixture.nativeElement.querySelector('.devices-signedout-marker')?.textContent).toContain('Signed out');
-      const dot = fixture.nativeElement.querySelector('.devices-online-dot') as HTMLElement;
-      expect(dot.title).toBe('Signed out');
+      expect(status().textContent?.trim()).toBe('Signed out');
+      expect(status().classList).toContain('is-signed-out');
+      expect(status().querySelector('.icon')).not.toBeNull();
     });
 
-    it('shows a plain offline device (still holding a session) without a "Signed out" marker', async () => {
+    it('shows a plain offline device (still holding a session) as "Offline", with an icon', async () => {
       configure([device('d1', { online: false, hasActiveSession: true, connectionCount: 0 })]);
       fixture = await create();
 
-      expect(fixture.nativeElement.querySelector('.devices-signedout-marker')).toBeNull();
-      const dot = fixture.nativeElement.querySelector('.devices-online-dot') as HTMLElement;
-      expect(dot.title).toBe('Offline');
+      expect(status().textContent?.trim()).toBe('Offline');
+      expect(status().classList).toContain('is-offline');
+      expect(status().querySelector('.icon')).not.toBeNull();
     });
 
-    it('includes the connection count in the online indicator once more than one tab is connected', async () => {
-      configure([device('d1', { online: true, connectionCount: 3 })]);
-      fixture = await create();
-
-      const dot = fixture.nativeElement.querySelector('.devices-online-dot') as HTMLElement;
-      expect(dot.title).toBe('Online · 3 connections');
-    });
-
-    it('keeps the plain "Online" title for a single connection', async () => {
+    it('shows a connected device as "Online" in the success tone, with an icon', async () => {
       configure([device('d1', { online: true, connectionCount: 1 })]);
       fixture = await create();
 
-      const dot = fixture.nativeElement.querySelector('.devices-online-dot') as HTMLElement;
-      expect(dot.title).toBe('Online');
+      expect(status().textContent?.trim()).toBe('Online');
+      expect(status().classList).toContain('is-online');
+      expect(status().querySelector('.icon')).not.toBeNull();
+    });
+
+    it('includes the connection count in the online chip once more than one tab is connected', async () => {
+      configure([device('d1', { online: true, connectionCount: 3 })]);
+      fixture = await create();
+
+      expect(status().textContent?.trim()).toBe('Online · 3 connections');
     });
   });
 
@@ -231,10 +294,37 @@ describe('DevicesSettingsComponent', () => {
       expect(fixture.nativeElement.querySelector('.devices-provider-badge')).toBeTruthy();
     });
 
-    it('offers no Log out action, because the device never signed in', async () => {
+    it('offers no Log out button, because the device never signed in', async () => {
       configure([
         device('d1', { clientType: 'provider', providerId: 'com.example.deck', hasActiveSession: false }),
       ]);
+      fixture = await create();
+
+      expect(fixture.nativeElement.querySelectorAll('.devices-logout').length).toBe(0);
+
+      fixture.componentInstance.setMenuOpen('d1', true);
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      expect(fixture.nativeElement.querySelectorAll('.devices-menu-remove').length).toBe(1);
+    });
+  });
+
+  describe('visible actions', () => {
+    function buttons(selector: string): HTMLButtonElement[] {
+      return Array.from(fixture.nativeElement.querySelectorAll(selector)) as HTMLButtonElement[];
+    }
+
+    it('shows Change profile and Log out as buttons on each card', async () => {
+      configure([device('d1')]);
+      fixture = await create();
+
+      expect(buttons('.devices-profile-action').map(b => b.textContent?.trim())).toEqual(['Change profile']);
+      expect(buttons('.devices-logout').map(b => b.textContent?.trim())).toEqual(['Log out']);
+    });
+
+    it('keeps them out of the three-dot menu', async () => {
+      configure([device('d1')]);
       fixture = await create();
 
       fixture.componentInstance.setMenuOpen('d1', true);
@@ -242,28 +332,39 @@ describe('DevicesSettingsComponent', () => {
       await fixture.whenStable();
 
       expect(fixture.nativeElement.querySelectorAll('.devices-menu-logout').length).toBe(0);
+      expect(fixture.nativeElement.querySelectorAll('.devices-menu-startup').length).toBe(0);
       expect(fixture.nativeElement.querySelectorAll('.devices-menu-remove').length).toBe(1);
     });
-  });
 
-  it('disables the Log out menu item only for the current device', async () => {
-    configure([device('d1'), device('d2')], 'd1');
-    fixture = await create();
+    it('Log out asks for confirmation, like the menu did', async () => {
+      configure([device('d1')]);
+      fixture = await create();
 
-    const logoutDisabledFor = async (deviceId: string): Promise<boolean> => {
-      fixture.componentInstance.setMenuOpen(deviceId, true);
-      fixture.detectChanges();
-      await fixture.whenStable();
+      buttons('.devices-logout')[0].click();
 
-      const buttons = Array.from(fixture.nativeElement.querySelectorAll('.devices-menu-logout')) as
-        HTMLButtonElement[];
-      expect(buttons.length).toBe(1);
+      expect(fixture.componentInstance.logoutCandidate()?.id).toBe('d1');
+      expect(deviceServiceSpy.logout).not.toHaveBeenCalled();
+    });
 
-      return buttons[0].disabled;
-    };
+    it('Change profile starts the startup profile picker, like the menu did', async () => {
+      configure([device('d1')]);
+      fixture = await create();
+      const spy = spyOn(fixture.componentInstance, 'startStartupProfile');
 
-    expect(await logoutDisabledFor('d1')).toBeTrue();
-    expect(await logoutDisabledFor('d2')).toBeFalse();
+      buttons('.devices-profile-action')[0].click();
+
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(spy.calls.mostRecent().args[0].id).toBe('d1');
+    });
+
+    it('disables Log out only for the current device', async () => {
+      configure([device('d1'), device('d2')], 'd1');
+      fixture = await create();
+
+      const [first, second] = buttons('.devices-logout');
+      expect(first.disabled).toBeTrue();
+      expect(second.disabled).toBeFalse();
+    });
   });
 
   describe('rename', () => {
@@ -478,7 +579,7 @@ describe('DevicesSettingsComponent', () => {
       configure([device('d1')]);
       fixture = await create();
 
-      const text = fixture.nativeElement.querySelector('.devices-startup-line')?.textContent as string;
+      const text = fixture.nativeElement.querySelector('.devices-secondary')?.textContent as string;
       expect(text).toContain('Default');
       expect(fixture.nativeElement.querySelector('.devices-startup-warning')).toBeNull();
     });
@@ -487,7 +588,7 @@ describe('DevicesSettingsComponent', () => {
       configure([device('d1', { startupProfileId: 'p1', startupProfileName: 'Streaming' })]);
       fixture = await create();
 
-      const text = fixture.nativeElement.querySelector('.devices-startup-line')?.textContent as string;
+      const text = fixture.nativeElement.querySelector('.devices-secondary')?.textContent as string;
       expect(text).toContain('Streaming');
       expect(fixture.nativeElement.querySelector('.devices-startup-warning')).toBeNull();
     });

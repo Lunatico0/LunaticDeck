@@ -1,57 +1,212 @@
+// The Lunatic Console section rail (design EdA): a card on the editor ground. Every value is a
+// token; the layout only arranges them.
 .sidebar {
-  // Icon column of every nav item: exactly the content width of the collapsed rail, so an icon sits
-  // centred while collapsed and on that same x while expanded. Nothing in an item then moves during
-  // the width transition. `--sidebar-collapsed-width` is set from the component.
-  --nav-icon-column: calc(var(--sidebar-collapsed-width) - 1px - 2 * var(--space-2));
-  height: 100%;
-  background-color: var(--color-bg-secondary);
-  border-inline-end: 1px solid var(--color-border);
+  // Icon column of every nav item: the content width of the collapsed rail (minus the card's two
+  // borders and the two side paddings of the nav column), so an icon sits centred while collapsed
+  // and on that same x while expanded. `--sidebar-collapsed-width` is set from the component.
+  --nav-icon-column: calc(var(--sidebar-collapsed-width) - 2px - 2 * var(--space-3));
+  // The sidebar element is the flex item that stretches; the card fills it minus its own margin.
+  height: calc(100% - 2 * var(--space-4));
+  margin: var(--space-4) 0 var(--space-4) var(--space-4);
+  box-sizing: border-box;
+  background-color: var(--surface);
+  border: 1px solid var(--edge);
+  box-shadow: var(--shadow-surface);
+  border-radius: var(--radius-panel);
+  color: var(--ink);
+  font-family: var(--font-ui);
   display: flex;
   flex-direction: column;
   transition: width var(--transition-slow);
   flex-shrink: 0;
+  overflow: hidden;
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;
   }
 }
 
-// The nav column is the part that gives when the window is too short for every destination:
-// it scrolls, while the bottom section stays put. The x-axis stays clipped for the label
-// width transition.
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-4) var(--space-4) calc(var(--space-3) + var(--space-2));
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.sidebar-logo {
+  width: var(--logo-size);
+  height: var(--logo-size);
+  flex: none;
+}
+
+.sidebar-brand-name {
+  font: var(--text-subtitle);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// The nav column is the part that gives when the window is too short: it scrolls, while the bottom
+// section stays put. The x-axis stays clipped for the label width transition.
 .sidebar-main {
   flex: 1;
-  padding: var(--space-2);
+  padding: var(--space-1) var(--space-3) var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-1);
   overflow-x: hidden;
   overflow-y: auto;
 }
 
-// Items inside a group sit tight together; the gap above separates the groups themselves.
 .sidebar-group {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
 }
 
-// Every divider spans exactly the width of the items above and below it.
 .sidebar-divider {
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--edge);
 }
 
 // The one between the two sections sits outside their padding, so it carries the gutter itself.
 .sidebar > .sidebar-divider {
-  margin-inline: var(--space-2);
+  margin-inline: var(--space-3);
 }
 
 .sidebar-bottom {
   flex-shrink: 0;
-  padding: var(--space-2);
+  padding: var(--space-3);
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
   overflow: hidden;
 }
 
+// Profiles: the heading with its New profile icon button, and the tree under the Deck entry.
+.sidebar-profiles {
+  margin-block: var(--space-2) var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+// Heading row: the label takes the room and the icon button sits on the right (EdSidebar). While
+// collapsed the label is gone and the button stays, centred in the rail.
+.sidebar-profiles-header {
+  display: flex;
+  align-items: center;
+  padding: var(--space-3) var(--space-1) var(--space-1) var(--space-3);
+
+  &.collapsed {
+    justify-content: center;
+    padding-inline: 0;
+  }
+}
+
+.sidebar-profiles-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.sidebar-group-title,
+.sidebar-profiles-label {
+  margin: 0;
+  font: var(--text-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.sidebar-group-title {
+  padding: 0 var(--space-3) var(--space-1);
+}
+
+.sidebar-new-profile {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--icon-button-size);
+  height: var(--icon-button-size);
+  padding: 0;
+  border: none;
+  border-radius: var(--icon-button-radius);
+  background: none;
+  color: var(--ink-muted);
+  cursor: default;
+  transition: color var(--transition-normal), background-color var(--transition-normal);
+
+  &:hover {
+    background-color: var(--fill-subtle);
+    color: var(--ink);
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--brand-ink);
+    outline-offset: var(--focus-ring-gap);
+  }
+}
+
+// While collapsed the title keeps its row, hidden, so every item stays at the same height as when
+// expanded. visibility also removes it from the accessibility tree.
+.sidebar-group-title.collapsed {
+  visibility: hidden;
+}
+
+// The tree has its own scroll past its cap, so a long list never pushes the sections below it away.
+// The padding leaves room for the keyboard focus ring, which the scroll container would clip.
+.sidebar-profiles-list {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: var(--space-1);
+  max-height: var(--tree-max-height);
+  padding: var(--space-1);
+  overflow-y: auto;
+}
+
+.profile-row {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: none;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--ink-muted);
+  font: var(--text-body);
+  text-align: start;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: default;
+  transition: color var(--transition-normal), background-color var(--transition-normal);
+
+  // Not designed in EdA. Hover reuses the selected fill and brightens the text; the selected row
+  // is told apart by its weight and full ink.
+  &:hover {
+    background-color: var(--fill-subtle);
+    color: var(--ink);
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--brand-ink);
+    outline-offset: var(--focus-ring-gap);
+  }
+
+  &.selected {
+    background-color: var(--fill-subtle);
+    color: var(--ink);
+    font-weight: 600;
+  }
+}
+
+// The narrow window's menu: the same card as the rail, but filling the panel the shell gives it
+// (the panel carries the 280px token) instead of floating with a margin and a width of its own.
+.sidebar.panel {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: 0 var(--radius-panel) var(--radius-panel) 0;
+  transition: none;
+}

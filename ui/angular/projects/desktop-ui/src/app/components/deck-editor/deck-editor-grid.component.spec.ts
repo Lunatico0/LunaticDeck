@@ -382,9 +382,9 @@ describe('DeckEditorGridComponent', () => {
         .toContain('every folder of this profile');
     });
 
-    it('opens the editor on a plain click, raising neither a drag nor the pinned notice', () => {
+    it('selects on a plain click, raising neither a drag nor the pinned notice', () => {
       render([gridWidget({ isPinned: true })]);
-      const edits = collect<GridWidget>(component.widgetEdit);
+      const selects = collect(component.widgetSelect);
 
       pointer(chrome(), 'pointerdown', 100, 100);
       pointer(document, 'pointermove', 102, 101);
@@ -392,7 +392,7 @@ describe('DeckEditorGridComponent', () => {
       mouse(chrome(), 'click');
       fixture.detectChanges();
 
-      expect(edits.length).toBe(1);
+      expect(selects.length).toBe(1);
       expect(dragIsLive()).toBeFalse();
       expect(openNoticeHeading()).toBeNull();
     });
@@ -429,14 +429,46 @@ describe('DeckEditorGridComponent', () => {
   // --- clicking a tile (issue #213) --------------------------------------------------------------
 
   describe('clicking a tile', () => {
-    it('requests the editor, not a selection, on a plain click', () => {
+    it('requests a replacing selection, not the editor, on a plain click', () => {
       render([gridWidget()]);
       const edits = collect<GridWidget>(component.widgetEdit);
-      const selects = collect(component.widgetSelect);
+      const selects = collect<{ widget: GridWidget; toggle: boolean; range: boolean }>(component.widgetSelect);
 
       mouse(chrome(), 'click');
 
-      expect(edits.length).toBe(1);
+      expect(selects.map(s => ({ id: s.widget.id, toggle: s.toggle, range: s.range })))
+        .toEqual([{ id: 'w1', toggle: false, range: false }]);
+      expect(edits).toEqual([]);
+    });
+
+    it('requests the editor on a double click', () => {
+      render([gridWidget()]);
+      const edits = collect<GridWidget>(component.widgetEdit);
+
+      mouse(chrome(), 'dblclick');
+
+      expect(edits.map(w => w.id)).toEqual(['w1']);
+    });
+
+    it('does not request the editor when a double click lands on the resize handle', () => {
+      render([gridWidget()]);
+      const edits = collect<GridWidget>(component.widgetEdit);
+
+      mouse(chrome().querySelector<HTMLElement>('.resize-handle')!, 'dblclick');
+
+      expect(edits).toEqual([]);
+    });
+
+    it('neither selects nor edits when a plain click follows a drag', () => {
+      render([gridWidget()]);
+      const edits = collect(component.widgetEdit);
+      const selects = collect(component.widgetSelect);
+
+      dragTile(0);
+      pointer(document, 'pointerup', 100 + DECK_DRAG_THRESHOLD_PX * 10, 100);
+      mouse(chrome(), 'click');
+
+      expect(edits).toEqual([]);
       expect(selects).toEqual([]);
     });
 
@@ -752,6 +784,94 @@ describe('DeckEditorGridComponent', () => {
     });
   });
 
+  describe('the drop target while moving a widget', () => {
+    const DOESNT_FIT = 'Doesn\'t fit';
+    // Tiles render in paint order (bottom-right first), so widget 'a' at the origin is the last tile of the pair.
+    const A_TILE = 1;
+
+    function nextFrame(): Promise<void> {
+      return new Promise(resolve => requestAnimationFrame(() => resolve()));
+    }
+
+    async function dragBy(index: number, dx: number, dy: number): Promise<void> {
+      pointer(chrome(index), 'pointerdown', 50, 50);
+      pointer(document, 'pointermove', 50 + dx, 50 + dy);
+      await nextFrame();
+      fixture.detectChanges();
+    }
+
+    function placeholder(): HTMLElement | null {
+      return host().querySelector<HTMLElement>('.drop-placeholder');
+    }
+
+    function announcement(): string {
+      return host().querySelector('.drop-announcer')?.textContent?.trim() ?? '';
+    }
+
+    function pair(): GridWidget[] {
+      return [gridWidget({ id: 'a' }), gridWidget({ id: 'b', x: 1 })];
+    }
+
+    it('marks the target valid and says nothing while it fits', async () => {
+      render(pair());
+
+      await dragBy(A_TILE, 0, CELL_PX);
+
+      expect(placeholder()?.classList).toContain('is-valid');
+      expect(placeholder()?.classList).not.toContain('is-invalid');
+      expect(placeholder()?.querySelector('.drop-placeholder-note')).toBeNull();
+      expect(announcement()).toBe('');
+    });
+
+    it('marks the target invalid with an icon and the words when it overlaps another widget', async () => {
+      render(pair());
+
+      await dragBy(A_TILE, CELL_PX, 0);
+
+      const target = placeholder()!;
+      expect(target.classList).toContain('is-invalid');
+      expect(target.querySelector('.drop-placeholder-note .icon-x')).not.toBeNull();
+      expect(target.querySelector('.drop-placeholder-note')?.textContent).toContain(DOESNT_FIT);
+      expect(announcement()).toBe(DOESNT_FIT);
+    });
+
+    it('marks the target invalid when the pointer leaves the grid', async () => {
+      render([gridWidget({ id: 'a' })]);
+
+      await dragBy(0, GRID_SIZE_PX * 3, GRID_SIZE_PX * 3);
+
+      expect(placeholder()?.classList).toContain('is-invalid');
+      expect(announcement()).toBe(DOESNT_FIT);
+    });
+
+    it('saves nothing when released over another widget, and the widget stays put', async () => {
+      render(pair());
+      const commits = collect<ReadonlyMap<string, GridRect>>(component.layoutCommit);
+
+      await dragBy(A_TILE, CELL_PX, 0);
+      pointer(document, 'pointerup', 50 + CELL_PX, 50);
+      fixture.detectChanges();
+
+      expect(commits).toEqual([]);
+      expect(placeholder()).toBeNull();
+      expect(announcement()).toBe('');
+      expect(component.widgets.find(w => w.id === 'a')).toEqual(jasmine.objectContaining({ x: 0, y: 0 }));
+    });
+
+    it('saves only the dragged widget when released on free cells, without pushing the others', async () => {
+      render(pair());
+      const commits = collect<ReadonlyMap<string, GridRect>>(component.layoutCommit);
+
+      await dragBy(A_TILE, 0, CELL_PX);
+      pointer(document, 'pointerup', 50, 50 + CELL_PX);
+      fixture.detectChanges();
+
+      expect(commits.length).toBe(1);
+      expect([...commits[0].keys()]).toEqual(['a']);
+      expect(commits[0].get('a')).toEqual({ x: 0, y: 1, w: 1, h: 1 });
+    });
+  });
+
   describe('resizing a widget', () => {
     function coveredCells(): number[] {
       const cells = Array.from(host().querySelectorAll('.empty-cell'));
@@ -897,6 +1017,46 @@ describe('DeckEditorGridComponent', () => {
       render([a, b], { selectedWidgetIds: new Set(['a', 'b']) });
 
       expect(openMenuOn(a)).not.toContain('run');
+    });
+  });
+
+  describe('the drop target while placing an item from the palette', () => {
+    const DOESNT_FIT = 'Doesn\'t fit';
+
+    function placeholder(): HTMLElement | null {
+      return host().querySelector<HTMLElement>('.drop-placeholder');
+    }
+
+    it('shows a teal target on the cell it is given, without a note', () => {
+      render([gridWidget({ id: 'a' })]);
+
+      component.showExternalPlaceholder({ x: 1, y: 1, w: 1, h: 1 }, true);
+      fixture.detectChanges();
+
+      expect(placeholder()?.classList).toContain('is-valid');
+      expect(placeholder()?.querySelector('.drop-placeholder-note')).toBeNull();
+    });
+
+    it('shows a red target with an icon and the words when the cell does not take it', () => {
+      render([gridWidget({ id: 'a' })]);
+
+      component.showExternalPlaceholder({ x: 0, y: 0, w: 1, h: 1 }, false);
+      fixture.detectChanges();
+
+      expect(placeholder()?.classList).toContain('is-invalid');
+      expect(placeholder()?.querySelector('.drop-placeholder-note .icon-x')).not.toBeNull();
+      expect(placeholder()?.querySelector('.drop-placeholder-note')?.textContent).toContain(DOESNT_FIT);
+    });
+
+    it('removes the target when given none', () => {
+      render([gridWidget({ id: 'a' })]);
+      component.showExternalPlaceholder({ x: 1, y: 1, w: 1, h: 1 }, true);
+      fixture.detectChanges();
+
+      component.showExternalPlaceholder(null, true);
+      fixture.detectChanges();
+
+      expect(placeholder()).toBeNull();
     });
   });
 });

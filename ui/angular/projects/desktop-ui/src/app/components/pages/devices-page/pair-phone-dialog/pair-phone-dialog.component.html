@@ -1,0 +1,52 @@
+<div class="pair-scrim" (click)="closed.emit()" aria-hidden="true"></div>
+<div
+  class="pair-dialog"
+  role="dialog"
+  aria-modal="true"
+  [attr.aria-labelledby]="headingId"
+  cdkTrapFocus
+  [cdkTrapFocusAutoCapture]="true">
+  <div class="pair-head">
+    <h2 class="pair-title" [id]="headingId">{{ 'macrodeck.app:Devices.Page.Pair.Heading' | translate }}</h2>
+    <button
+      type="button"
+      class="pair-close"
+      [attr.aria-label]="'macrodeck.app:Devices.Page.Pair.Close' | translate"
+      (click)="closed.emit()">
+      <span class="icon icon-x" aria-hidden="true"></span>
+    </button>
+  </div>
+
+  <p class="pair-help">{{ 'macrodeck.app:Devices.Page.Pair.Instructions' | translate }}</p>
+
+  @switch (state()) {
+    @case ('ready') {
+      <div class="pair-code" role="group">
+        @for (group of groups(); track $index) {
+          <span class="pair-code-group">{{ group }}</span>
+        }
+      </div>
+      <div class="pair-status">
+        <span class="pair-expiry">{{ 'macrodeck.app:Devices.Page.Pair.ExpiresIn' | translate }} <span class="pair-time">{{ remaining() }}</span></span>
+        <span class="pair-waiting">
+          <span class="icon icon-refresh" aria-hidden="true"></span>{{ 'macrodeck.app:Devices.Page.Pair.Waiting' | translate }}
+        </span>
+      </div>
+    }
+    @case ('expired') {
+      <p class="pair-expired" role="status">{{ 'macrodeck.app:Devices.Page.Pair.Expired' | translate }}</p>
+      <button type="button" class="pair-regenerate" (click)="generate()">
+        {{ 'macrodeck.app:Devices.Page.Pair.Regenerate' | translate }}
+      </button>
+    }
+    @case ('failed') {
+      <p class="pair-failed" role="alert">{{ 'macrodeck.app:Devices.Page.Pair.Failed' | translate }}</p>
+      <button type="button" class="pair-regenerate" (click)="generate()">
+        {{ 'macrodeck.app:Devices.Page.Pair.Regenerate' | translate }}
+      </button>
+    }
+    @default {
+      <p class="pair-generating" role="status">{{ 'macrodeck.app:Devices.Page.Pair.Generating' | translate }}</p>
+    }
+  }
+</div>

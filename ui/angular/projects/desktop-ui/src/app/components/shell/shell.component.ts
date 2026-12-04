@@ -1,18 +1,23 @@
 import { AfterViewInit, Component, DestroyRef, ElementRef, ViewChild, computed, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
-import { ModalComponent } from '@shared';
+import { ModalComponent, ProfileService } from '@shared';
 
-import { RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { filter, map } from 'rxjs';
 import {
   NavigationService,
   PostUpdateChangelogService,
   SIDEBAR_COLLAPSED_WIDTH,
   SettingsModalService,
+  SidebarNavItem,
   UpdateModalService,
   isWorkspaceConstrained,
 } from '../../services';
+import { MenuBarComponent } from './menu-bar/menu-bar.component';
+import { MenuPanelComponent } from './menu-panel/menu-panel.component';
+import { NarrowMenuService } from './narrow-menu.service';
 import { StatusbarComponent } from './statusbar/statusbar.component';
-import { SidebarComponent } from './sidebar/sidebar.component';
-import { SettingsModalComponent } from './settings-modal/settings-modal.component';
+import { SidebarComponent, SidebarProfile } from './sidebar/sidebar.component';
 import { UpdateModalComponent } from './update-modal/update-modal.component';
 import { WhatsNewModalComponent } from './whats-new-modal/whats-new-modal.component';
 import { GitHubStarPromptModalComponent } from './github-star-prompt-modal/github-star-prompt-modal.component';
@@ -31,7 +36,8 @@ import { FooterBarComponent } from './footer-bar/footer-bar.component';
     RouterOutlet,
     StatusbarComponent,
     SidebarComponent,
-    SettingsModalComponent,
+    MenuBarComponent,
+    MenuPanelComponent,
     UpdateModalComponent,
     WhatsNewModalComponent,
     GitHubStarPromptModalComponent,
@@ -45,6 +51,9 @@ import { FooterBarComponent } from './footer-bar/footer-bar.component';
 })
 export class ShellComponent implements AfterViewInit {
   protected readonly navService = inject(NavigationService);
+  protected readonly narrowMenu = inject(NarrowMenuService);
+  private readonly router = inject(Router);
+  protected readonly profileService = inject(ProfileService);
   protected readonly settingsModal = inject(SettingsModalService);
   protected readonly updateModal = inject(UpdateModalService);
   protected readonly postUpdateChangelog = inject(PostUpdateChangelogService);
@@ -59,7 +68,7 @@ export class ShellComponent implements AfterViewInit {
     this.postUpdateChangelog.settled()
     && !this.postUpdateChangelog.isOpen()
     && !this.updateModal.isOpen()
-    && !this.settingsModal.isOpen()
+    && !this.settingsModal.isSettingsRoute()
     && this.onboarding.state() === 'done'
     && !this.migrationOffer.pending()
     && !this.migrationWizard.isOpen()
@@ -85,17 +94,61 @@ export class ShellComponent implements AfterViewInit {
   }
 
   protected readonly activeNavAction = computed(() => {
-    if (this.settingsModal.isOpen()) return 'open-settings';
     if (this.navService.isNotificationPanelOpen()) return 'open-notifications';
     return null;
   });
 
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+      map(event => event.urlAfterRedirects),
+    ),
+    { initialValue: this.router.url },
+  );
+
+  /** The narrow bar's Notifications: the very item the sidebar lists, so badge and action are shared. */
+  protected readonly notificationsItem = computed<SidebarNavItem | null>(() =>
+    this.navService.bottomNavItems().find(item => item.id === 'notifications') ?? null);
+
+  /** Label of the nav item whose route is the page now, for the narrow bar. Empty when none is. */
+  protected readonly sectionLabel = computed(() => {
+    this.url();
+    const items = [
+      ...this.navService.mainNavGroups().flatMap(group => group.items),
+      ...this.navService.bottomNavItems(),
+    ];
+    const current = items.find(item => item.route && this.router.isActive(item.route, {
+      paths: 'subset', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored',
+    }));
+    return current?.label ?? '';
+  });
+
+  /** In a narrow window there is no fixed sidebar to collapse, so the status bar toggle opens the menu panel. */
+  onStatusbarToggleSidebar(): void {
+    if (this.narrowMenu.isNarrow()) {
+      this.narrowMenu.open();
+      return;
+    }
+    this.navService.toggleSidebar();
+  }
+
+  /** An action picked in the narrow menu runs, and the menu is done: it must not sit over its result. */
+  onPanelAction(action: string): void {
+    this.onNavAction(action);
+    this.narrowMenu.close();
+  }
+
   onNavAction(action: string): void {
-    if (action === 'open-settings') {
-      this.settingsModal.open();
-    } else if (action === 'open-notifications') {
+    if (action === 'open-notifications') {
       this.navService.toggleNotificationPanel();
     }
+  }
+
+  protected readonly sidebarProfiles = computed<SidebarProfile[]>(() =>
+    this.profileService.sortedProfiles().map(profile => ({ id: profile.id, name: profile.name })));
+
+  onProfileSelected(id: string): void {
+    this.profileService.selectProfile(id);
   }
 
   ngAfterViewInit(): void {

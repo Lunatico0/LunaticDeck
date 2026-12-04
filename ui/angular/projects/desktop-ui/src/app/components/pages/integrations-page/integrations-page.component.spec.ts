@@ -1,6 +1,6 @@
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { Subject } from 'rxjs';
 import { AppStrings, IpcIntegration, PluginCompatibilityReport, PluginInstallActionResponse } from '@macro-deck/runtime';
 import { ApiService, LocalizationService } from '@shared';
@@ -25,7 +25,7 @@ describe('IntegrationsPageComponent enable toggle', () => {
       id: 'app.test.integration',
       name: 'Test Integration',
       version: '1.0.0',
-      isInternal: true,
+      isInternal: false,
       enabled: false,
       actionCount: 0,
       variableCount: 0,
@@ -66,6 +66,7 @@ describe('IntegrationsPageComponent enable toggle', () => {
         routerSpy ? { provide: Router, useValue: routerSpy } : provideRouter([]),
         IntegrationService,
         { provide: ApiService, useValue: apiSpy },
+        { provide: ActivatedRoute, useValue: { snapshot: { data: { onlyPlugins: true } } } },
       ],
     });
     fixture = TestBed.createComponent(IntegrationsPageComponent);
@@ -162,7 +163,7 @@ describe('IntegrationsPageComponent declared counts', () => {
       id: 'app.test.integration',
       name: 'Test Integration',
       version: '1.0.0',
-      isInternal: true,
+      isInternal: false,
       enabled: false,
       actionCount: 3,
       variableCount: 2,
@@ -199,6 +200,7 @@ describe('IntegrationsPageComponent declared counts', () => {
         routerSpy ? { provide: Router, useValue: routerSpy } : provideRouter([]),
         IntegrationService,
         { provide: ApiService, useValue: apiSpy },
+        { provide: ActivatedRoute, useValue: { snapshot: { data: { onlyPlugins: true } } } },
       ],
     });
     fixture = TestBed.createComponent(IntegrationsPageComponent);
@@ -268,7 +270,7 @@ describe('IntegrationsPageComponent declared counts', () => {
     expect(chipText.filter(text => text.includes('Variables')).length).toBe(1);
   });
 
-  it('marks only plugin integrations with a plugin badge', async () => {
+  it('marks the plugins it lists with a plugin badge and leaves built-in integrations to the Integrations page', async () => {
     await setup([
       integrationDto({ id: 'app.builtin', name: 'Built In', isInternal: true }),
       integrationDto({ id: 'plugin.example', name: 'Example Plugin', isInternal: false }),
@@ -280,10 +282,7 @@ describe('IntegrationsPageComponent declared counts', () => {
         badges: Array.from<HTMLElement>(card.querySelectorAll('.kind-badge')).map(badge => badge.textContent?.trim()),
       }));
     const pluginLabel = TestBed.inject(LocalizationService).translateKey(AppStrings.Store.KindLabel.Plugin);
-    expect(badgesByCard).toEqual(jasmine.arrayWithExactContents([
-      { name: 'Built In', badges: [] },
-      { name: 'Example Plugin', badges: [pluginLabel] },
-    ]));
+    expect(badgesByCard).toEqual([{ name: 'Example Plugin', badges: [pluginLabel] }]);
   });
 
   it('renders an unrecognised capability kind by its own name', async () => {
@@ -307,7 +306,7 @@ describe('IntegrationsPageComponent filters', () => {
       id: 'app.test.integration',
       name: 'Test Integration',
       version: '1.0.0',
-      isInternal: true,
+      isInternal: false,
       enabled: false,
       actionCount: 0,
       variableCount: 0,
@@ -348,6 +347,7 @@ describe('IntegrationsPageComponent filters', () => {
         provideRouter([]),
         IntegrationService,
         { provide: ApiService, useValue: apiSpy },
+        { provide: ActivatedRoute, useValue: { snapshot: { data: { onlyPlugins: true } } } },
       ],
     });
     fixture = TestBed.createComponent(IntegrationsPageComponent);
@@ -366,7 +366,7 @@ describe('IntegrationsPageComponent filters', () => {
 
   const catalog: IpcIntegration[] = [
     integrationDto({
-      id: 'a', name: 'Alpha', isInternal: true, enabled: true,
+      id: 'a', name: 'Alpha', isInternal: false, enabled: true,
       providedCapabilities: [{ kind: 'actions', name: 'Actions' }, { kind: 'events', name: 'Events' }],
     }),
     integrationDto({
@@ -396,28 +396,6 @@ describe('IntegrationsPageComponent filters', () => {
 
     filters.status.set('disabled');
     expect(await renderedNames()).toEqual(['Charlie']);
-  });
-
-  it('filters by internal and by external type', async () => {
-    await setup(catalog);
-
-    filters.type.set('internal');
-    expect(await renderedNames()).toEqual(['Alpha']);
-
-    filters.type.set('external');
-    expect(await renderedNames()).toEqual(['Bravo', 'Charlie']);
-  });
-
-  it('names the plugin type filter as plugins in the toolbar', async () => {
-    await setup(catalog);
-
-    filters.type.set('external');
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    const values = Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('.filter-value'))
-      .map(element => element.textContent?.trim());
-    expect(values).toEqual([TestBed.inject(LocalizationService).translateKey(AppStrings.Store.KindLabel.Plugin)]);
   });
 
   it('keeps only integrations providing every selected capability', async () => {
@@ -454,11 +432,10 @@ describe('IntegrationsPageComponent filters', () => {
     expect(await renderedNames()).toEqual(['Alpha']);
   });
 
-  it('combines enabled, external and has-issues into one result', async () => {
+  it('combines enabled and has-issues into one result', async () => {
     await setup(catalog);
 
     filters.status.set('enabled');
-    filters.type.set('external');
     filters.issues.set('has');
 
     expect(await renderedNames()).toEqual(['Bravo']);
@@ -467,7 +444,6 @@ describe('IntegrationsPageComponent filters', () => {
   it('narrows the filtered set by the search term without persisting it', async () => {
     await setup(catalog);
 
-    filters.type.set('external');
     (fixture.componentInstance as unknown as FilterAccess).search.set('char');
 
     expect(await renderedNames()).toEqual(['Charlie']);
@@ -486,8 +462,7 @@ describe('IntegrationsPageComponent filters', () => {
   it('explains an empty result by the filters rather than by the search term', async () => {
     await setup(catalog);
 
-    filters.status.set('enabled');
-    filters.type.set('internal');
+    filters.status.set('disabled');
     filters.issues.set('has');
 
     expect(await renderedNames()).toEqual([]);
@@ -500,6 +475,146 @@ describe('IntegrationsPageComponent filters', () => {
 
     expect(fixture.nativeElement.querySelector('.integrations-sort')).toBeNull();
     expect(fixture.nativeElement.querySelector('.integrations-filters')).not.toBeNull();
+  });
+});
+
+describe('IntegrationsPageComponent as the Plugins page', () => {
+  let fixture: ComponentFixture<IntegrationsPageComponent>;
+  let filters: IntegrationFilterService;
+
+  const STORAGE_KEY = 'md.integrations.filters';
+
+  function integrationDto(overrides: Partial<IpcIntegration>): IpcIntegration {
+    return {
+      id: 'app.test.integration',
+      name: 'Test Integration',
+      version: '1.0.0',
+      isInternal: true,
+      enabled: false,
+      actionCount: 0,
+      variableCount: 0,
+      supportsConfigFlow: false,
+      allowsMultipleConfigurations: false,
+      configuredEntryCount: 0,
+      hasIcon: false,
+      issueCount: 0,
+      issueSeverity: null,
+      providedCapabilities: [],
+      ...overrides,
+    } as IpcIntegration;
+  }
+
+  const catalog: IpcIntegration[] = [
+    integrationDto({ id: 'a', name: 'Alpha', isInternal: true, enabled: true }),
+    integrationDto({ id: 'b', name: 'Bravo', isInternal: false, enabled: true }),
+    integrationDto({ id: 'c', name: 'Charlie', isInternal: false, enabled: false }),
+  ];
+
+  async function setup(onlyPlugins: boolean | null): Promise<void> {
+    const apiSpy = jasmine.createSpyObj<ApiService>('ApiService', [
+      'getIntegrations',
+      'getIntegrationIconUrl',
+      'onNotification',
+      'getPluginCompatibility',
+      'getInstalledPlugins',
+      'getPluginPackages',
+    ]);
+    apiSpy.getInstalledPlugins.and.resolveTo({ plugins: [] });
+    apiSpy.getPluginPackages.and.resolveTo({ status: 'empty', packages: [] });
+    apiSpy.getIntegrations.and.resolveTo({ integrations: catalog });
+    apiSpy.onNotification.and.returnValue(new Subject().asObservable());
+    Object.defineProperty(apiSpy, 'connectionStateSignal', { value: signal('connected') });
+    apiSpy.getPluginCompatibility.and.resolveTo({ plugins: [] });
+
+    TestBed.configureTestingModule({
+      imports: [IntegrationsPageComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        IntegrationService,
+        { provide: ApiService, useValue: apiSpy },
+        ...(onlyPlugins === null
+          ? []
+          : [{ provide: ActivatedRoute, useValue: { snapshot: { data: { onlyPlugins } } } }]),
+      ],
+    });
+    fixture = TestBed.createComponent(IntegrationsPageComponent);
+    filters = TestBed.inject(IntegrationFilterService);
+    fixture.detectChanges();
+    await new Promise(resolve => setTimeout(resolve));
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  const names = (): string[] =>
+    Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('.integration-name'))
+      .map(element => element.textContent?.trim() ?? '');
+  const text = (key: string, params?: Record<string, unknown>): string =>
+    TestBed.inject(LocalizationService).translateKey(key, params);
+  const facets = (): string => (fixture.nativeElement.querySelector('.integrations-filters') as HTMLElement).textContent ?? '';
+
+  beforeEach(() => localStorage.removeItem(STORAGE_KEY));
+  afterEach(() => localStorage.removeItem(STORAGE_KEY));
+
+  it('lists only plugins when the route says onlyPlugins', async () => {
+    await setup(true);
+
+    expect(names()).toEqual(['Bravo', 'Charlie']);
+  });
+
+  it('keeps listing only plugins even if a type was saved as internal by an older version', async () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ type: 'internal' }));
+    await setup(true);
+
+    expect(names()).toEqual(['Bravo', 'Charlie']);
+  });
+
+  it('never writes a type into the filters it shares with the Integrations page', async () => {
+    await setup(true);
+    TestBed.tick();
+
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}').type).toBeUndefined();
+  });
+
+  it('does not narrow its list by a type an older version saved, and offers no way to clear it', async () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ type: 'internal' }));
+    await setup(null);
+
+    const listed = (fixture.componentInstance as unknown as { displayedIntegrations(): { id: string }[] })
+      .displayedIntegrations().map(i => i.id);
+
+    expect(listed).toEqual(['a', 'b', 'c']);
+    expect(filters.hasActiveFilters()).toBeFalse();
+  });
+
+  it('titles itself Plugins and drops the type facet, which would only contradict the page', async () => {
+    await setup(true);
+
+    expect(fixture.nativeElement.querySelector('.integrations-title').textContent).toContain(text(AppStrings.Nav.Plugins));
+    expect(facets()).not.toContain(text(AppStrings.Integrations.Page.FilterTypeLabel));
+    expect(facets()).toContain(text(AppStrings.Integrations.Page.FilterStatusLabel));
+  });
+
+  it('counts only plugins in its subtitle', async () => {
+    await setup(true);
+
+    const subtitle = (fixture.nativeElement.querySelector('.integrations-subtitle').textContent as string).trim();
+    expect(subtitle).toBe(text(AppStrings.Integrations.Page.EnabledSubtitle, { enabled: 1, total: 2 }));
+    expect(subtitle).not.toBe(text(AppStrings.Integrations.Page.EnabledSubtitle, { enabled: 2, total: 3 }));
+  });
+
+  it('is the Integrations overview without the route flag: built-in cards, no plugin list, no filters', async () => {
+    await setup(null);
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.integrations-title')?.textContent).toContain(text(AppStrings.Nav.Integrations));
+    expect(root.querySelector('.integrations-subtitle')?.textContent?.trim())
+      .toBe(text(AppStrings.Integrations.Page.OverviewSubtitle));
+    expect(root.querySelector('app-integrations-overview')).not.toBeNull();
+    expect(Array.from(root.querySelectorAll('.builtin-card__name')).map(e => e.textContent?.trim())).toEqual(['Alpha']);
+    expect(names()).toEqual([]);
+    expect(root.querySelector('.integrations-filters')).toBeNull();
+    expect(root.querySelector('.integrations-header-actions')).toBeNull();
   });
 });
 

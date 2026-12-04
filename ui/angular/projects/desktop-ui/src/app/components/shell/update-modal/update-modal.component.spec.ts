@@ -109,7 +109,7 @@ describe('UpdateModalComponent', () => {
     const fixture = await createFixture();
 
     const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('Macro Deck 3.1.0');
+    expect(text).toContain('LunaticDeck 3.1.0');
     expect(text).toContain('You currently have 3.0.0');
     expect(text).toContain(new Date(2026, 6, 21).toLocaleDateString());
   });
@@ -413,7 +413,7 @@ describe('UpdateModalComponent', () => {
 
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('You currently have 3.0.0-beta.2');
-    expect(text).not.toContain('Macro Deck 3.0.0-beta.2');
+    expect(text).not.toContain('LunaticDeck 3.0.0-beta.2');
     expect(text).not.toContain('No release notes were published for this version.');
     expect(fixture.nativeElement.querySelector('.update-modal__changelog')).toBeNull();
   });
@@ -431,7 +431,7 @@ describe('UpdateModalComponent', () => {
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('The download failed.');
     expect(text).toContain('connection reset');
-    expect(text).toContain('Macro Deck 3.1.0');
+    expect(text).toContain('LunaticDeck 3.1.0');
   });
 
   it('disables Install while a download/install is in flight', async () => {
@@ -466,7 +466,7 @@ describe('UpdateModalComponent', () => {
       const fixture = await createFixture();
       const text = fixture.nativeElement.textContent as string;
 
-      expect(text).toContain('Ready to install. Macro Deck installs it when you quit.');
+      expect(text).toContain('Ready to install. LunaticDeck installs it when you quit.');
       expect(fixture.nativeElement.querySelector('[role="timer"]')).toBeNull();
       expect(buttons(fixture).map(b => b.textContent?.trim())).toEqual(jasmine.arrayContaining(['Later', 'Install now']));
     });
@@ -494,7 +494,7 @@ describe('UpdateModalComponent', () => {
 
       const fixture = await createFixture();
 
-      expect(fixture.nativeElement.textContent).toContain('Ready to install. Macro Deck restarts to finish.');
+      expect(fixture.nativeElement.textContent).toContain('Ready to install. LunaticDeck restarts to finish.');
     });
   });
 });

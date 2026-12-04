@@ -2,9 +2,13 @@ import { Component, HostListener, ViewChild, computed, effect, inject, signal, C
 import { Router } from '@angular/router';
 
 import { FileOpenService, FolderService } from '../../../services';
-import { ActionButtonTriggerType, type ApiError, AppStrings, type EmptyCellStyle, GridRect, GridWidget, PinScope, WidgetType, WidgetClipboardEntry, collectIconPrefetchTargets, rectsOverlap, canPlaceGroup, LocalizedText, resolveLocalizedText, WIDGET_GRID_VIEW_ID } from '@macro-deck/runtime';
+import { ActionButtonData, ActionButtonTriggerType, type ApiError, AppStrings, type EmptyCellStyle, GridRect, GridWidget, PinScope, WidgetIconRef, WidgetType, WidgetClipboardEntry, collectIconPrefetchTargets, rectsOverlap, canPlaceGroup, firstFreeSlot, LocalizedText, resolveLocalizedText, WIDGET_GRID_VIEW_ID } from '@macro-deck/runtime';
 import { LocalizationService, ButtonComponent, ModalComponent, ProfileService, WidgetClipboardService, WidgetStyleClipboardService, IconPrefetchService, ErrorBannerComponent, ToastService, TranslatePipe, FolderViewHostComponent, FolderViewService, WidgetTypeFavoritesService, WIDGET_SPAN_LIMITED_CODE } from '@shared';
 import { DeckEditorGridComponent } from '../../deck-editor/deck-editor-grid.component';
+import { DeckInspectorComponent } from '../../deck-editor/deck-inspector/deck-inspector.component';
+import { PalettePoint } from '../../deck-editor/deck-palette/deck-palette.component';
+import { DISPLAY_INITIAL_DATA, DISPLAY_PALETTE_ID } from '../../deck-editor/deck-palette/display-preset';
+import { NarrowMenuService } from '../../shell/narrow-menu.service';
 import { ConfirmationModalComponent } from '../../overlay/confirmation-modal/confirmation-modal.component';
 import { ArchivePreviewModalComponent } from '../../portable/archive-preview-modal/archive-preview-modal.component';
 import { ExportOptionsModalComponent, EXPORT_ICONS_TOGGLE } from '../../portable/export-options-modal/export-options-modal.component';
@@ -23,7 +27,7 @@ import { ActionConfigSessionFlusher } from '../../action-builder/services/action
 @Component({
   selector: 'app-deck-page',
   standalone: true,
-  imports: [DeckEditorGridComponent, ShellDropTargetDirective, FolderNavigationComponent, GridSettingsMenuComponent, WidgetTypeSelectorComponent, ConfirmationModalComponent, ButtonComponent, ArchivePreviewModalComponent, ExportOptionsModalComponent, ImportPasswordModalComponent, ErrorBannerComponent, TranslatePipe, FolderViewHostComponent, FolderViewPickerComponent, ModalComponent],
+  imports: [DeckEditorGridComponent, DeckInspectorComponent, ShellDropTargetDirective, FolderNavigationComponent, GridSettingsMenuComponent, WidgetTypeSelectorComponent, ConfirmationModalComponent, ButtonComponent, ArchivePreviewModalComponent, ExportOptionsModalComponent, ImportPasswordModalComponent, ErrorBannerComponent, TranslatePipe, FolderViewHostComponent, FolderViewPickerComponent, ModalComponent],
   templateUrl: './deck-page.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./deck-page.component.scss']
@@ -43,6 +47,10 @@ export class DeckPageComponent {
   private readonly router = inject(Router);
   private readonly folderViews = inject(FolderViewService);
   private readonly flusher = inject(ActionConfigSessionFlusher);
+  private readonly narrowMenu = inject(NarrowMenuService);
+
+  // In a narrow window the inspector no longer fits beside the grid, so it stacks below it.
+  protected readonly stacked = computed(() => this.narrowMenu.isNarrow());
 
   @ViewChild('widgetImportInput') private widgetImportInput?: { nativeElement: HTMLInputElement };
   @ViewChild(DeckEditorGridComponent) private widgetGrid?: DeckEditorGridComponent;
@@ -248,6 +256,63 @@ export class DeckPageComponent {
     }
   }
 
+  // --- Palette: adding a widget from the inspector ---
+
+  private occupiedRects(): GridRect[] {
+    return this.folderService.currentWidgets().map(w => ({ x: w.x, y: w.y, w: w.w, h: w.h }));
+  }
+
+  // Every type is created 1x1 (what FolderService.addWidgetAt makes), so the free slot is for one cell.
+  async onPaletteAdd(type: string): Promise<void> {
+    const slot = firstFreeSlot(
+      { w: 1, h: 1 }, this.occupiedRects(), this.folderService.currentCols(), this.folderService.currentRows());
+    if (!slot) {
+      this.pageError.set(this.localization.translateKey(AppStrings.Deck.NoFreeSpace));
+      return;
+    }
+    this.pageError.set(null);
+    await this.createFromPalette(slot.x, slot.y, type);
+  }
+
+  onPaletteDragMove(point: PalettePoint): void {
+    const cell = this.widgetGrid?.cellAtViewportPoint(point.x, point.y) ?? null;
+    if (!cell) {
+      this.widgetGrid?.showExternalPlaceholder(null, true);
+      return;
+    }
+    const rect: GridRect = { x: cell.x, y: cell.y, w: 1, h: 1 };
+    this.widgetGrid?.showExternalPlaceholder(rect, this.fitsFree(rect));
+  }
+
+  async onPaletteDrop(point: PalettePoint): Promise<void> {
+    this.widgetGrid?.showExternalPlaceholder(null, true);
+    const cell = this.widgetGrid?.cellAtViewportPoint(point.x, point.y) ?? null;
+    if (!cell || !this.fitsFree({ x: cell.x, y: cell.y, w: 1, h: 1 })) {
+      return;
+    }
+    this.pageError.set(null);
+    await this.createFromPalette(cell.x, cell.y, point.type);
+  }
+
+  onPaletteDragCancel(): void {
+    this.widgetGrid?.showExternalPlaceholder(null, true);
+  }
+
+  private fitsFree(rect: GridRect): boolean {
+    return canPlaceGroup([rect], this.folderService.currentCols(), this.folderService.currentRows(), this.occupiedRects());
+  }
+
+  private async createFromPalette(x: number, y: number, type: string): Promise<void> {
+    // The Display is an Action Button that starts as the display preset; every other type is created as is.
+    const created = type === DISPLAY_PALETTE_ID
+      ? await this.folderService.addWidgetAt(x, y, WidgetType.ActionButton, DISPLAY_INITIAL_DATA)
+      : await this.folderService.addWidgetAt(x, y, type);
+    if (created) {
+      // The inspector shows the new widget; "More options" there opens the full editor.
+      this.selection.selectOnly(created.id);
+    }
+  }
+
   closeTypeSelector(): void {
     this.showTypeSelector.set(false);
     this.pendingWidgetPosition.set(null);
@@ -338,6 +403,43 @@ export class DeckPageComponent {
     void this.router.navigate(['/deck/widgets', widget.id]);
   }
 
+  // The inspector edits the basics of an action button. Both writes go straight to updateWidget with the fields
+  // the host editor writes: the label is `label`; the icon is the `icon` object with the legacy `iconId` dropped.
+  async onWidgetLabelChange(event: { widgetId: string; label: string }): Promise<void> {
+    const widget = this.folderService.currentWidgets().find(w => w.id === event.widgetId);
+    if (!widget) return;
+    await this.folderService.updateWidget(widget.id, { data: { ...(widget.data as ActionButtonData), label: event.label } });
+  }
+
+  async onWidgetIconChange(event: { widgetId: string; icon: WidgetIconRef | undefined }): Promise<void> {
+    const widget = this.folderService.currentWidgets().find(w => w.id === event.widgetId);
+    if (!widget) return;
+    const { icon: _icon, iconId: _iconId, ...rest } = widget.data as ActionButtonData;
+    await this.folderService.updateWidget(widget.id, { data: event.icon ? { ...rest, icon: event.icon } : rest });
+  }
+
+  // One state of a multi-state button got a new icon. Only that state's appearance changes; as with the base icon,
+  // the legacy iconId is dropped when the icon object is written. updateWidget rolls back if the host rejects it.
+  async onWidgetStateIconChange(event: { widgetId: string; stateId: string; icon: WidgetIconRef | undefined }): Promise<void> {
+    const widget = this.folderService.currentWidgets().find(w => w.id === event.widgetId);
+    if (!widget) return;
+    const data = widget.data as ActionButtonData;
+    const states = (data.states ?? []).map(state => {
+      if (state.id !== event.stateId) return state;
+      const { icon: _icon, iconId: _iconId, ...appearance } = state.appearance ?? {};
+      return { ...state, appearance: event.icon ? { ...appearance, icon: event.icon } : appearance };
+    });
+    await this.folderService.updateWidget(widget.id, { data: { ...data, states } });
+  }
+
+  // The Display inspector sends only the fields that changed. updateWidget saves them over the current data and
+  // puts the old data back if the host rejects the write, as it does for the label.
+  async onWidgetDisplayChange(event: { widgetId: string; changes: Partial<ActionButtonData> }): Promise<void> {
+    const widget = this.folderService.currentWidgets().find(w => w.id === event.widgetId);
+    if (!widget) return;
+    await this.folderService.updateWidget(widget.id, { data: { ...(widget.data as ActionButtonData), ...event.changes } });
+  }
+
   onWidgetCopy(widget: GridWidget): void {
     const folderId = this.folderService.selectedFolderId();
     if (!folderId) return;
@@ -387,6 +489,16 @@ export class DeckPageComponent {
       this.pageError.set(result.error?.message || this.localization.translateKey(AppStrings.Deck.PasteStyleFailed));
     }
   }
+
+  // The widget of a one-item selection, for the inspector; null with none or several selected.
+  protected readonly selectedWidget = computed(() => {
+    const ids = this.selection.ids();
+    if (ids.size !== 1) {
+      return null;
+    }
+    const [id] = ids;
+    return this.folderService.currentWidgets().find(w => w.id === id) ?? null;
+  });
 
   protected selectedWidgets(): GridWidget[] {
     return this.folderService.currentWidgets().filter(w => this.selection.has(w.id));

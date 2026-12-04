@@ -1,6 +1,10 @@
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { EMPTY } from 'rxjs';
 
+import { AppStrings } from '@macro-deck/runtime';
+import { ApiService, LocalizationService } from '@shared';
+import { DeveloperModeService } from './developer-mode.service';
 import { NotificationCenterService } from './notification-center.service';
 import { SecretApprovalService } from './secret-approval.service';
 
@@ -60,9 +64,21 @@ describe('isWorkspaceConstrained', () => {
 });
 
 const notificationCenterStub = {
+  count: signal(0),
   hasNotifications: signal(false),
   hasActiveProgress: signal(false),
   badgeText: signal('0'),
+};
+
+const developerModeStub = {
+  enabled: signal(false),
+};
+
+const apiStub = {
+  connectionStateSignal: signal('connected'),
+  // LocalizationService subscribes to host notifications when it is built.
+  onNotification: () => EMPTY,
+  getLocalization: () => Promise.resolve({}),
 };
 
 const secretApprovalsStub = {
@@ -75,10 +91,13 @@ describe('NavigationService', () => {
   isolateSidebarPreference();
 
   beforeEach(() => {
+    notificationCenterStub.count.set(0);
     notificationCenterStub.hasNotifications.set(false);
     notificationCenterStub.hasActiveProgress.set(false);
     notificationCenterStub.badgeText.set('0');
     secretApprovalsStub.count.set(0);
+    developerModeStub.enabled.set(false);
+    apiStub.connectionStateSignal.set('connected');
 
     TestBed.configureTestingModule({
       providers: [
@@ -86,37 +105,129 @@ describe('NavigationService', () => {
         ...provideLocalizationTesting(),
         { provide: NotificationCenterService, useValue: notificationCenterStub },
         { provide: SecretApprovalService, useValue: secretApprovalsStub },
+        { provide: DeveloperModeService, useValue: developerModeStub },
+        { provide: ApiService, useValue: apiStub },
       ],
     });
     service = TestBed.inject(NavigationService);
   });
 
-  describe('approvals entry', () => {
-    const approvalsItem = () => service.mainNavGroups().flat().find(item => item.id === 'approvals');
+  // Stage 6 step 2: the sections of the EdSidebar design, in its order and groups.
+  describe('sidebar entries', () => {
+    const text = (key: string, params?: Record<string, unknown>): string =>
+      TestBed.inject(LocalizationService).translateKey(key, params);
+    const ids = (items: { id: string }[]): string[] => items.map(entry => entry.id);
 
-    it('is not listed while nothing waits for approval', () => {
-      expect(approvalsItem()).toBeUndefined();
+    it('puts Deck, Integrations, Plugins and Devices in an untitled main group', () => {
+      const [main] = service.mainNavGroups();
+
+      expect(main.label).toBeUndefined();
+      expect(ids(main.items)).toEqual(['deck', 'integrations', 'plugins', 'devices']);
     });
 
-    it('links to the approvals page while something waits for approval', () => {
-      secretApprovalsStub.count.set(1);
+    it('puts Scripts, Automations, Variables and Library in a titled Tools group', () => {
+      const tools = service.mainNavGroups()[1];
 
-      expect(approvalsItem()?.route).toBe('/approvals');
+      expect(tools.label).toBe(text(AppStrings.Nav.Tools));
+      expect(ids(tools.items)).toEqual(['scripts', 'automations', 'variables', 'library']);
     });
 
-    it('shows how many steps wait for approval, with a spoken label', () => {
+    it('has exactly the two groups, so nothing else is listed', () => {
+      expect(service.mainNavGroups().length).toBe(2);
+    });
+
+    it('routes every entry that is a page, Plugins, Devices and Settings included', () => {
+      const entries = service.mainNavGroups().flatMap(group => group.items);
+      const byId = (id: string) => entries.find(entry => entry.id === id)!;
+
+      expect(byId('deck').route).toBe('/deck');
+      expect(byId('integrations').route).toBe('/integrations');
+      expect(byId('scripts').route).toBe('/scripts');
+      expect(byId('library').route).toBe('/library');
+      expect(byId('plugins').route).toBe('/plugins');
+      expect(byId('devices').route).toBe('/devices');
+      expect(byId('devices').action).toBeUndefined();
+    });
+
+    it('lists Approvals last in Tools only while something waits, with an amber count and its label', () => {
+      const tools = () => service.mainNavGroups()[1];
+      expect(ids(tools().items)).not.toContain('approvals');
+
       secretApprovalsStub.count.set(3);
 
-      expect(approvalsItem()?.indicator).toBe('3');
-      expect(approvalsItem()?.indicatorLabel).toBe('3 steps waiting for approval');
-    });
-
-    it('disappears again once everything is approved', () => {
-      secretApprovalsStub.count.set(1);
-      expect(approvalsItem()?.indicatorLabel).toBe('1 step waiting for approval');
+      const approvals = tools().items.at(-1)!;
+      expect(approvals.id).toBe('approvals');
+      expect(approvals.route).toBe('/approvals');
+      expect(approvals.indicator).toBe('3');
+      expect(approvals.indicatorLabel).toBe(text(AppStrings.Nav.Waiting, { count: 3 }));
+      expect(approvals.tone).toBe('waiting');
 
       secretApprovalsStub.count.set(0);
-      expect(approvalsItem()).toBeUndefined();
+      expect(ids(tools().items)).not.toContain('approvals');
+    });
+
+    it('caps a long Approvals count at 99+', () => {
+      secretApprovalsStub.count.set(120);
+
+      expect(service.mainNavGroups()[1].items.at(-1)!.indicator).toBe('99+');
+    });
+
+    it('disables Plugins without a connection and says why', () => {
+      apiStub.connectionStateSignal.set('disconnected');
+
+      const plugins = service.mainNavGroups()[0].items.find(entry => entry.id === 'plugins')!;
+      expect(plugins.disabled).toBeTrue();
+      expect(plugins.reason).toBe(text(AppStrings.Nav.Offline));
+    });
+
+    it('enables Plugins again once connected', () => {
+      apiStub.connectionStateSignal.set('disconnected');
+      apiStub.connectionStateSignal.set('connected');
+
+      const plugins = service.mainNavGroups()[0].items.find(entry => entry.id === 'plugins')!;
+      expect(plugins.disabled).toBeFalsy();
+      expect(plugins.reason).toBeUndefined();
+    });
+
+    it('keeps the other entries enabled while offline', () => {
+      apiStub.connectionStateSignal.set('disconnected');
+
+      const others = service.mainNavGroups().flatMap(group => group.items).filter(entry => entry.id !== 'plugins');
+      expect(others.every(entry => !entry.disabled)).toBeTrue();
+    });
+
+    it('pins Notifications as an action and Settings as a route in the footer', () => {
+      const bottom = service.bottomNavItems();
+
+      expect(ids(bottom)).toEqual(['notifications', 'settings']);
+      expect(bottom.map(entry => entry.action)).toEqual(['open-notifications', undefined]);
+      expect(bottom[1].route).toBe('/settings');
+    });
+
+    it('adds Development above Notifications only when developer tools are enabled', () => {
+      developerModeStub.enabled.set(true);
+
+      const bottom = service.bottomNavItems();
+      expect(ids(bottom)).toEqual(['developer', 'notifications', 'settings']);
+      expect(bottom[0].route).toBe('/developer');
+      expect(bottom[0].label).toBe(text(AppStrings.Nav.Development));
+      expect(bottom[0].tooltip).toBe(text(AppStrings.Nav.DeveloperTools));
+
+      developerModeStub.enabled.set(false);
+      expect(ids(service.bottomNavItems())).not.toContain('developer');
+    });
+
+    it('shows a neutral count on Notifications only when there are some', () => {
+      const notifications = () => service.bottomNavItems().find(entry => entry.id === 'notifications')!;
+      expect(notifications().indicator).toBeFalsy();
+
+      notificationCenterStub.count.set(3);
+      notificationCenterStub.hasNotifications.set(true);
+      notificationCenterStub.badgeText.set('3');
+
+      expect(notifications().indicator).toBe('3');
+      expect(notifications().tone).toBe('neutral');
+      expect(notifications().indicatorLabel).toBe(text(AppStrings.Nav.NewCount, { count: 3 }));
     });
   });
 
@@ -187,26 +298,6 @@ describe('NavigationService', () => {
     expect(service.isSidebarCollapsed()).toBeTrue();
   });
 
-  it('has no standalone Logs entry - the log viewer is a Developer tab', () => {
-    expect(service.bottomNavItems().map(i => i.id)).toEqual(['notifications', 'developer', 'settings']);
-  });
-
-  it('shows no notification indicator while the center is empty', () => {
-    const item = service.bottomNavItems().find(i => i.id === 'notifications');
-    expect(item?.indicator).toBeNull();
-    expect(item?.activity).toBeFalse();
-  });
-
-  it('carries the live count and the running-work ring on the notifications entry', () => {
-    notificationCenterStub.hasNotifications.set(true);
-    notificationCenterStub.badgeText.set('3');
-    notificationCenterStub.hasActiveProgress.set(true);
-
-    const item = service.bottomNavItems().find(i => i.id === 'notifications');
-    expect(item?.indicator).toBe('3');
-    expect(item?.activity).toBeTrue();
-  });
-
   it('closes the network panel when the notification panel opens', () => {
     service.toggleConnectionPanel();
     service.toggleNotificationPanel();
@@ -242,6 +333,9 @@ describe('NavigationService sidebar collapse persistence', () => {
         provideZonelessChangeDetection(),
         ...provideLocalizationTesting(),
         { provide: NotificationCenterService, useValue: notificationCenterStub },
+        { provide: SecretApprovalService, useValue: secretApprovalsStub },
+        { provide: DeveloperModeService, useValue: developerModeStub },
+        { provide: ApiService, useValue: apiStub },
       ],
     });
     return TestBed.inject(NavigationService);

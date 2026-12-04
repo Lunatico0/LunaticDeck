@@ -128,7 +128,7 @@ describe('NetworkSettingsComponent', () => {
 
     expect(fixture.componentInstance.draft()).toBe('9100');
     expect(fixture.componentInstance.activePort()).toBe(8193);
-    expect(fixture.nativeElement.textContent).toContain('Port 9100 takes effect after Macro Deck restarts');
+    expect(fixture.nativeElement.textContent).toContain('Port 9100 takes effect after LunaticDeck restarts');
   });
 
   it('does not write the setting when the value has not changed', async () => {
@@ -267,14 +267,14 @@ describe('NetworkSettingsComponent', () => {
     api.updateNetworkSettings.and.resolveTo({
       ...defaults,
       success: false,
-      error: 'This port is already used by Macro Deck itself. Choose a different one.',
+      error: 'This port is already used by LunaticDeck itself. Choose a different one.',
     });
 
     await type(fixture, '9100');
     await save(fixture);
 
     expect(fixture.componentInstance.error())
-      .toBe('This port is already used by Macro Deck itself. Choose a different one.');
+      .toBe('This port is already used by LunaticDeck itself. Choose a different one.');
     expect(fixture.nativeElement.querySelector('shared-confirmation-modal')).toBeNull();
   });
 

@@ -15,7 +15,7 @@
     </div>
   </div>
 } @else {
-  <div class="deck-page">
+  <div class="deck-page" [class.is-stacked]="stacked()">
     <div class="deck-content">
       <div class="deck-header">
         <div>
@@ -142,6 +142,39 @@
         (cellClick)="onCellClick($event)">
       </app-deck-editor-grid>
     </div>
+    }
+    @if (folderService.currentIsWidgetGrid() && editMode()) {
+      <aside class="deck-inspector" [class.is-stacked]="stacked()" [attr.aria-label]="'macrodeck.app:Deck.Inspector.Label' | translate">
+        <app-deck-inspector
+          [cols]="folderService.currentCols()"
+          [rows]="folderService.currentRows()"
+          [minCols]="folderService.minCols()"
+          [maxCols]="folderService.maxCols()"
+          [minRows]="folderService.minRows()"
+          [maxRows]="folderService.maxRows()"
+          [colsLocked]="folderService.colsLocked()"
+          [rowsLocked]="folderService.rowsLocked()"
+          [lockNote]="gridLockNote()"
+          [selectionCount]="selection.count()"
+          [selectedWidget]="selectedWidget()"
+          [widgets]="folderService.currentWidgets()"
+          [maxWidgetCols]="folderService.maxWidgetCols()"
+          [maxWidgetRows]="folderService.maxWidgetRows()"
+          (colsChange)="onColsChange($event)"
+          (rowsChange)="onRowsChange($event)"
+          (typeAdd)="onPaletteAdd($event)"
+          (dragMove)="onPaletteDragMove($event)"
+          (dragDrop)="onPaletteDrop($event)"
+          (dragCancel)="onPaletteDragCancel()"
+          (layoutCommit)="onLayoutCommit($event)"
+          (widgetEdit)="onWidgetEdit($event)"
+          (widgetDelete)="onWidgetDelete($event)"
+          (labelChange)="onWidgetLabelChange($event)"
+          (iconChange)="onWidgetIconChange($event)"
+          (stateIconChange)="onWidgetStateIconChange($event)"
+          (displayChange)="onWidgetDisplayChange($event)"
+          (selectionDelete)="onBatchDelete()" />
+      </aside>
     }
   </div>
 
