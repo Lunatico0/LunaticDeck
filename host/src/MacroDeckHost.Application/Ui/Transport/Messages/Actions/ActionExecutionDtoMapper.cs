@@ -41,6 +41,14 @@ public static class ActionExecutionDtoMapper
 		return status is ActionExecutionStatus.Succeeded or ActionExecutionStatus.Accepted;
 	}
 
+	// Paused is not a failure: the run was dropped on purpose, so nobody gets an error for it.
+	public static bool IsFailure(ActionExecutionStatus status)
+	{
+		return status is ActionExecutionStatus.Failed
+			or ActionExecutionStatus.PartiallyFailed
+			or ActionExecutionStatus.Cancelled;
+	}
+
 	private static TransportError? ToError(string? code, LocalizedText message)
 	{
 		return code is null ? null : new TransportError { Code = code, Message = message };
@@ -69,6 +77,7 @@ public static class ActionExecutionDtoMapper
 			EngineStatus.PartiallyFailed => ActionExecutionStatus.PartiallyFailed,
 			EngineStatus.Failed => ActionExecutionStatus.Failed,
 			EngineStatus.Cancelled => ActionExecutionStatus.Cancelled,
+			EngineStatus.Paused => ActionExecutionStatus.Paused,
 			_ => ActionExecutionStatus.Failed
 		};
 	}

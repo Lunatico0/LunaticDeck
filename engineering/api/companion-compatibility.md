@@ -171,7 +171,8 @@ other widget is pressed over REST with the client token, `POST /api/actions/exec
 `triggerType` is `onTouchStart`, `onShortPress`, `onLongPress`, `onDoublePress` or `onTouchEnd`. The answer is
 `{"success":true,"status":"Succeeded","executionId":"<id>","durationMs":0,"actions":[]}`, with
 `error` `{code, message}` on a failure and `message` a LocalizedText. `status` is one of the strings `Accepted`,
-`Succeeded`, `PartiallyFailed`, `Failed` and `Cancelled`; the Companion reports a run as failed by these names.
+`Succeeded`, `PartiallyFailed`, `Failed`, `Cancelled` and `Paused`; the Companion reports a run as failed by these names.
+`Paused` means the user paused the deck from the host tray: `success` is `false`, there is no `error`, and the Companion shows nothing.
 
 The refusal codes the Companion branches on are frozen as strings
 ([UiSessionErrorCodes](../../host/src/MacroDeckHost.Application/Ui/Sessions/UiSessionErrorCodes.cs)):
@@ -256,7 +257,8 @@ that folder. A navigation an action runs without a client reaches every socket; 
   `RegisterClient`:
   `{"executionId":"<id>","status":"Succeeded","durationMs":6010,"widgetId":"<id>","triggerType":"onShortPress","actions":[]}`.
   `status` is one of the run statuses under [Presses](#presses). For `Failed`, `PartiallyFailed` and `Cancelled` the
-  Companion shows `error.message`, a LocalizedText, when `error` is present.
+  Companion shows `error.message`, a LocalizedText, when `error` is present. `Paused` is never failure feedback:
+  the Companion ignores it.
 
 ### Dialogs
 

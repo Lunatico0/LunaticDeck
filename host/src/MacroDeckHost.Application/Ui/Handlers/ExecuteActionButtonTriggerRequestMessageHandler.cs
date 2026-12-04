@@ -1,5 +1,6 @@
 using MacroDeckHost.Application.Actions;
 using MacroDeckHost.Application.Caching;
+using MacroDeckHost.Application.Deck;
 using MacroDeckHost.Application.Profiles;
 using MacroDeckHost.Application.Timers;
 using MacroDeckHost.Application.Ui.Transport;
@@ -24,6 +25,7 @@ public sealed class ExecuteActionButtonTriggerRequestMessageHandler
 	private readonly IWidgetTypeRegistry _widgetTypes;
 	private readonly IWidgetDefaultShortPress _defaultShortPress;
 	private readonly TimerWidgetCoordinator _timers;
+	private readonly IDeckPauseState? _deckPause;
 
 	public ExecuteActionButtonTriggerRequestMessageHandler(
 		IFolderCache folderCache,
@@ -32,7 +34,8 @@ public sealed class ExecuteActionButtonTriggerRequestMessageHandler
 		IWidgetTriggerService triggerService,
 		IWidgetTypeRegistry widgetTypes,
 		IWidgetDefaultShortPress defaultShortPress,
-		TimerWidgetCoordinator timers)
+		TimerWidgetCoordinator timers,
+		IDeckPauseState? deckPause = null)
 	{
 		_folderCache = folderCache;
 		_profileRegistry = profileRegistry;
@@ -41,6 +44,7 @@ public sealed class ExecuteActionButtonTriggerRequestMessageHandler
 		_widgetTypes = widgetTypes;
 		_defaultShortPress = defaultShortPress;
 		_timers = timers;
+		_deckPause = deckPause;
 	}
 
 	public async ValueTask<ExecuteActionButtonTriggerResponse> Handle(
@@ -67,6 +71,13 @@ public sealed class ExecuteActionButtonTriggerRequestMessageHandler
 				Error = new TransportError
 					{ Code = ActionExecutionErrorCodes.HostLocked, Message = AppStrings.Errors.Common.HostLocked() }
 			};
+		}
+
+		// A paused deck ignores every press: no state change, no flow, no plugin route. It is not an error,
+		// so the response carries the Paused status with no error.
+		if (_deckPause?.IsPaused == true)
+		{
+			return new ExecuteActionButtonTriggerResponse { Success = false, Status = ActionExecutionStatus.Paused };
 		}
 
 		if (string.Equals(request.TriggerType, WidgetTriggerTypes.Event, StringComparison.OrdinalIgnoreCase))

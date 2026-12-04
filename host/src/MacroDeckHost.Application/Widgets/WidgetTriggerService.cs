@@ -1,4 +1,5 @@
 using MacroDeckHost.Application.Actions;
+using MacroDeckHost.Application.Deck;
 using MacroDeckHost.Application.Integrations;
 using MacroDeckHost.Application.Rendering;
 using MacroDeckHost.Application.Secrets.Approvals;
@@ -55,6 +56,7 @@ public sealed class WidgetTriggerService : IWidgetTriggerService
 	private readonly ILogger _logger;
 	private readonly IIntegrationRegistry? _integrations;
 	private readonly WidgetDerivedStateStore? _derivedStates;
+	private readonly IDeckPauseState? _deckPause;
 
 	public WidgetTriggerService(
 		IServiceScopeFactory scopeFactory,
@@ -62,8 +64,10 @@ public sealed class WidgetTriggerService : IWidgetTriggerService
 		IWidgetDefaultShortPress defaultShortPress,
 		ILogger logger,
 		IIntegrationRegistry? integrations = null,
-		WidgetDerivedStateStore? derivedStates = null)
+		WidgetDerivedStateStore? derivedStates = null,
+		IDeckPauseState? deckPause = null)
 	{
+		_deckPause = deckPause;
 		_integrations = integrations;
 		_derivedStates = derivedStates;
 		_scopeFactory = scopeFactory;
@@ -81,6 +85,16 @@ public sealed class WidgetTriggerService : IWidgetTriggerService
 	{
 		ArgumentNullException.ThrowIfNull(widget);
 		ArgumentException.ThrowIfNullOrWhiteSpace(triggerType);
+
+		// The tray pause drops the press before anything happens: no state advance and no flow.
+		if (_deckPause?.IsPaused == true)
+		{
+			_logger.Debug("Deck paused, dropped the {Trigger} press on widget {WidgetId}", triggerType, widget.Id);
+			var pausedId = Guid.NewGuid();
+
+			return new ActionExecutionDispatch(pausedId,
+				new FlowExecutionResult { ExecutionId = pausedId, Status = FlowExecutionStatus.Paused });
+		}
 
 		// The phone already strips a dimmed key's events, but any other client can still send the press.
 		// Refused before the state advance, so a key that cannot run never changes either.

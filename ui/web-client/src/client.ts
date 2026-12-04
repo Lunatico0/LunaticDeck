@@ -789,6 +789,8 @@ export class Client {
     // later on a pushed ActionExecutionStatusEvent - and the host sends it as a success. Every other
     // answer is final here, which is why a bare `success: false` has to count too: an older host
     // reports a failure without naming a status.
+    // `Paused` (the deck was paused from the host tray) is the one `success: false` that stays silent.
+    if (response?.status === 'Paused') return;
     if (gesture && (isFailureExecutionStatus(response?.status) || response?.success === false)) {
       this.executionFeedback.report(response?.error);
     }

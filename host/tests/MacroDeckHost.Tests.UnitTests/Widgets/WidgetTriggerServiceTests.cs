@@ -1,5 +1,6 @@
 using MacroDeck.Sdk.Widgets;
 using MacroDeckHost.Application.Actions;
+using MacroDeckHost.Application.Deck;
 using MacroDeckHost.Application.Integrations;
 using MacroDeckHost.Application.Rendering;
 using MacroDeckHost.Domain.Common;
@@ -33,7 +34,8 @@ public class WidgetTriggerServiceTests
 		out ServiceProvider services,
 		IWidgetDefaultShortPress? defaultShortPress = null,
 		IIntegrationRegistry? integrations = null,
-		WidgetDerivedStateStore? derivedStates = null)
+		WidgetDerivedStateStore? derivedStates = null,
+		IDeckPauseState? deckPause = null)
 	{
 		services = new ServiceCollection().AddSingleton<IActionButtonStateService>(stateService).BuildServiceProvider();
 
@@ -42,7 +44,8 @@ public class WidgetTriggerServiceTests
 			defaultShortPress ?? new NoDefaultShortPress(),
 			Serilog.Log.Logger,
 			integrations,
-			derivedStates);
+			derivedStates,
+			deckPause);
 	}
 
 	private const string DisabledIntegration = "app.test.discord";
@@ -163,6 +166,31 @@ public class WidgetTriggerServiceTests
 	}
 
 	private static readonly string[] _advanceThenFlow = ["advance", "flow"];
+
+	[Test]
+	public async Task A_press_while_the_deck_is_paused_changes_no_state_and_runs_nothing()
+	{
+		var stateService = new RecordingStateService();
+		var coordinator = new RecordingCoordinator();
+		var pause = new DeckPauseState();
+		pause.SetPaused(true);
+		var service = CreateService(coordinator, stateService, out var services, deckPause: pause);
+		using var _ = services;
+
+		var dispatch = await service.ExecuteAsync(CyclingWidget(),
+			WidgetTriggerTypes.ShortPress,
+			"client-1",
+			null,
+			CancellationToken.None);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(stateService.AdvanceCalls, Is.EqualTo(0));
+			Assert.That(coordinator.Runs, Is.Zero);
+			Assert.That(dispatch.Result?.Status, Is.EqualTo(FlowExecutionStatus.Paused));
+			Assert.That(dispatch.Result?.ErrorCode, Is.Null);
+		});
+	}
 
 	[Test]
 	public async Task A_short_press_on_a_button_that_turned_cycling_off_leaves_its_state_alone()

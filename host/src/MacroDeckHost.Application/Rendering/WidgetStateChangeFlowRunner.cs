@@ -137,6 +137,12 @@ public sealed class WidgetStateChangeFlowRunner
 			return;
 		}
 
+		if (result.Status == FlowExecutionStatus.Paused)
+		{
+			_logger.Debug("onStateChange flow for widget {WidgetId} skipped: the deck is paused", widgetId);
+			return;
+		}
+
 		_logger.Warning("onStateChange flow for widget {WidgetId} finished as {Status} (execution {ExecutionId}): "
 			+ "{ErrorCode} {ErrorMessage}",
 			widgetId,

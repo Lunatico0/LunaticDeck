@@ -139,7 +139,13 @@ public sealed class CalendarWidgetTriggerScheduler : IDisposable
 					CancellationToken.None)
 				.ConfigureAwait(false);
 
-			if (dispatch.Result is { Status: not FlowExecutionStatus.Succeeded } result)
+			if (dispatch.Result is { Status: FlowExecutionStatus.Paused })
+			{
+				_logger.Debug("{Trigger} flow of calendar widget {WidgetId} skipped: the deck is paused",
+					target.Trigger,
+					target.WidgetId);
+			}
+			else if (dispatch.Result is { Status: not FlowExecutionStatus.Succeeded } result)
 			{
 				_logger.Warning("{Trigger} flow of calendar widget {WidgetId} finished as {Status}: {ErrorCode}",
 					target.Trigger,

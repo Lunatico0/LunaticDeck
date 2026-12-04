@@ -2414,6 +2414,18 @@ describe('Client', () => {
       expect(messages).toEqual([generic(client)]);
     });
 
+    it('stays silent when the deck is paused from the tray', async () => {
+      const client = build();
+      deckWith(client, 'clock');
+      const messages = reported(client);
+      // What the host answers while paused: not a success, no error, and the status Paused.
+      host.executeAnswer = { success: false, status: 'Paused' };
+
+      await client.executeTrigger('w1', 'onShortPress');
+
+      expect(messages).toEqual([]);
+    });
+
     it('waits for the outcome of a run that is still going rather than calling it a failure', async () => {
       const client = build();
       deckWith(client, 'clock');

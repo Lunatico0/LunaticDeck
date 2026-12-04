@@ -47,6 +47,13 @@ public sealed class ScriptApi : IScriptApi
 		var result = await scope.ServiceProvider.GetRequiredService<IScriptRunner>()
 			.RunAsync(id, originClientId, cancellationToken, 0, inputs, ownerWidgetId);
 
+		// ActionResult is SDK contract and has no paused status: a paused run must not read as a success. Only
+		// the code travels, with no visible text: an outer flow reads it as paused (FlowExecutor), never shows it.
+		if (result.Status == FlowExecutionStatus.Paused)
+		{
+			return ActionResult.Failed(ActionExecutionErrorCodes.DeckPaused, default);
+		}
+
 		return result.Status == FlowExecutionStatus.Succeeded
 			? ActionResult.Success()
 			: ActionResult.Failed(result.ErrorCode ?? ActionExecutionErrorCodes.FlowError,

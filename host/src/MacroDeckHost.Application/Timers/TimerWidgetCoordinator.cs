@@ -315,7 +315,11 @@ public sealed class TimerWidgetCoordinator
 					CancellationToken.None)
 				.ConfigureAwait(false);
 
-			if (dispatch.Result is { Status: not FlowExecutionStatus.Succeeded } result)
+			if (dispatch.Result is { Status: FlowExecutionStatus.Paused })
+			{
+				_logger.Debug("{Trigger} flow of widget {WidgetId} skipped: the deck is paused", trigger, widgetId);
+			}
+			else if (dispatch.Result is { Status: not FlowExecutionStatus.Succeeded } result)
 			{
 				_logger.Warning("{Trigger} flow of widget {WidgetId} finished as {Status}: {ErrorCode}",
 					trigger,

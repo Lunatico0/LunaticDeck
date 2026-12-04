@@ -103,7 +103,7 @@ export interface GetActionsResponse {
   actions: ActionDefinition[];
 }
 
-export type ActionExecutionStatus = 'Accepted' | 'Succeeded' | 'PartiallyFailed' | 'Failed' | 'Cancelled';
+export type ActionExecutionStatus = 'Accepted' | 'Succeeded' | 'PartiallyFailed' | 'Failed' | 'Cancelled' | 'Paused';
 
 export function isFailureExecutionStatus(status: ActionExecutionStatus | undefined): boolean {
   return status === 'Failed' || status === 'PartiallyFailed' || status === 'Cancelled';

@@ -55,6 +55,12 @@ public sealed class InProcessUiSessionProvider : IUiSessionProvider, IAsyncDispo
 			return UiSessionOpenOutcome.Reject(UiSessionErrorCodes.ProviderRejected);
 		}
 
+		// Before it starts rendering, so a session never does id-bound work under a missing id.
+		if (session is IHostUiSessionBound bound)
+		{
+			bound.BindHostUiSession(command.SessionId);
+		}
+
 		var live = new LiveSession(this, command.SessionId, session);
 		_sessions[command.SessionId] = live;
 		live.Start();

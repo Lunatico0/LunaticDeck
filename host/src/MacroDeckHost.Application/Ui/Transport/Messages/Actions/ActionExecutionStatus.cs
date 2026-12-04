@@ -12,5 +12,8 @@ public enum ActionExecutionStatus
 	Accepted,
 	Succeeded,
 	PartiallyFailed,
-	Cancelled
+	Cancelled,
+
+	// The tray paused the deck and the run was dropped before anything happened. Clients stay silent.
+	Paused
 }

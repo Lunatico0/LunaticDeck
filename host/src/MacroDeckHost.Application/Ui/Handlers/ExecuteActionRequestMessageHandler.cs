@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using MacroDeckHost.Application.Actions;
+using MacroDeckHost.Application.Deck;
 using MacroDeckHost.Application.Integrations;
 using MacroDeckHost.Application.Mcp;
 using MacroDeckHost.Application.MusicPlayer;
@@ -25,6 +26,7 @@ public sealed class ExecuteActionRequestMessageHandler
 	private readonly IHostLockState _lockState;
 	private readonly ILogger _logger;
 	private readonly IMcpExecutionRegistry? _mcpExecutions;
+	private readonly IDeckPauseState? _deckPause;
 
 	public ExecuteActionRequestMessageHandler(
 		IIntegrationRegistry integrationRegistry,
@@ -32,9 +34,11 @@ public sealed class ExecuteActionRequestMessageHandler
 		IMusicPlayerPollNudge musicPlayerPollNudge,
 		IHostLockState lockState,
 		ILogger logger,
-		IMcpExecutionRegistry? mcpExecutions = null)
+		IMcpExecutionRegistry? mcpExecutions = null,
+		IDeckPauseState? deckPause = null)
 	{
 		_mcpExecutions = mcpExecutions;
+		_deckPause = deckPause;
 		_integrationRegistry = integrationRegistry;
 		_interactions = interactions;
 		_musicPlayerPollNudge = musicPlayerPollNudge;
@@ -49,6 +53,20 @@ public sealed class ExecuteActionRequestMessageHandler
 		if (string.IsNullOrWhiteSpace(request.IntegrationId) || string.IsNullOrWhiteSpace(request.ActionId))
 		{
 			return Fail("VALIDATION_ERROR", AppStrings.Errors.Integrations.AndActionIdRequired(), Guid.Empty);
+		}
+
+		// The tray pause holds every run, like FlowExecutor: no error and no execution, just paused.
+		if (_deckPause?.IsPaused == true)
+		{
+			_logger.Debug("Deck paused, dropped action {IntegrationId}.{ActionId}",
+				request.IntegrationId,
+				request.ActionId);
+			return new ExecuteActionResponse
+			{
+				Success = false,
+				ExecutionId = Guid.Empty.ToString(),
+				Status = ActionExecutionStatus.Paused
+			};
 		}
 
 		if (_lockState.IsLocked)

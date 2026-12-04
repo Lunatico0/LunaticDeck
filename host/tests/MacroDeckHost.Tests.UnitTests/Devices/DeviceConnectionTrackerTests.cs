@@ -399,4 +399,40 @@ public class DeviceConnectionTrackerTests
 
 		Assert.That(deck.Snapshot(), Is.Empty);
 	}
+
+	[Test]
+	public void Latest_device_connections_report_the_newest_registration_of_each_device()
+	{
+		var older = Guid.NewGuid();
+		var newer = Guid.NewGuid();
+		var first = _time.Now.UtcDateTime;
+
+		_tracker.Attach("conn-1", older, () => { });
+		_tracker.Register("conn-1", "client-a");
+		_time.Advance(TimeSpan.FromSeconds(5));
+		_tracker.Attach("conn-2", newer, () => { });
+		_tracker.Register("conn-2", "client-b");
+		_tracker.Attach("conn-3", null, () => { });
+		_tracker.Register("conn-3", "client-without-device");
+
+		var latest = _tracker.LatestDeviceConnections();
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(latest, Has.Count.EqualTo(2));
+			Assert.That(latest[older], Is.EqualTo(first));
+			Assert.That(latest[newer], Is.EqualTo(first.AddSeconds(5)));
+		});
+	}
+
+	[Test]
+	public void Latest_device_connections_drop_a_removed_connection()
+	{
+		var device = Guid.NewGuid();
+		_tracker.Attach("conn-1", device, () => { });
+		_tracker.Register("conn-1", "client-a");
+		_tracker.Remove("conn-1");
+
+		Assert.That(_tracker.LatestDeviceConnections(), Is.Empty);
+	}
 }

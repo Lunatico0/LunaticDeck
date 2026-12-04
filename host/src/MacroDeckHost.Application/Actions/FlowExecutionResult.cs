@@ -7,7 +7,10 @@ public enum FlowExecutionStatus
 	Succeeded,
 	PartiallyFailed,
 	Failed,
-	Cancelled
+	Cancelled,
+
+	// The tray paused the deck: nothing ran. Not a failure and not a success.
+	Paused
 }
 
 public sealed class FlowExecutionResult

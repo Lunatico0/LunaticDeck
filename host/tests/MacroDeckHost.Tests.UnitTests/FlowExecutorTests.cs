@@ -1,4 +1,5 @@
 using MacroDeckHost.Application.Actions;
+using MacroDeckHost.Application.Deck;
 using MacroDeckHost.Application.MusicPlayer;
 using MacroDeckHost.Application.Notifications;
 using MacroDeckHost.Application.Rendering;
@@ -49,6 +50,7 @@ public class FlowExecutorTests
 	private FakeIntegrationRegistry _registry = null!;
 	private UserNotificationStore _notificationStore = null!;
 	private FakeHostLockState _lockState = null!;
+	private DeckPauseState _pause = null!;
 	private FlowExecutor _executor = null!;
 
 	[SetUp]
@@ -59,6 +61,7 @@ public class FlowExecutorTests
 		_action2 = new CapturingActionDefinition { Id = "capture-2" };
 		_notificationStore = new UserNotificationStore();
 		_lockState = new FakeHostLockState();
+		_pause = new DeckPauseState();
 
 		_registry = new FakeIntegrationRegistry();
 		_registry.Add(new FakeIntegration
@@ -78,7 +81,8 @@ public class FlowExecutorTests
 			_lockState,
 			TestLocalization.Preferences,
 			TestLocalization.Resolver,
-			_logger);
+			_logger,
+			deckPause: _pause);
 	}
 
 	// ---- host lock gating ----------------------------------------------------------------------
@@ -121,6 +125,39 @@ public class FlowExecutorTests
 			Assert.That(result.Status, Is.EqualTo(FlowExecutionStatus.Failed));
 			Assert.That(result.ErrorCode, Is.EqualTo(ActionExecutionErrorCodes.HostLocked));
 			Assert.That(_action.ExecuteCount, Is.EqualTo(0));
+		});
+	}
+
+	[TestCase(ExecutionOrigin.Client)]
+	[TestCase(ExecutionOrigin.Host)]
+	public async Task Paused_deck_drops_the_flow_silently_before_any_action_runs(ExecutionOrigin origin)
+	{
+		_pause.SetPaused(true);
+
+		var result = await _executor.ExecuteAsync(OneActionRequest(origin), CancellationToken.None);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(result.Status, Is.EqualTo(FlowExecutionStatus.Paused));
+			Assert.That(result.ErrorCode, Is.Null);
+			Assert.That(result.MatchedFlows, Is.EqualTo(0));
+			Assert.That(_action.ExecuteCount, Is.EqualTo(0));
+		});
+	}
+
+	[Test]
+	public async Task Resuming_the_deck_lets_the_flow_run_again()
+	{
+		_pause.SetPaused(true);
+		await _executor.ExecuteAsync(OneActionRequest(), CancellationToken.None);
+		_pause.SetPaused(false);
+
+		var result = await _executor.ExecuteAsync(OneActionRequest(), CancellationToken.None);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(result.Status, Is.EqualTo(FlowExecutionStatus.Succeeded));
+			Assert.That(_action.ExecuteCount, Is.EqualTo(1));
 		});
 	}
 
@@ -891,6 +928,35 @@ public class FlowExecutorTests
 			Assert.That(result.Actions[0].Status, Is.EqualTo(ActionOutcomeStatus.Failed));
 			Assert.That(result.Actions[1].Status, Is.EqualTo(ActionOutcomeStatus.Succeeded));
 			Assert.That(result.ErrorCode, Is.EqualTo("PROVIDER_ERROR"), "the aggregate carries the first failure");
+		});
+	}
+
+	// A nested script refused because the deck was paused while this flow was already running: the outer flow
+	// is paused, never failed.
+	[Test]
+	public async Task A_step_refused_because_the_deck_was_paused_mid_flow_makes_the_flow_Paused_not_failed()
+	{
+		_action.Result = ActionResult.Failed(ActionExecutionErrorCodes.DeckPaused, default);
+
+		var result = await RunFlow($$"""
+									 {
+									   "flows": [
+									     {
+									       "triggerId": "t1", "triggerType": "onShortPress",
+									       "children": [
+									         {{SingleActionBlock("b1", "integration", "capture")}},
+									         {{SingleActionBlock("b2", "integration", "capture-2")}}
+									       ]
+									     }
+									   ]
+									 }
+									 """);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(result.Status, Is.EqualTo(FlowExecutionStatus.Paused));
+			Assert.That(result.ErrorCode, Is.Null);
+			Assert.That(result.Actions[0].Status, Is.Not.EqualTo(ActionOutcomeStatus.Failed));
 		});
 	}
 

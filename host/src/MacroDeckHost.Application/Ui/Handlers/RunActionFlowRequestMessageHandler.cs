@@ -99,6 +99,20 @@ public sealed class RunActionFlowRequestMessageHandler
 				result.ErrorMessage.IsEmpty ? AppStrings.Errors.Common.HostLocked() : result.ErrorMessage);
 		}
 
+		// A paused deck matches no flow on purpose: reported as paused, neither a failure nor a missing flow.
+		if (result.Status == FlowExecutionStatus.Paused)
+		{
+			var paused = ActionExecutionDtoMapper.ToDto(result);
+			return new RunActionFlowResponse
+			{
+				Success = false,
+				DurationMs = paused.DurationMs,
+				ExecutionId = paused.ExecutionId,
+				Status = ActionExecutionStatus.Paused,
+				Actions = paused.Actions
+			};
+		}
+
 		if (result.MatchedFlows == 0)
 		{
 			return ToResponse(result,

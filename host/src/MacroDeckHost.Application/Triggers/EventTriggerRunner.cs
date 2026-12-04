@@ -89,7 +89,14 @@ public sealed class EventTriggerRunner : IEventTriggerRunner
 			},
 			cancellationToken);
 
-		if (result.Status != FlowExecutionStatus.Succeeded)
+		if (result.Status == FlowExecutionStatus.Paused)
+		{
+			_logger.Debug("Event trigger {TriggerId} on {Owner} for {EventId} skipped: the deck is paused",
+				subscription.TriggerId,
+				subscription.Owner,
+				occurrence.EventId);
+		}
+		else if (result.Status != FlowExecutionStatus.Succeeded)
 		{
 			_logger.Warning("Event trigger {TriggerId} on {Owner} for {EventId} finished as {Status} "
 				+ "(execution {ExecutionId}): {ErrorCode} {ErrorMessage}",

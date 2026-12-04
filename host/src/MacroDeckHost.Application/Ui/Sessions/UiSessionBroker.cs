@@ -6,6 +6,7 @@ using MacroDeck.Ui.Components;
 using MacroDeck.Ui.Model.Surfaces;
 using MacroDeck.Ui.Model.Versioning;
 using MacroDeckHost.Application.Actions;
+using MacroDeckHost.Application.Deck;
 using MacroDeckHost.Application.Integrations;
 using MacroDeckHost.Application.HostLocking;
 using MacroDeckHost.Application.Plugins;
@@ -34,6 +35,7 @@ public sealed class UiSessionBroker : IUiSessionBroker, IUiEventOriginTracker, I
 	private readonly IIntegrationRegistry _integrations;
 	private readonly TimeProvider _timeProvider;
 	private readonly IHostLockState? _lockState;
+	private readonly IDeckPauseState? _deckPause;
 	private readonly ILogger _logger;
 
 	private static readonly HashSet<string> _discreteEvents = new(StringComparer.Ordinal)
@@ -58,9 +60,11 @@ public sealed class UiSessionBroker : IUiSessionBroker, IUiEventOriginTracker, I
 		IIntegrationRegistry integrations,
 		TimeProvider timeProvider,
 		ILogger logger,
-		IHostLockState? lockState = null)
+		IHostLockState? lockState = null,
+		IDeckPauseState? deckPause = null)
 	{
 		_lockState = lockState;
+		_deckPause = deckPause;
 		_resolver = resolver;
 		_transport = transport;
 		_registry = registry;
@@ -250,6 +254,12 @@ public sealed class UiSessionBroker : IUiSessionBroker, IUiEventOriginTracker, I
 			return Refused(UiSessionErrorCodes.HostLocked, "The host is locked.");
 		}
 
+		if (IsDroppedWhilePaused(session.Surface, request.Name))
+		{
+			_logger.Debug("Deck paused, dropped {Event} for session {SessionId}", request.Name, request.SessionId);
+			return new UiSendEventResponse { Accepted = true };
+		}
+
 		if (!string.IsNullOrEmpty(actingClientId) && _discreteEvents.Contains(request.Name))
 		{
 			lock (context.Gate)
@@ -339,6 +349,16 @@ public sealed class UiSessionBroker : IUiSessionBroker, IUiEventOriginTracker, I
 		return _lockState?.IsLocked == true
 			&& context.Provider.GatedByHostLock
 			&& surface.Kind is UiSurfaceKinds.Widget or UiSurfaceKinds.Dialog
+			&& !string.Equals(eventName, UiComponentEvents.Reveal, StringComparison.Ordinal);
+	}
+
+	// The tray pause stops every interaction a device sends to any widget, whoever serves it, before the
+	// widget can change a state or start anything. Dropped silently, like the paused flows: no refusal and
+	// no toast. A reveal is not an interaction, so a list still loads what comes into view.
+	private bool IsDroppedWhilePaused(UiSurface surface, string eventName)
+	{
+		return _deckPause?.IsPaused == true
+			&& surface.Kind == UiSurfaceKinds.Widget
 			&& !string.Equals(eventName, UiComponentEvents.Reveal, StringComparison.Ordinal);
 	}
 
@@ -473,6 +493,12 @@ public sealed class UiSessionBroker : IUiSessionBroker, IUiEventOriginTracker, I
 		if (!_contexts.TryGetValue(sessionId, out var context))
 		{
 			return false;
+		}
+
+		if (_registry.Find(sessionId)?.Surface is { } surface && IsDroppedWhilePaused(surface, command.Name))
+		{
+			_logger.Debug("Deck paused, dropped host {Event} for session {SessionId}", command.Name, sessionId);
+			return true;
 		}
 
 		context.ProviderPump.Enqueue(ct => DispatchEventAsync(context, command, ct));

@@ -256,6 +256,28 @@ public class RunActionFlowRequestMessageHandlerTests
 		});
 	}
 
+	// A paused deck matches no flow on purpose: the pause is reported, never a missing flow.
+	[Test]
+	public async Task A_paused_deck_is_reported_as_paused_not_as_flow_not_found()
+	{
+		_executor.Result = new FlowExecutionResult
+		{
+			ExecutionId = Guid.NewGuid(),
+			Status = FlowExecutionStatus.Paused,
+			MatchedFlows = 0
+		};
+
+		var response = await _handler.Handle(new RunActionFlowRequest { Flows = Flows, TriggerId = "t1" },
+			CancellationToken.None);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(response.Success, Is.False);
+			Assert.That(response.Status, Is.EqualTo(ActionExecutionStatus.Paused));
+			Assert.That(response.Error, Is.Null);
+		});
+	}
+
 	[Test]
 	public async Task A_partially_failing_flow_carries_the_per_action_list()
 	{

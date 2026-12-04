@@ -150,6 +150,10 @@ public sealed class UiSessionRegistry : IDisposable
 
 	public event EventHandler<UiSessionEndedEventArgs>? Ended;
 
+	/// <summary>Raised with the session id after a new connection attached to it, outside the registry lock. A
+	/// repeated attach of a connection already attached does not raise it.</summary>
+	public event Action<string>? Attached;
+
 	public UiSessionCreateOutcome Create(
 		string sessionId,
 		string providerId,
@@ -239,7 +243,24 @@ public sealed class UiSessionRegistry : IDisposable
 
 	public UiSessionAttachOutcome Attach(string? sessionId, string connectionId, string principal)
 	{
+		var outcome = AttachLocked(sessionId, connectionId, principal, out var added);
+
+		if (added)
+		{
+			Attached?.Invoke(sessionId!);
+		}
+
+		return outcome;
+	}
+
+	private UiSessionAttachOutcome AttachLocked(
+		string? sessionId,
+		string connectionId,
+		string principal,
+		out bool added)
+	{
 		ArgumentException.ThrowIfNullOrEmpty(connectionId);
+		added = false;
 
 		if (!UiIdentifier.IsValid(sessionId))
 		{
@@ -287,6 +308,7 @@ public sealed class UiSessionRegistry : IDisposable
 			record.Attachments.Add(connectionId);
 			record.DetachedAt = null;
 			record.EverAttached = true;
+			added = true;
 			DisarmDrain(record);
 
 			if (record.State == UiSessionState.Draining)

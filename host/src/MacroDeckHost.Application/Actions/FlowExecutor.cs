@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using MacroDeckHost.Application.Deck;
 using MacroDeckHost.Application.Integrations;
 using MacroDeckHost.Application.MusicPlayer;
 using MacroDeckHost.Application.Notifications;
@@ -52,6 +53,7 @@ public sealed class FlowExecutor : IFlowExecutor
 	private readonly WidgetStateEvalChannel? _stateEvalQueue;
 	private readonly ISecretApprovals? _approvals;
 	private readonly IMcpExecutionRegistry? _mcpExecutions;
+	private readonly IDeckPauseState? _deckPause;
 
 	public FlowExecutor(
 		IIntegrationRegistry integrationRegistry,
@@ -69,7 +71,8 @@ public sealed class FlowExecutor : IFlowExecutor
 		WidgetOptimisticStateStore? optimisticStates = null,
 		WidgetStateEvalChannel? stateEvalQueue = null,
 		ISecretApprovals? approvals = null,
-		IMcpExecutionRegistry? mcpExecutions = null)
+		IMcpExecutionRegistry? mcpExecutions = null,
+		IDeckPauseState? deckPause = null)
 	{
 		_integrationRegistry = integrationRegistry;
 		_variableRenderer = variableRenderer;
@@ -87,6 +90,7 @@ public sealed class FlowExecutor : IFlowExecutor
 		_stateEvalQueue = stateEvalQueue;
 		_approvals = approvals;
 		_mcpExecutions = mcpExecutions;
+		_deckPause = deckPause;
 	}
 
 	public async Task<FlowExecutionResult> ExecuteAsync(
@@ -95,6 +99,20 @@ public sealed class FlowExecutor : IFlowExecutor
 	{
 		var stopwatch = Stopwatch.StartNew();
 		using var mcpScope = McpExecutionScope.Enter(request.McpTokenId);
+
+		// The tray pause stops every flow, whatever started it, and drops it silently: no error reaches anyone,
+		// but the result says Paused so no caller reads it as a run that worked.
+		if (_deckPause?.IsPaused == true)
+		{
+			_logger.Debug("Deck paused, dropped the flow for trigger {Trigger}", request.Trigger.Value);
+			return new FlowExecutionResult
+			{
+				ExecutionId = request.ExecutionId,
+				Status = FlowExecutionStatus.Paused,
+				DurationMs = stopwatch.ElapsedMilliseconds,
+				MatchedFlows = 0
+			};
+		}
 
 		// Host-autonomous triggers (schedules, startup/server-lifecycle events, in-process integration
 		// events, and the widget-state reconciler) mark their requests Origin = Host and deliberately
@@ -209,7 +227,10 @@ public sealed class FlowExecutor : IFlowExecutor
 
 		if (failed == 0)
 		{
-			return FlowExecutionStatus.Succeeded;
+			return outcomes.Any(o => o.Status == ActionOutcomeStatus.Skipped
+				&& string.Equals(o.ErrorCode, ActionExecutionErrorCodes.DeckPaused, StringComparison.Ordinal))
+				? FlowExecutionStatus.Paused
+				: FlowExecutionStatus.Succeeded;
 		}
 
 		return failed == attempted ? FlowExecutionStatus.Failed : FlowExecutionStatus.PartiallyFailed;
@@ -533,7 +554,21 @@ public sealed class FlowExecutor : IFlowExecutor
 			});
 			stopwatch.Stop();
 
-			if (result.Status == ActionResultStatus.Failed)
+			// A nested script refused because the deck was paused while this flow was running: the SDK result has
+			// no paused status, so the step is kept as skipped and the flow aggregates as paused, never failed.
+			if (result.Status == ActionResultStatus.Failed
+				&& string.Equals(result.ErrorCode, ActionExecutionErrorCodes.DeckPaused, StringComparison.Ordinal))
+			{
+				run.Record(block.Id,
+					block.Label,
+					integrationId,
+					actionId,
+					ActionOutcomeStatus.Skipped,
+					ActionExecutionErrorCodes.DeckPaused,
+					default,
+					stopwatch.ElapsedMilliseconds);
+			}
+			else if (result.Status == ActionResultStatus.Failed)
 			{
 				run.Record(block.Id,
 					block.Label,

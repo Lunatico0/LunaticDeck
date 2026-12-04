@@ -31,6 +31,7 @@ public class ExecuteActionButtonTriggerRequestMessageHandlerTests
 	private FakeProfileRegistry _profiles = null!;
 	private FakeActionExecutionCoordinator _coordinator = null!;
 	private FakeHostLockState _lockState = null!;
+	private DeckPauseState _deckPause = null!;
 	private ExecuteActionButtonTriggerRequestMessageHandler _handler = null!;
 
 	[SetUp]
@@ -40,6 +41,7 @@ public class ExecuteActionButtonTriggerRequestMessageHandlerTests
 		_profiles = new FakeProfileRegistry();
 		_coordinator = new FakeActionExecutionCoordinator();
 		_lockState = new FakeHostLockState();
+		_deckPause = new DeckPauseState();
 		_handler = CreateHandler(_folders, _coordinator, new NoOpActionButtonStateService());
 	}
 
@@ -281,7 +283,8 @@ public class ExecuteActionButtonTriggerRequestMessageHandlerTests
 			triggers,
 			new WidgetTypeRegistry(new RecordingMediator()),
 			new NoDefaultShortPress(),
-			TestTimerCoordinators.Unused(folders, triggers));
+			TestTimerCoordinators.Unused(folders, triggers),
+			_deckPause);
 	}
 
 	private static ExecuteActionButtonTriggerRequestMessageHandler CreateStandaloneHandler(
@@ -509,6 +512,37 @@ public class ExecuteActionButtonTriggerRequestMessageHandlerTests
 		Assert.Multiple(() =>
 		{
 			Assert.That(response.Error?.Code, Is.EqualTo(ActionExecutionErrorCodes.HostLocked));
+			Assert.That(_profiles.Routed, Is.Zero);
+		});
+	}
+
+	[Test]
+	public async Task A_press_while_the_deck_is_paused_reports_paused_and_runs_nothing()
+	{
+		_deckPause.SetPaused(true);
+
+		var response = await _handler.Handle(Request(), CancellationToken.None);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(response.Success, Is.False);
+			Assert.That(response.Status, Is.EqualTo(ActionExecutionStatus.Paused));
+			Assert.That(response.Error, Is.Null);
+			Assert.That(_coordinator.Runs, Is.Zero);
+		});
+	}
+
+	[Test]
+	public async Task A_virtual_widget_press_is_not_routed_to_its_plugin_while_the_deck_is_paused()
+	{
+		_profiles.Virtual = true;
+		_deckPause.SetPaused(true);
+
+		var response = await _handler.Handle(Request(), CancellationToken.None);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(response.Status, Is.EqualTo(ActionExecutionStatus.Paused));
 			Assert.That(_profiles.Routed, Is.Zero);
 		});
 	}

@@ -20,6 +20,7 @@ public sealed class DeviceConnectionTracker
 		public string? Key;
 		public Action? Abort;
 		public ClaimsPrincipal? Principal;
+		public DateTime RegisteredAt;
 	}
 
 	private readonly record struct PendingDisconnect(DateTime At, Guid? DeviceId, string? ClientId);
@@ -77,6 +78,7 @@ public sealed class DeviceConnectionTracker
 			entry.ClientId = clientId;
 			var key = KeyFor(entry.DeviceId, clientId);
 			entry.Key = key;
+			entry.RegisteredAt = _timeProvider.GetUtcNow().UtcDateTime;
 
 			var count = _countsByKey.GetValueOrDefault(key);
 			_countsByKey[key] = count + 1;
@@ -179,6 +181,29 @@ public sealed class DeviceConnectionTracker
 		}
 
 		return counts;
+	}
+
+	// When each device's newest live connection registered, so the tray can name the phone that connected last.
+	public IReadOnlyDictionary<Guid, DateTime> LatestDeviceConnections()
+	{
+		var latest = new Dictionary<Guid, DateTime>();
+		lock (_sync)
+		{
+			foreach (var entry in _connections.Values)
+			{
+				if (entry.Key is null || entry.DeviceId is not { } id)
+				{
+					continue;
+				}
+
+				if (!latest.TryGetValue(id, out var at) || entry.RegisteredAt > at)
+				{
+					latest[id] = entry.RegisteredAt;
+				}
+			}
+		}
+
+		return latest;
 	}
 
 	public bool HasConnection(Guid deviceId)

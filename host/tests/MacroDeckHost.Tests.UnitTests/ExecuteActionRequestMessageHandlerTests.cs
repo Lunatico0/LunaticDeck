@@ -1,5 +1,6 @@
 using System.Text.Json;
 using MacroDeckHost.Application.Actions;
+using MacroDeckHost.Application.Deck;
 using MacroDeckHost.Application.Integrations;
 using MacroDeckHost.Application.MusicPlayer;
 using MacroDeckHost.Application.Ui.Handlers;
@@ -75,6 +76,34 @@ public class ExecuteActionRequestMessageHandlerTests
 		{
 			Assert.That(response.Success, Is.False);
 			Assert.That(response.Error?.Code, Is.EqualTo(ActionExecutionErrorCodes.HostLocked));
+			Assert.That(action.ExecuteCount, Is.Zero);
+		});
+	}
+
+	// The tray pause holds every run, like FlowExecutor: reported as paused, not as a failure.
+	[Test]
+	public async Task Running_an_action_while_the_deck_is_paused_is_reported_as_paused_and_never_executes()
+	{
+		var action = new CapturingActionDefinition { Id = "capture", Parameters = [] };
+		_registry.Add(new FakeIntegration { Id = "integration", Actions = [action] });
+		var pause = new DeckPauseState();
+		pause.SetPaused(true);
+		var handler = new ExecuteActionRequestMessageHandler(_registry,
+			new NullActionInteractions(),
+			new MusicPlayerPollNudge(_registry),
+			_lockState,
+			_logger,
+			deckPause: pause);
+
+		var response = await handler.Handle(
+			new ExecuteActionRequest { IntegrationId = "integration", ActionId = "capture" },
+			CancellationToken.None);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(response.Success, Is.False);
+			Assert.That(response.Status, Is.EqualTo(ActionExecutionStatus.Paused));
+			Assert.That(response.Error, Is.Null);
 			Assert.That(action.ExecuteCount, Is.Zero);
 		});
 	}
