@@ -31,10 +31,13 @@ internal static class BatteryWidgetView
 	// The device glyphs arrived in the second ui.icon group.
 	private const int IconVersion = 2;
 
-	private static readonly UiLength _singleRing = UiLength.Capped(0.5, 64);
-	private static readonly UiLength _lineRing = UiLength.Capped(0.38, 46);
+	// The ring keeps its size inside a square box grown by Pad on every side, and the bolt sits in the box's
+	// top right corner. It clears the ring while Pad >= R / sqrt(2) - (R - Bolt), R being the ring's radius.
+	private static readonly RingSize _singleRing = new(
+		UiLength.Capped(0.5, 64), UiSize.Capped(0.06, 7), UiSize.Capped(0.12, 14), UiLength.Capped(0.12, 14), UiLength.Capped(0.62, 78));
+	private static readonly RingSize _lineRing = new(
+		UiLength.Capped(0.38, 46), UiSize.Capped(0.05, 6), UiSize.Capped(0.1, 12), UiLength.Capped(0.1, 12), UiLength.Capped(0.48, 58));
 	private static readonly UiSize _kindIcon = UiSize.Capped(0.16, 20);
-	private static readonly UiSize _boltIcon = UiSize.Capped(0.12, 14);
 	private static readonly UiLength _text = UiLength.Capped(0.1, 12);
 	private static readonly UiLength _minText = UiLength.Capped(0.08, 10);
 	private static readonly UiLength _singleText = UiLength.Capped(0.16, 18);
@@ -152,7 +155,7 @@ internal static class BatteryWidgetView
 						Align = UiComponentAlignments.Center,
 						Justify = UiComponentJustify.Center,
 						Gap = _gap,
-						Children = [Ring(0, Device, _singleRing), Percent(0, Device, _singleText, _singleMinText)]
+						Children = [RingBox(0, Device, _singleRing), Percent(0, Device, _singleText, _singleMinText)]
 					}
 				}
 			]
@@ -192,7 +195,7 @@ internal static class BatteryWidgetView
 	}
 
 	// One place: the ring, plus the percent below or beside it.
-	private static UiWhen Slot(int index, Func<BatteryFit> fit, UiLength size, string direction)
+	private static UiWhen Slot(int index, Func<BatteryFit> fit, RingSize size, string direction)
 	{
 		LunaticBatteryDevice? Device() => fit().Shown.ElementAtOrDefault(index);
 
@@ -207,7 +210,61 @@ internal static class BatteryWidgetView
 				Align = UiComponentAlignments.Center,
 				Justify = UiComponentJustify.Center,
 				Gap = _gap,
-				Children = [Ring(index, Device, size), Percent(index, Device, _text, _minText)]
+				Children = [RingBox(index, Device, size), Percent(index, Device, _text, _minText)]
+			}
+		};
+	}
+
+	private sealed record RingSize(UiLength Ring, UiSize Pad, UiSize Bolt, UiLength BoltBox, UiLength Box);
+
+	// A square layer like the Assist avatar's: the padded ring fills it, and the charging bolt goes in its top
+	// right corner, outside the ring.
+	private static UiModifier RingBox(int index, Func<LunaticBatteryDevice?> device, RingSize size)
+	{
+		return new UiModifier
+		{
+			Key = $"p{index}ringBox",
+			Frame = new UiFrame { Width = size.Box, Height = size.Box },
+			Child = new UiLayer
+			{
+				Key = $"p{index}boxLayer",
+				Children =
+				[
+					new UiModifier
+					{
+						Key = $"p{index}ringPad",
+						Padding = size.Pad,
+						Child = Ring(index, device, size.Ring)
+					},
+					new UiStack
+					{
+						Key = $"p{index}boltCorner",
+						Direction = UiComponentDirections.Horizontal,
+						Justify = UiComponentJustify.End,
+						Align = UiComponentAlignments.Start,
+						Children =
+						[
+							new UiWhen
+							{
+								Key = $"p{index}boltGate",
+								Condition = () => device()?.Level == DeviceLevel.Charging,
+								// Its own frame: an icon alone takes the stack's whole height and centers the glyph.
+								Content = () => new UiModifier
+								{
+									Key = $"p{index}boltFrame",
+									Frame = new UiFrame { Width = size.BoltBox, Height = size.BoltBox },
+									Child = new UiIcon
+									{
+										Key = $"p{index}bolt",
+										Icon = UiIcons.Zap,
+										Size = size.Bolt,
+										Color = UiValue.Of(LunaticPalette.Info)
+									}
+								}
+							}
+						]
+					}
+				]
 			}
 		};
 	}
@@ -254,28 +311,6 @@ internal static class BatteryWidgetView
 									Icon = UiValue.From(() => FallbackKindIcon(device()?.Kind ?? DeviceKind.Other)),
 									Size = _kindIcon,
 									Color = UiValue.From(() => KindColor(device()))
-								}
-							}
-						]
-					},
-					new UiStack
-					{
-						Key = $"p{index}boltCorner",
-						Direction = UiComponentDirections.Horizontal,
-						Justify = UiComponentJustify.End,
-						Align = UiComponentAlignments.End,
-						Children =
-						[
-							new UiWhen
-							{
-								Key = $"p{index}boltGate",
-								Condition = () => device()?.Level == DeviceLevel.Charging,
-								Content = () => new UiIcon
-								{
-									Key = $"p{index}bolt",
-									Icon = UiIcons.Zap,
-									Size = _boltIcon,
-									Color = UiValue.Of(LunaticPalette.Info)
 								}
 							}
 						]
