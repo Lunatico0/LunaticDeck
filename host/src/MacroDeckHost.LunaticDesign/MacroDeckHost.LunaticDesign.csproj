@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <!-- Lunatic Console colors and the battery ring geometry, shared by the Lunatic integrations and the
+             host's widgets. It references nothing, so neither side drags the other in. -->
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="MacroDeckHost.Tests.UnitTests" />
+    </ItemGroup>
+
+</Project>

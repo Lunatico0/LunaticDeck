@@ -11,7 +11,7 @@ using MacroDeckHost.Application.Ui.Resources;
 using MacroDeckHost.Integrations.LunaticAssist;
 using MacroDeckHost.Integrations.LunaticAssist.Models;
 using MacroDeckHost.Integrations.LunaticAssist.Widgets;
-using MacroDeckHost.Integrations.LunaticShared;
+using MacroDeckHost.LunaticDesign;
 
 namespace MacroDeckHost.Tests.UnitTests.LunaticAssist;
 

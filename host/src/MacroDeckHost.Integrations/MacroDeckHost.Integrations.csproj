@@ -13,6 +13,7 @@
         <ProjectReference Include="..\..\..\sdk\src\MacroDeck.Localization\MacroDeck.Localization.csproj" />
         <ProjectReference Include="..\MacroDeckHost.Localization\MacroDeckHost.Localization.csproj" />
         <ProjectReference Include="..\MacroDeckHost.Platform\MacroDeckHost.Platform.csproj" />
+        <ProjectReference Include="..\MacroDeckHost.LunaticDesign\MacroDeckHost.LunaticDesign.csproj" />
     </ItemGroup>
 
     <ItemGroup>

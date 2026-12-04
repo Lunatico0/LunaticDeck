@@ -9,7 +9,7 @@ using MacroDeck.Ui.Testing;
 using MacroDeckHost.Integrations.LunaticBattery.Models;
 using MacroDeckHost.Integrations.LunaticBattery.Protocol;
 using MacroDeckHost.Integrations.LunaticBattery.Widgets;
-using MacroDeckHost.Integrations.LunaticShared;
+using MacroDeckHost.LunaticDesign;
 
 namespace MacroDeckHost.Tests.UnitTests.LunaticBattery;
 

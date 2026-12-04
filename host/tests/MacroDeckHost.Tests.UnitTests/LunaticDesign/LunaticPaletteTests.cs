@@ -1,15 +1,15 @@
 using System.Globalization;
 using System.Reflection;
 using System.Text.RegularExpressions;
-using MacroDeckHost.Integrations.LunaticShared;
+using MacroDeckHost.LunaticDesign;
 
-namespace MacroDeckHost.Tests.UnitTests.LunaticShared;
+namespace MacroDeckHost.Tests.UnitTests.LunaticDesign;
 
 public partial class LunaticPaletteTests
 {
 	private const string TokensFile = "lunatic/design/tokens/lunatic-console.tokens.css";
 
-	private static readonly string[] _lunaticFolders = ["LunaticAssist", "LunaticBattery", "LunaticShared"];
+	private static readonly string[] _lunaticFolders = ["LunaticAssist", "LunaticBattery"];
 
 	[Test]
 	public void EveryColor_MatchesItsToken()
@@ -26,6 +26,17 @@ public partial class LunaticPaletteTests
 					Assert.That(value, Is.EqualTo(css).IgnoreCase, token);
 				}
 			}
+		});
+	}
+
+	[Test]
+	public void TheBrandTokens_ArePartOfThePalette()
+	{
+		Assert.Multiple(() =>
+		{
+			Assert.That(LunaticPalette.Colors["--brand"], Is.EqualTo(LunaticPalette.Brand));
+			Assert.That(LunaticPalette.Colors["--brand-ink"], Is.EqualTo(LunaticPalette.BrandInk));
+			Assert.That(LunaticPalette.Colors["--on-brand"], Is.EqualTo(LunaticPalette.OnBrand));
 		});
 	}
 
@@ -64,14 +75,19 @@ public partial class LunaticPaletteTests
 	[Test]
 	public void NoHexColor_LivesOutsideThePalette()
 	{
-		var integrations = Path.Combine(FindRepoRoot(), "host", "src", "MacroDeckHost.Integrations");
+		var src = Path.Combine(FindRepoRoot(), "host", "src");
+		var integrations = Path.Combine(src, "MacroDeckHost.Integrations");
+		var restScreen = Path.Combine(src, "MacroDeckHost.Widgets", "ScreenSavers");
 		var strays = _lunaticFolders
 			.Select(folder => Path.Combine(integrations, folder))
 			.Where(Directory.Exists)
 			.SelectMany(folder => Directory.EnumerateFiles(folder, "*.cs", SearchOption.AllDirectories))
+			.Concat(Directory.EnumerateFiles(restScreen, "LunaticRest*.cs"))
+			.Concat(Directory.EnumerateFiles(Path.Combine(src, "MacroDeckHost.LunaticDesign"), "*.cs", SearchOption.AllDirectories)
+				.Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")))
 			.Where(path => Path.GetFileName(path) != "LunaticPalette.cs")
 			.Where(path => HexColor().IsMatch(File.ReadAllText(path)))
-			.Select(path => Path.GetRelativePath(integrations, path))
+			.Select(path => Path.GetRelativePath(src, path))
 			.ToList();
 
 		Assert.That(strays, Is.Empty);

@@ -1,4 +1,4 @@
-namespace MacroDeckHost.Integrations.LunaticShared;
+namespace MacroDeckHost.LunaticDesign;
 
 /// <summary>
 /// Lunatic Console colors for widgets built in C#. Every value mirrors a token in
@@ -7,6 +7,15 @@ namespace MacroDeckHost.Integrations.LunaticShared;
 /// </summary>
 public static class LunaticPalette
 {
+	/// <summary>--brand: teal fill, the primary button and the Assist mark.</summary>
+	public const string Brand = "#14b8a6";
+
+	/// <summary>--brand-ink: teal icon and text: on.</summary>
+	public const string BrandInk = "#2dd4bf";
+
+	/// <summary>--on-brand: text drawn over --brand.</summary>
+	public const string OnBrand = "#03201c";
+
 	/// <summary>--surface: keys, widgets and panels.</summary>
 	public const string Surface = "#0d171b";
 
@@ -43,6 +52,9 @@ public static class LunaticPalette
 	/// <summary>Token name to color, for the drift test.</summary>
 	public static IReadOnlyDictionary<string, string> Colors { get; } = new Dictionary<string, string>
 	{
+		["--brand"] = Brand,
+		["--brand-ink"] = BrandInk,
+		["--on-brand"] = OnBrand,
 		["--surface"] = Surface,
 		["--surface-raised"] = SurfaceRaised,
 		["--ink"] = Ink,

@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\MacroDeckHost.Application\MacroDeckHost.Application.csproj" />
+    <ProjectReference Include="..\MacroDeckHost.LunaticDesign\MacroDeckHost.LunaticDesign.csproj" />
     <ProjectReference Include="..\..\..\ui-model\src\MacroDeck.Ui\MacroDeck.Ui.csproj" />
   </ItemGroup>
 

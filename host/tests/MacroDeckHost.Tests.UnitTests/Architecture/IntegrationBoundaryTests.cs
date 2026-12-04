@@ -20,7 +20,7 @@ internal sealed class IntegrationBoundaryTests
 		"MacroDeckHost"
 	];
 
-	private static readonly string[] _sharedFolders = ["LunaticShared", "Streaming", "Ui"];
+	private static readonly string[] _sharedFolders = ["Streaming", "Ui"];
 
 	private static readonly Assembly _integrations = typeof(IntegrationDiscovery).Assembly;
 

@@ -5,7 +5,7 @@ using MacroDeck.Ui.Model.Resources;
 using MacroDeck.Ui.Runtime;
 using MacroDeck.Ui.Widgets;
 using MacroDeckHost.Integrations.LunaticAssist.Models;
-using MacroDeckHost.Integrations.LunaticShared;
+using MacroDeckHost.LunaticDesign;
 using Errors = MacroDeckHost.Localization.AppStrings.Integrations.LunaticAssist.Errors;
 using Names = MacroDeckHost.Localization.AppStrings.Integrations.LunaticAssist;
 using Strings = MacroDeckHost.Localization.AppStrings.Integrations.LunaticAssist.Widget;

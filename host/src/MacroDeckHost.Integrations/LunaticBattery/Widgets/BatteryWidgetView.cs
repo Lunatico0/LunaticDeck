@@ -4,7 +4,7 @@ using MacroDeck.Ui.Dsl;
 using MacroDeck.Ui.Runtime;
 using MacroDeck.Ui.Widgets;
 using MacroDeckHost.Integrations.LunaticBattery.Models;
-using MacroDeckHost.Integrations.LunaticShared;
+using MacroDeckHost.LunaticDesign;
 using Errors = MacroDeckHost.Localization.AppStrings.Integrations.LunaticBattery.Errors;
 using Strings = MacroDeckHost.Localization.AppStrings.Integrations.LunaticBattery.Widget;
 
@@ -21,12 +21,7 @@ internal static class BatteryWidgetView
 {
 	public const string Root = "lunaticBattery";
 
-	public const int Segments = 8;
-
-	// Each segment leaves this many degrees of gap on each side, so the 8 read as separate marks.
-	private const double SegmentGap = 3;
-	private const double OuterRadius = 0.5;
-	private const double InnerRadius = 0.36;
+	public const int Segments = LunaticRing.Segments;
 
 	// Rows and columns get 6 places from this many cells along their long side, 4 below it.
 	private const double LargeExtent = 2.5;
@@ -91,14 +86,14 @@ internal static class BatteryWidgetView
 
 	internal static string LevelColor(DeviceLevel level)
 	{
-		return level switch
+		return LunaticRing.ColorOf(level switch
 		{
-			DeviceLevel.High => LunaticPalette.Success,
-			DeviceLevel.Medium => LunaticPalette.Warning,
-			DeviceLevel.Low => LunaticPalette.Danger,
-			DeviceLevel.Charging => LunaticPalette.Info,
-			_ => LunaticPalette.InkMuted
-		};
+			DeviceLevel.High => LunaticRingLevel.High,
+			DeviceLevel.Medium => LunaticRingLevel.Medium,
+			DeviceLevel.Low => LunaticRingLevel.Low,
+			DeviceLevel.Charging => LunaticRingLevel.Charging,
+			_ => LunaticRingLevel.Unknown
+		});
 	}
 
 	internal static string KindIcon(DeviceKind kind)
@@ -128,28 +123,7 @@ internal static class BatteryWidgetView
 	// in the 0..1 box of a path shape.
 	internal static string SegmentPath(int index)
 	{
-		ArgumentOutOfRangeException.ThrowIfNegative(index);
-		ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Segments);
-
-		var step = 360d / Segments;
-		var from = index * step + SegmentGap;
-		var to = (index + 1) * step - SegmentGap;
-		var outer = Number(OuterRadius);
-		var inner = Number(InnerRadius);
-
-		return $"M{Point(from, OuterRadius)} A{outer} {outer} 0 0 1 {Point(to, OuterRadius)} "
-			+ $"L{Point(to, InnerRadius)} A{inner} {inner} 0 0 0 {Point(from, InnerRadius)} Z";
-	}
-
-	private static string Point(double degrees, double radius)
-	{
-		var radians = degrees * Math.PI / 180d;
-		return Number(0.5 + radius * Math.Sin(radians)) + " " + Number(0.5 - radius * Math.Cos(radians));
-	}
-
-	private static string Number(double value)
-	{
-		return Math.Clamp(Math.Round(value, 4), 0d, 1d).ToString("0.####", CultureInfo.InvariantCulture);
+		return LunaticRing.SegmentPath(index);
 	}
 
 	private static UiStack Single(UiState<BatteryWidgetState> state, UiSize padding)

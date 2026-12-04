@@ -13,7 +13,8 @@ internal sealed class ProjectReferenceTests
 		"MacroDeck.Ui.Model",
 		"MacroDeck.Localization",
 		"MacroDeckHost.Localization",
-		"MacroDeckHost.Platform"
+		"MacroDeckHost.Platform",
+		"MacroDeckHost.LunaticDesign"
 	];
 
 	[Test]
@@ -32,6 +33,14 @@ internal sealed class ProjectReferenceTests
 		Assert.That(references.Where(name
 				=> name == "MacroDeck.Sdk" || name.StartsWith("MacroDeckHost", StringComparison.Ordinal)),
 			Is.Empty);
+	}
+
+	[Test]
+	public void The_Lunatic_design_library_references_no_MacroDeck_project()
+	{
+		var references = ReferencesOf("MacroDeckHost.LunaticDesign");
+
+		Assert.That(references.Where(IsMacroDeck), Is.Empty);
 	}
 
 	[Test]
