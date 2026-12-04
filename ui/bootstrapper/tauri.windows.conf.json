@@ -18,6 +18,7 @@
       },
       "nsis": {
         "installMode": "currentUser",
+        "languages": ["English", "Spanish"],
         "startMenuFolder": "LunaticDeck Development",
         "installerHooks": "installer/hooks.nsh",
         "installerIcon": "icons/icon.ico",

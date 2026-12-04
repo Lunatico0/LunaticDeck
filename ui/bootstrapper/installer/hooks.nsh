@@ -23,6 +23,16 @@
 ; pre-install abort below is what actually keeps an installation from being mixed.
 AllowSkipFiles off
 
+; Welcome page text, in the installer's two languages (1033 English, 1034 Spanish). Defined here
+; because the template includes this file before it inserts the welcome page. The product name
+; is not used here, so the first-macro guard below still holds.
+!define MUI_WELCOMEPAGE_TITLE "$(LunaticWelcomeTitle)"
+!define MUI_WELCOMEPAGE_TEXT "$(LunaticWelcomeText)"
+LangString LunaticWelcomeTitle 1033 "Welcome to LunaticDeck"
+LangString LunaticWelcomeTitle 1034 "Te damos la bienvenida a LunaticDeck"
+LangString LunaticWelcomeText 1033 "Welcome to LunaticDeck. We are going to install it on this PC. It starts with Windows and stays in the tray, with no open windows."
+LangString LunaticWelcomeText 1034 "Te damos la bienvenida a LunaticDeck. Vamos a instalarlo en esta PC. Arranca con Windows y queda en la bandeja, sin ventanas abiertas."
+
 ; Budget for the host to disappear and release host\. Generous because an on-access virus scanner
 ; can hold a freshly written file well past the process teardown.
 !define MACRODECK_HOST_TIMEOUT_MS 30000

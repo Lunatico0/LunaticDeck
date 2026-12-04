@@ -1,8 +1,12 @@
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard, OnceLock};
+use std::time::{Duration, Instant};
 
 use tauri::image::Image;
-use tauri::menu::{IconMenuItemBuilder, Menu, MenuBuilder, MenuItemBuilder};
+use tauri::menu::{
+    CheckMenuItem, CheckMenuItemBuilder, IconMenuItemBuilder, Menu, MenuBuilder, MenuItemBuilder,
+    SubmenuBuilder,
+};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::utils::platform::Target;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, Wry};
@@ -13,6 +17,11 @@ use crate::host;
 use crate::localization::{self, keys};
 use crate::logging;
 use crate::tray_badge::{self, BadgeStyle};
+use crate::tray_state::{
+    self, Labels, MenuEntry, MenuGate, RefreshGate, RefreshGeneration, TrayState, TrayTheme,
+};
+use crate::update_state::CheckTrigger;
+use crate::update_window::{self, ManualCheckFeedback};
 use crate::updater;
 
 pub const MAIN_WINDOW: &str = "main";
@@ -363,6 +372,7 @@ pub fn show_main_window(app: &AppHandle) {
 const TRAY_ID: &str = "main";
 const TRAY_TOOLTIP: &str = "LunaticDeck";
 const MENU_BADGE_SIZE: u32 = 32;
+const TRAY_ICON_SIZE: u32 = 32;
 
 // macOS gets a flat black silhouette because it is used as a template image:
 // the system recolours it for the menu bar's appearance and for the selected
@@ -378,29 +388,135 @@ const TRAY_ICON: &[u8] = if cfg!(target_os = "macos") {
 };
 
 static TRAY_UPDATE_VERSION: Mutex<Option<String>> = Mutex::new(None);
+static TRAY_STATE: Mutex<Option<TrayState>> = Mutex::new(None);
+static TRAY_GATE: Mutex<Option<RefreshGate>> = Mutex::new(None);
+static TRAY_THEME: Mutex<TrayTheme> = Mutex::new(TrayTheme::Default);
+static TRAY_EPOCH: OnceLock<Instant> = OnceLock::new();
+static TRAY_GENERATION: Mutex<Option<RefreshGeneration>> = Mutex::new(None);
+static TRAY_MENU_GATE: Mutex<Option<MenuGate>> = Mutex::new(None);
+/// The pause item of the menu set on the tray, and the one on screen when the menu last opened:
+/// the click toggles that one, and a deferred swap can replace the first before the click is
+/// handled.
+static TRAY_PAUSE_ITEM: Mutex<Option<CheckMenuItem<Wry>>> = Mutex::new(None);
+static TRAY_SHOWN_PAUSE_ITEM: Mutex<Option<CheckMenuItem<Wry>>> = Mutex::new(None);
 
-fn tray_menu(app: &AppHandle, update_version: Option<&str>) -> tauri::Result<Menu<Wry>> {
-    let mut menu = MenuBuilder::new(app);
-    if let Some(version) = update_version {
-        let update = IconMenuItemBuilder::with_id(
-            "update",
-            localization::t_args(keys::TRAY_UPDATE_TO, &[("version", version)]),
-        )
-        .icon(Image::new_owned(
-            tray_badge::badge_image(MENU_BADGE_SIZE),
-            MENU_BADGE_SIZE,
-            MENU_BADGE_SIZE,
-        ))
-        .build(app)?;
-        menu = menu.item(&update).separator();
-    }
-    let show = MenuItemBuilder::with_id("show", localization::t(keys::TRAY_SHOW)).build(app)?;
-    let quit = MenuItemBuilder::with_id("quit", localization::t(keys::TRAY_QUIT)).build(app)?;
-    menu.item(&show).item(&quit).build()
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-fn tray_icon(update_available: bool) -> tauri::Result<Image<'static>> {
-    let base = Image::from_bytes(TRAY_ICON)?;
+fn now_ms() -> u64 {
+    u64::try_from(TRAY_EPOCH.get_or_init(Instant::now).elapsed().as_millis()).unwrap_or(u64::MAX)
+}
+
+fn tray_labels() -> Labels {
+    Labels {
+        header: TRAY_TOOLTIP.to_string(),
+        no_phone: localization::t(keys::TRAY_NO_PHONE),
+        host_unreachable: localization::t(keys::TRAY_HOST_UNREACHABLE),
+        phone_connected: Box::new(|name| {
+            localization::t_args(keys::TRAY_PHONE_CONNECTED, &[("name", name)])
+        }),
+        open_editor: localization::t(keys::TRAY_OPEN_EDITOR),
+        pair_phone: localization::t(keys::TRAY_PAIR_PHONE),
+        active_profile: localization::t(keys::TRAY_ACTIVE_PROFILE),
+        pause: localization::t(keys::TRAY_PAUSE_DECK),
+        check_updates: localization::t(keys::TRAY_CHECK_UPDATES),
+        quit: localization::t(keys::TRAY_QUIT),
+        update_to: Box::new(|version| {
+            localization::t_args(keys::TRAY_UPDATE_TO, &[("version", version)])
+        }),
+    }
+}
+
+type TrayMenu = (Menu<Wry>, Option<CheckMenuItem<Wry>>);
+
+/// The native menu, and its pause item so a click can read what the user saw.
+fn tray_menu(
+    app: &AppHandle,
+    state: &TrayState,
+    update_version: Option<&str>,
+) -> tauri::Result<TrayMenu> {
+    let mut pause = None;
+    let mut menu = MenuBuilder::new(app);
+    for entry in tray_state::build_menu(state, &tray_labels(), update_version) {
+        menu = match entry {
+            MenuEntry::Separator => menu.separator(),
+            MenuEntry::Label { text } => {
+                let label = MenuItemBuilder::new(text).enabled(false).build(app)?;
+                menu.item(&label)
+            }
+            MenuEntry::Action { id, text, enabled } => {
+                menu.item(&MenuItemBuilder::with_id(id, text).enabled(enabled).build(app)?)
+            }
+            MenuEntry::Update { id, text } => {
+                let update = IconMenuItemBuilder::with_id(id, text)
+                    .icon(Image::new_owned(
+                        tray_badge::badge_image(MENU_BADGE_SIZE),
+                        MENU_BADGE_SIZE,
+                        MENU_BADGE_SIZE,
+                    ))
+                    .build(app)?;
+                menu.item(&update)
+            }
+            MenuEntry::Check {
+                id,
+                text,
+                checked,
+                enabled,
+            } => {
+                let is_pause = id == tray_state::ID_PAUSE;
+                let item = CheckMenuItemBuilder::with_id(id, text)
+                    .checked(checked)
+                    .enabled(enabled)
+                    .build(app)?;
+                let menu = menu.item(&item);
+                if is_pause {
+                    pause = Some(item);
+                }
+                menu
+            }
+            MenuEntry::Submenu {
+                text,
+                enabled,
+                items,
+            } => {
+                let mut submenu = SubmenuBuilder::new(app, text).enabled(enabled);
+                for profile in items {
+                    let item = CheckMenuItemBuilder::with_id(profile.id, profile.text)
+                        .checked(profile.checked)
+                        .build(app)?;
+                    submenu = submenu.item(&item);
+                }
+                menu.item(&submenu.build()?)
+            }
+        };
+    }
+    Ok((menu.build()?, pause))
+}
+
+fn system_theme() -> TrayTheme {
+    #[cfg(windows)]
+    {
+        tray_state::theme_from_registry(tray_state::read_system_uses_light_theme())
+    }
+    #[cfg(not(windows))]
+    {
+        TrayTheme::Default
+    }
+}
+
+fn base_tray_image(theme: TrayTheme) -> tauri::Result<Image<'static>> {
+    let ico: Option<&'static [u8]> = match theme {
+        TrayTheme::Dark => Some(include_bytes!("../icons/tray-dark.ico")),
+        TrayTheme::Light => Some(include_bytes!("../icons/tray-light.ico")),
+        TrayTheme::Default => None,
+    };
+    let png = ico.and_then(|ico| tray_state::png_frame(ico, TRAY_ICON_SIZE));
+    Image::from_bytes(png.unwrap_or(TRAY_ICON))
+}
+
+fn tray_icon_for(theme: TrayTheme, update_available: bool) -> tauri::Result<Image<'static>> {
+    let base = base_tray_image(theme)?;
     if !update_available {
         return Ok(base);
     }
@@ -413,11 +529,225 @@ fn tray_icon(update_available: bool) -> tauri::Result<Image<'static>> {
     Ok(Image::new_owned(rgba, base.width(), base.height()))
 }
 
+/// Swaps in a menu built from the latest state. While the menu is open the swap waits: the tray
+/// window's subclass runs it again once the menu closes.
+fn rebuild_tray_menu(app: &AppHandle) {
+    dispatch_to_main_thread(app, "update the tray menu", {
+        let app = app.clone();
+        move || {
+            if !lock(&TRAY_MENU_GATE)
+                .get_or_insert_with(MenuGate::default)
+                .offer()
+            {
+                return;
+            }
+            let Some(tray) = app.tray_by_id(TRAY_ID) else {
+                return;
+            };
+            let state = lock(&TRAY_STATE).clone().unwrap_or_else(TrayState::offline);
+            let version = lock(&TRAY_UPDATE_VERSION).clone();
+            match tray_menu(&app, &state, version.as_deref()) {
+                Ok((menu, pause)) => {
+                    if tray.set_menu(Some(menu)).is_ok() {
+                        *lock(&TRAY_PAUSE_ITEM) = pause;
+                    }
+                }
+                Err(error) => {
+                    logging::error(&format!("[tray] could not rebuild the menu: {error}"))
+                }
+            }
+        }
+    });
+}
+
+fn apply_tray_icon(app: &AppHandle, theme: TrayTheme, update_available: bool) {
+    dispatch_to_main_thread(app, "update the tray icon", {
+        let app = app.clone();
+        move || {
+            let Some(tray) = app.tray_by_id(TRAY_ID) else {
+                return;
+            };
+            // Plain set_icon drops the template flag on macOS, and the menu bar then
+            // stops recolouring the icon for light, dark and the highlighted state.
+            let result = tray_icon_for(theme, update_available).and_then(|icon| {
+                tray.set_icon_with_as_template(Some(icon), cfg!(target_os = "macos"))
+            });
+            if let Err(error) = result {
+                logging::error(&format!("[tray] could not update the icon: {error}"));
+            }
+        }
+    });
+}
+
+/// Re-reads the taskbar theme and swaps the icon only when it changed.
+fn sync_tray_theme(app: &AppHandle) {
+    let theme = system_theme();
+    {
+        let mut current = lock(&TRAY_THEME);
+        if *current == theme {
+            return;
+        }
+        *current = theme;
+    }
+    let update_available = lock(&TRAY_UPDATE_VERSION).is_some();
+    apply_tray_icon(app, theme, update_available);
+}
+
+async fn reload_tray_state(app: &AppHandle) {
+    let generation = lock(&TRAY_GENERATION)
+        .get_or_insert_with(RefreshGeneration::default)
+        .begin();
+    let state = host::fetch_tray_state(app)
+        .await
+        .unwrap_or_else(TrayState::offline);
+    {
+        let mut refresh = lock(&TRAY_GENERATION);
+        if !refresh
+            .get_or_insert_with(RefreshGeneration::default)
+            .accept(generation)
+        {
+            return;
+        }
+        *lock(&TRAY_STATE) = Some(state);
+    }
+    rebuild_tray_menu(app);
+}
+
+/// Hover refresh, throttled so a mouse sweeping over the icon costs nothing.
+fn refresh_tray_throttled(app: &AppHandle) {
+    let allowed = lock(&TRAY_GATE)
+        .get_or_insert_with(RefreshGate::default)
+        .allow(now_ms());
+    if !allowed {
+        return;
+    }
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move { reload_tray_state(&app).await });
+}
+
+/// Loads the host state now, past the hover throttle: used when the host has just come up, so
+/// the menu is real before the first hover instead of showing the offline placeholder.
+pub fn refresh_tray(app: &AppHandle) {
+    lock(&TRAY_GATE)
+        .get_or_insert_with(RefreshGate::default)
+        .force(now_ms());
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move { reload_tray_state(&app).await });
+}
+
+/// Ticks the clicked profile in the cached state and redraws, so the menu answers the click
+/// before the host does. The reload that follows the action replaces it with the real state.
+fn show_profile_choice(app: &AppHandle, profile: &str) {
+    {
+        let mut state = lock(&TRAY_STATE);
+        let Some(current) = state.as_mut() else {
+            return;
+        };
+        *current = current.with_active_profile(profile);
+    }
+    rebuild_tray_menu(app);
+}
+
+/// Runs a host call from a menu click, then refreshes the menu so it mirrors what the host kept.
+fn run_tray_action<F>(app: &AppHandle, action: F)
+where
+    F: std::future::Future<Output = bool> + Send + 'static,
+{
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        if !action.await {
+            logging::warn("[tray] the host did not accept the menu action");
+        }
+        lock(&TRAY_GATE)
+            .get_or_insert_with(RefreshGate::default)
+            .force(now_ms());
+        reload_tray_state(&app).await;
+    });
+}
+
+fn open_pair_dialog(app: &AppHandle) {
+    show_main_window(app);
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let deadline = Instant::now() + Duration::from_secs(30);
+        while !is_main_window_loaded() {
+            if Instant::now() >= deadline {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+        let Some(window) = app.get_webview_window(MAIN_WINDOW) else {
+            return;
+        };
+        // A route change inside the editor: navigating the webview would reload the whole app.
+        if let Err(error) = window.eval(tray_state::PAIR_SCRIPT) {
+            logging::error(&format!("[tray] could not open the pairing dialog: {error}"));
+        }
+    });
+}
+
+/// "Buscar actualizaciones" from the tray: runs the check, then says how it ended.
+fn check_updates_from_tray(app: &AppHandle) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        updater::run_check(&app, CheckTrigger::Manual).await;
+        // When the automatic check was already running, run_check returned at once: wait for that
+        // one to end and answer with its result, so the click is never left without a reply.
+        let snapshot = update_window::snapshot_after_check(
+            || updater::snapshot(&app),
+            update_window::CHECK_POLL,
+            update_window::CHECK_WAIT_LIMIT,
+        )
+        .await;
+        match update_window::manual_check_feedback(&snapshot) {
+            ManualCheckFeedback::OpenWindow => update_window::show(&app),
+            ManualCheckFeedback::Notify(text) => {
+                let title = localization::t(keys::TRAY_CHECK_UPDATES);
+                if !crate::notifications::show_now(&app, title, text).await {
+                    logging::warn("[tray] the system did not show the update check result");
+                }
+            }
+            ManualCheckFeedback::Nothing => {}
+        }
+    });
+}
+
+fn pause_from_tray(app: &AppHandle) {
+    let item = lock(&TRAY_SHOWN_PAUSE_ITEM).clone();
+    let item = item.or_else(|| lock(&TRAY_PAUSE_ITEM).clone());
+    let checked = item.and_then(|item| item.is_checked().ok());
+    let cached = lock(&TRAY_STATE).as_ref().is_some_and(|state| state.paused);
+    let paused = tray_state::pause_target(checked, cached);
+    let handle = app.clone();
+    run_tray_action(app, async move {
+        host::set_deck_paused(&handle, paused).await
+    });
+}
+
+fn handle_tray_menu_event(app: &AppHandle, id: &str) {
+    match id {
+        tray_state::ID_OPEN_EDITOR => show_main_window(app),
+        tray_state::ID_PAIR => open_pair_dialog(app),
+        tray_state::ID_UPDATE => update_window::show(app),
+        tray_state::ID_CHECK_UPDATES => check_updates_from_tray(app),
+        tray_state::ID_PAUSE => pause_from_tray(app),
+        tray_state::ID_QUIT => crate::request_quit(app),
+        other => {
+            if let Some(profile) = tray_state::profile_id_from_menu_id(other) {
+                let profile = profile.to_string();
+                show_profile_choice(app, &profile);
+                let handle = app.clone();
+                run_tray_action(app, async move {
+                    host::set_active_profile(&handle, &profile).await
+                });
+            }
+        }
+    }
+}
+
 pub fn sync_tray_update(app: &AppHandle, version: Option<&str>) {
     let badge_changed = {
-        let mut current = TRAY_UPDATE_VERSION
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
+        let mut current = lock(&TRAY_UPDATE_VERSION);
         if current.as_deref() == version {
             return;
         }
@@ -425,77 +755,149 @@ pub fn sync_tray_update(app: &AppHandle, version: Option<&str>) {
         *current = version.map(str::to_string);
         badge_changed
     };
-    let version = version.map(str::to_string);
-    dispatch_to_main_thread(app, "update the tray menu", {
+    let tooltip = match version {
+        Some(version) => localization::t_args(
+            keys::TRAY_UPDATE_AVAILABLE_TOOLTIP,
+            &[("version", version)],
+        ),
+        None => TRAY_TOOLTIP.to_string(),
+    };
+    dispatch_to_main_thread(app, "update the tray tooltip", {
         let app = app.clone();
         move || {
-            let Some(tray) = app.tray_by_id(TRAY_ID) else {
-                return;
-            };
-            let tooltip = match version.as_deref() {
-                Some(version) => localization::t_args(
-                    keys::TRAY_UPDATE_AVAILABLE_TOOLTIP,
-                    &[("version", version)],
-                ),
-                None => TRAY_TOOLTIP.to_string(),
-            };
-            let _ = tray.set_tooltip(Some(tooltip));
-            match tray_menu(&app, version.as_deref()) {
-                Ok(menu) => {
-                    let _ = tray.set_menu(Some(menu));
-                }
-                Err(error) => {
-                    logging::error(&format!("[tray] could not rebuild the menu: {error}"))
-                }
-            }
-            if badge_changed {
-                // Plain set_icon drops the template flag on macOS, and the menu bar then
-                // stops recolouring the icon for light, dark and the highlighted state.
-                let result = tray_icon(version.is_some()).and_then(|icon| {
-                    tray.set_icon_with_as_template(Some(icon), cfg!(target_os = "macos"))
-                });
-                if let Err(error) = result {
-                    logging::error(&format!("[tray] could not update the icon: {error}"));
-                }
+            if let Some(tray) = app.tray_by_id(TRAY_ID) {
+                let _ = tray.set_tooltip(Some(tooltip));
             }
         }
     });
+    rebuild_tray_menu(app);
+    if badge_changed {
+        apply_tray_icon(app, *lock(&TRAY_THEME), version.is_some());
+    }
 }
 
 pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
-    let menu = tray_menu(app, None)?;
+    let theme = system_theme();
+    *lock(&TRAY_THEME) = theme;
+    let (menu, pause) = tray_menu(app, &TrayState::offline(), None)?;
+    *lock(&TRAY_PAUSE_ITEM) = pause;
 
-    let icon = tray_icon(false)?;
+    let icon = tray_icon_for(theme, false)?;
 
     let mut builder = TrayIconBuilder::with_id(TRAY_ID)
         .icon(icon)
         .icon_as_template(cfg!(target_os = "macos"))
         .tooltip(TRAY_TOOLTIP)
         .menu(&menu)
-        .on_menu_event(|app, event| match event.id().as_ref() {
-            "show" => show_main_window(app),
-            "update" => crate::update_window::show(app),
-            "quit" => crate::request_quit(app),
+        .on_menu_event(|app, event| handle_tray_menu_event(app, event.id().as_ref()))
+        .on_tray_icon_event(|tray, event| match event {
+            TrayIconEvent::Enter { .. } => {
+                sync_tray_theme(tray.app_handle());
+                refresh_tray_throttled(tray.app_handle());
+            }
+            TrayIconEvent::Click {
+                button: MouseButton::Left,
+                button_state: MouseButtonState::Up,
+                ..
+            } if !cfg!(target_os = "macos") => show_main_window(tray.app_handle()),
             _ => {}
         });
 
     if !cfg!(target_os = "macos") {
-        builder = builder
-            .show_menu_on_left_click(false)
-            .on_tray_icon_event(|tray, event| {
-                if let TrayIconEvent::Click {
-                    button: MouseButton::Left,
-                    button_state: MouseButtonState::Up,
-                    ..
-                } = event
-                {
-                    show_main_window(tray.app_handle());
-                }
-            });
+        builder = builder.show_menu_on_left_click(false);
     }
 
     builder.build(app)?;
+    refresh_tray(app);
+    #[cfg(windows)]
+    watch_tray_window(app);
     Ok(())
+}
+
+#[cfg(windows)]
+static TRAY_APP: OnceLock<AppHandle> = OnceLock::new();
+
+/// Any id that is not muda's: both subclasses live on the same window.
+#[cfg(windows)]
+const TRAY_SUBCLASS_ID: usize = 0x4c44_5452;
+
+/// Subclasses the tray's hidden window. It owns the popup menu and, being top level, gets the
+/// system's setting broadcasts: it tells when the menu opens and closes and when the light or
+/// dark mode changes.
+#[cfg(windows)]
+fn watch_tray_window(app: &AppHandle) {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::Shell::SetWindowSubclass;
+
+    let Some(tray) = app.tray_by_id(TRAY_ID) else {
+        return;
+    };
+    let _ = TRAY_APP.set(app.clone());
+    let handle = match tray.with_inner_tray_icon(|inner| inner.window_handle() as isize) {
+        Ok(handle) => handle,
+        Err(error) => {
+            logging::error(&format!("[tray] could not reach the tray window: {error}"));
+            return;
+        }
+    };
+    // SAFETY: the handle is the tray icon's own window, which lives as long as the tray icon,
+    // and this runs on the thread that created it, as SetWindowSubclass requires.
+    let watched = unsafe {
+        SetWindowSubclass(
+            HWND(handle as *mut _),
+            Some(tray_window_proc),
+            TRAY_SUBCLASS_ID,
+            0,
+        )
+    };
+    if !watched.as_bool() {
+        logging::error("[tray] could not watch the tray window");
+    }
+}
+
+#[cfg(windows)]
+unsafe extern "system" fn tray_window_proc(
+    hwnd: windows::Win32::Foundation::HWND,
+    message: u32,
+    wparam: windows::Win32::Foundation::WPARAM,
+    lparam: windows::Win32::Foundation::LPARAM,
+    _subclass: usize,
+    _data: usize,
+) -> windows::Win32::Foundation::LRESULT {
+    use windows::core::PCWSTR;
+    use windows::Win32::UI::Shell::DefSubclassProc;
+    use windows::Win32::UI::WindowsAndMessaging::{WM_ENTERMENULOOP, WM_EXITMENULOOP};
+
+    match message {
+        WM_ENTERMENULOOP => {
+            lock(&TRAY_MENU_GATE)
+                .get_or_insert_with(MenuGate::default)
+                .opened();
+            let shown = lock(&TRAY_PAUSE_ITEM).clone();
+            *lock(&TRAY_SHOWN_PAUSE_ITEM) = shown;
+        }
+        WM_EXITMENULOOP => {
+            let pending = lock(&TRAY_MENU_GATE)
+                .get_or_insert_with(MenuGate::default)
+                .closed();
+            if let (true, Some(app)) = (pending, TRAY_APP.get()) {
+                rebuild_tray_menu(app);
+            }
+        }
+        _ if message == tray_state::WM_SETTINGCHANGE && lparam.0 != 0 => {
+            // SAFETY: for WM_SETTINGCHANGE a non-zero lParam points to a NUL-terminated string
+            // the sender owns for the duration of this call.
+            let setting = unsafe { PCWSTR(lparam.0 as *const u16).to_string() }.ok();
+            if tray_state::is_theme_change(message, setting.as_deref()) {
+                if let Some(app) = TRAY_APP.get() {
+                    sync_tray_theme(app);
+                }
+            }
+        }
+        _ => {}
+    }
+    // SAFETY: forwards the message, unchanged, to the next procedure in the subclass chain.
+    unsafe { DefSubclassProc(hwnd, message, wparam, lparam) }
 }
 
 pub fn show_error_dialog(app: &AppHandle, title: &str, message: &str) {
@@ -519,16 +921,26 @@ mod tests {
     }
 
     #[test]
+    fn host_down_says_the_service_is_not_responding_not_no_phone() {
+        let labels = tray_labels();
+        assert_eq!(
+            labels.host_unreachable,
+            localization::t(keys::TRAY_HOST_UNREACHABLE)
+        );
+        assert_ne!(labels.host_unreachable, labels.no_phone);
+    }
+
+    #[test]
     fn the_up_to_date_tray_icon_is_the_shipped_artwork() {
         let shipped = Image::from_bytes(TRAY_ICON).expect("the tray icon decodes");
-        let icon = tray_icon(false).expect("the tray icon builds");
+        let icon = tray_icon_for(TrayTheme::Default, false).expect("the tray icon builds");
         assert_eq!(icon.rgba(), shipped.rgba());
     }
 
     #[test]
     fn the_update_badge_only_covers_the_top_right_corner() {
         let shipped = Image::from_bytes(TRAY_ICON).expect("the tray icon decodes");
-        let badged = tray_icon(true).expect("the badged tray icon builds");
+        let badged = tray_icon_for(TrayTheme::Default, true).expect("the badged tray icon builds");
         let (width, height) = (shipped.width(), shipped.height());
         assert_eq!((badged.width(), badged.height()), (width, height));
         assert_ne!(badged.rgba(), shipped.rgba());
@@ -830,5 +1242,52 @@ mod tests {
     fn disable_context_menu_script_cancels_the_native_default() {
         assert!(DISABLE_CONTEXT_MENU_SCRIPT.contains("contextmenu"));
         assert!(DISABLE_CONTEXT_MENU_SCRIPT.contains("preventDefault"));
+    }
+
+    fn body_of(source: &str, signature: &str) -> String {
+        let source = source.replace("\r\n", "\n");
+        let rest = source
+            .split(signature)
+            .nth(1)
+            .unwrap_or_else(|| panic!("window.rs must define {signature}"));
+        rest.split("\n}\n").next().unwrap().to_string()
+    }
+
+    #[test]
+    fn the_tray_loads_the_host_state_as_soon_as_it_is_set_up() {
+        let setup = body_of(production_source(), "pub fn setup_tray");
+        assert!(
+            setup.contains("refresh_tray("),
+            "the tray starts from the offline state and must not wait for a hover"
+        );
+    }
+
+    #[test]
+    fn a_refresh_after_startup_is_forced_past_the_hover_throttle() {
+        let refresh = body_of(production_source(), "pub fn refresh_tray");
+        assert!(refresh.contains("force("));
+        assert!(refresh.contains("reload_tray_state("));
+    }
+
+    #[test]
+    fn picking_a_profile_redraws_the_menu_before_the_host_answers() {
+        let handler = body_of(production_source(), "fn handle_tray_menu_event");
+        let redraw = handler
+            .find("show_profile_choice(")
+            .expect("a profile click must redraw the tray menu at once");
+        let action = handler
+            .find("run_tray_action(")
+            .expect("a profile click still asks the host");
+        let switch = handler
+            .find("set_active_profile")
+            .expect("a profile click switches the profile in the host");
+        assert!(redraw < action && action < switch);
+    }
+
+    #[test]
+    fn the_profile_choice_updates_the_cached_state_and_rebuilds() {
+        let choice = body_of(production_source(), "fn show_profile_choice");
+        assert!(choice.contains("with_active_profile("));
+        assert!(choice.contains("rebuild_tray_menu("));
     }
 }

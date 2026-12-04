@@ -31,7 +31,7 @@ impl Default for Appearance {
     fn default() -> Self {
         Self {
             theme_mode: ThemeMode::System,
-            accent_color: "#2196f3".to_string(),
+            accent_color: "#14b8a6".to_string(),
         }
     }
 }
@@ -151,5 +151,10 @@ mod tests {
     #[test]
     fn without_a_stored_appearance_the_window_follows_the_system_like_the_app_default() {
         assert_eq!(Appearance::default().theme_mode, ThemeMode::System);
+    }
+
+    #[test]
+    fn the_default_accent_is_the_lunatic_teal() {
+        assert_eq!(Appearance::default().accent_color, "#14b8a6");
     }
 }

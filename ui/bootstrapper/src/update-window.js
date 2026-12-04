@@ -202,6 +202,10 @@
     detail.hidden = !view.detail;
     detail.textContent = view.detail ?? '';
 
+    const phoneNote = document.getElementById('phone-note');
+    phoneNote.hidden = !view.phoneNote;
+    phoneNote.textContent = view.phoneNote ?? '';
+
     document.getElementById('progress').hidden = !view.progressVisible;
     const bar = document.getElementById('bar');
     bar.setAttribute('aria-valuetext', view.progressVisible ? view.status?.text ?? '' : '');

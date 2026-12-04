@@ -2021,6 +2021,58 @@ async fn post_update_state(port: u16, body: &UpdateStateBody<'_>) -> Result<(), 
     Ok(())
 }
 
+/// The tray menu's view of the host. `None` when the host cannot be reached, so the caller can
+/// still build the menu from `TrayState::offline()`.
+pub async fn fetch_tray_state(app: &AppHandle) -> Option<crate::tray_state::TrayState> {
+    let port = managed_port(&app.state::<Arc<HostState>>())?;
+    let client = loopback_secret::http_client(Duration::from_secs(3)).ok()?;
+    let request = client.get(format!("http://127.0.0.1:{port}/api/host/tray-state"));
+    let response = loopback_secret::authorize(request, port)
+        .await
+        .send()
+        .await
+        .ok()?
+        .error_for_status()
+        .ok()?;
+    crate::tray_state::TrayState::parse(&response.text().await.ok()?)
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct DeckPauseBody {
+    paused: bool,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ActiveProfileBody<'a> {
+    profile_id: &'a str,
+}
+
+async fn post_tray_action<T: Serialize>(app: &AppHandle, path: &str, body: &T) -> bool {
+    let Some(port) = managed_port(&app.state::<Arc<HostState>>()) else {
+        return false;
+    };
+    let Ok(client) = loopback_secret::http_client(Duration::from_secs(3)) else {
+        return false;
+    };
+    let request = client
+        .post(format!("http://127.0.0.1:{port}/api/host/{path}"))
+        .json(body);
+    match loopback_secret::authorize(request, port).await.send().await {
+        Ok(response) => response.status().is_success(),
+        Err(_) => false,
+    }
+}
+
+pub async fn set_deck_paused(app: &AppHandle, paused: bool) -> bool {
+    post_tray_action(app, "deck-pause", &DeckPauseBody { paused }).await
+}
+
+pub async fn set_active_profile(app: &AppHandle, profile_id: &str) -> bool {
+    post_tray_action(app, "active-profile", &ActiveProfileBody { profile_id }).await
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IntegrityPostResponse {
     NoSecret,

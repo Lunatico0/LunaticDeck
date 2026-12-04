@@ -17,7 +17,13 @@ pub const UPDATE_WINDOW: &str = "update";
 pub const SCHEME: &str = "macrodeck-update";
 
 const PAGE_HTML: &str = include_str!("update-window.html");
-const PAGE_CSS: &str = include_str!("update-window.css");
+// The Lunatic tokens come first, from their one source, so the page rules can read them.
+const PAGE_CSS: &str = concat!(
+    include_str!("../../../lunatic/design/tokens/lunatic-console.tokens.css"),
+    "
+",
+    include_str!("update-window.css")
+);
 const PAGE_JS: &str = include_str!("update-window.js");
 
 const CONTENT_SECURITY_POLICY: &str =
@@ -81,6 +87,7 @@ pub(crate) struct WindowView {
     pub title: String,
     pub heading: Option<String>,
     pub current_version: String,
+    pub phone_note: String,
     pub changelog_heading: String,
     pub notes: Option<String>,
     pub notes_url: Option<String>,
@@ -124,6 +131,60 @@ pub(crate) fn offered_version(snapshot: &UpdateSnapshot) -> Option<&str> {
         _ => snapshot.version.as_deref(),
     }
 }
+
+/// What a check started by hand (the tray's "Buscar actualizaciones") shows once it ends.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum ManualCheckFeedback {
+    /// There is an update to act on: this window offers it.
+    OpenWindow,
+    /// Nothing to install, or the check failed: a notification says so.
+    Notify(String),
+    /// The check is still running after the wait limit, or ended with nothing to say.
+    Nothing,
+}
+
+pub(crate) fn manual_check_feedback(snapshot: &UpdateSnapshot) -> ManualCheckFeedback {
+    if !snapshot.supported {
+        return ManualCheckFeedback::Notify(localization::t(keys::UPDATE_NOT_AVAILABLE_IN_BUILD));
+    }
+    if snapshot.phase == UpdatePhase::Failed && snapshot.failure == Some(UpdateFailure::Check) {
+        let error = snapshot.error.as_deref().unwrap_or_default();
+        return ManualCheckFeedback::Notify(localization::t_args(
+            keys::UPDATE_CHECK_FAILED,
+            &[("error", error)],
+        ));
+    }
+    match snapshot.phase {
+        UpdatePhase::UpToDate => {
+            ManualCheckFeedback::Notify(localization::t(keys::UPDATE_NO_UPDATE_AVAILABLE))
+        }
+        UpdatePhase::Checking | UpdatePhase::Idle => ManualCheckFeedback::Nothing,
+        _ if offered_version(snapshot).is_some() => ManualCheckFeedback::OpenWindow,
+        _ => ManualCheckFeedback::Nothing,
+    }
+}
+
+/// A manual check that finds another one already running (the automatic one) cannot start its own:
+/// it waits for that one to end and answers with its result. Gives up after `limit`, and the
+/// caller then falls back to `Nothing`.
+pub(crate) async fn snapshot_after_check(
+    mut read: impl FnMut() -> UpdateSnapshot,
+    poll: Duration,
+    limit: Duration,
+) -> UpdateSnapshot {
+    let deadline = std::time::Instant::now() + limit;
+    loop {
+        let snapshot = read();
+        if snapshot.phase != UpdatePhase::Checking || std::time::Instant::now() >= deadline {
+            return snapshot;
+        }
+        tokio::time::sleep(poll).await;
+    }
+}
+
+/// How often, and for how long at most, a manual check looks for the running one to end.
+pub(crate) const CHECK_POLL: Duration = Duration::from_millis(250);
+pub(crate) const CHECK_WAIT_LIMIT: Duration = Duration::from_secs(90);
 
 fn offer_actions(strategy: UpdateInstallStrategy) -> Vec<WindowAction> {
     let later = action(ActionId::Later, keys::UPDATE_LATER, false);
@@ -274,13 +335,18 @@ pub(crate) fn view(snapshot: &UpdateSnapshot, action_error: Option<&str>) -> Win
         theme: None,
         accent: Appearance::default().accent_color,
         title: localization::t(keys::UPDATE_AVAILABLE_TITLE),
-        heading: version.map(|version| {
-            localization::t_args(keys::UPDATE_WINDOW_VERSION_HEADING, &[("version", version)])
-        }),
-        current_version: localization::t_args(
-            keys::UPDATE_WINDOW_CURRENT_VERSION,
-            &[("version", &snapshot.current_version)],
-        ),
+        heading: version.map(|_| localization::t(keys::UPDATE_WINDOW_NEW_VERSION_HEADING)),
+        current_version: match version {
+            Some(next) => localization::t_args(
+                keys::UPDATE_WINDOW_VERSION_CHANGE,
+                &[("current", &snapshot.current_version), ("next", next)],
+            ),
+            None => localization::t_args(
+                keys::UPDATE_WINDOW_CURRENT_VERSION,
+                &[("version", &snapshot.current_version)],
+            ),
+        },
+        phone_note: localization::t(keys::UPDATE_WINDOW_PHONE_NOTE),
         changelog_heading: localization::t(keys::UPDATE_WINDOW_CHANGELOG_HEADING),
         notes: snapshot
             .notes
@@ -453,12 +519,13 @@ fn build(app: &AppHandle) -> bool {
     }
 }
 
-// Must match --color-bg-primary in update-window.css, which the transparent macOS
+// The dark colour is --ground and the light one --ground-light in the Lunatic tokens (a test
+// checks both). The page background is what the transparent macOS
 // title bar shows through to.
 fn background_for(theme: Theme) -> Color {
     match theme {
         Theme::Light => Color(0xff, 0xff, 0xff, 0xff),
-        _ => Color(0x12, 0x12, 0x12, 0xff),
+        _ => Color(0x07, 0x0c, 0x10, 0xff),
     }
 }
 
@@ -667,8 +734,23 @@ mod tests {
     fn an_available_update_shows_its_changelog_and_offers_download_or_later() {
         let view = view(&state(UpdateInstallStrategy::InApp).snapshot(), None);
 
-        assert_eq!(view.heading.as_deref(), Some("LunaticDeck 3.1.0"));
+        assert_eq!(
+            view.heading.as_deref(),
+            Some(localization::t(keys::UPDATE_WINDOW_NEW_VERSION_HEADING).as_str())
+        );
+        assert_eq!(
+            view.current_version,
+            localization::t_args(
+                keys::UPDATE_WINDOW_VERSION_CHANGE,
+                &[("current", "3.0.0"), ("next", "3.1.0")]
+            )
+        );
         assert!(view.current_version.contains("3.0.0"));
+        assert!(view.current_version.contains("3.1.0"));
+        assert_eq!(
+            view.phone_note,
+            localization::t(keys::UPDATE_WINDOW_PHONE_NOTE)
+        );
         assert_eq!(view.notes.as_deref(), Some("## Fixes\n* One"));
         assert_eq!(action_ids(&view), [ActionId::Later, ActionId::Install]);
         assert_eq!(primary(&view), Some(ActionId::Install));
@@ -1032,22 +1114,54 @@ mod tests {
         assert_eq!(stored, None);
     }
 
+    const LUNATIC_TOKENS: &str =
+        include_str!("../../../lunatic/design/tokens/lunatic-console.tokens.css");
+
+    fn token(name: &str) -> String {
+        let start = LUNATIC_TOKENS
+            .find(&format!("{name}:"))
+            .unwrap_or_else(|| panic!("the tokens file has no {name}"));
+        let rest = &LUNATIC_TOKENS[start + name.len() + 1..];
+        rest[..rest.find(';').unwrap()].trim().to_string()
+    }
+
+    #[test]
+    fn the_served_stylesheet_carries_the_lunatic_tokens() {
+        assert!(PAGE_CSS.contains(LUNATIC_TOKENS));
+    }
+
+    #[test]
+    fn the_dark_theme_takes_its_colours_from_the_tokens() {
+        let css = PAGE_CSS.replace(' ', "");
+        let own = css.split_once("--color-bg-primary").unwrap().1;
+        let dark = own.split_once("@media(prefers-color-scheme:light)").unwrap().0;
+        assert!(own.starts_with(":var(--ground);"));
+        assert!(!dark.contains('#'), "the dark block still has a loose colour");
+        assert!(!dark.contains("rgb"), "the dark block still has a loose colour");
+    }
+
     #[test]
     fn the_title_bar_colour_matches_the_page_background_in_both_themes() {
         let hex = |color: Color| format!("#{:02x}{:02x}{:02x}", color.0, color.1, color.2);
         let css = PAGE_CSS.replace(' ', "");
-        let (dark, light) = css
+        let (_, light) = css
             .split_once("@media(prefers-color-scheme:light)")
             .unwrap();
 
-        assert!(dark.contains(&format!(
-            "--color-bg-primary:{};",
-            hex(background_for(Theme::Dark))
-        )));
-        assert!(light.contains(&format!(
-            "--color-bg-primary:{};",
-            hex(background_for(Theme::Light))
-        )));
+        assert_eq!(hex(background_for(Theme::Dark)), token("--ground"));
+        assert_eq!(hex(background_for(Theme::Light)), token("--ground-light"));
+        assert!(light.contains("--color-bg-primary:var(--ground-light);"));
+    }
+
+    #[test]
+    fn the_light_theme_takes_its_colours_from_the_tokens() {
+        let css = PAGE_CSS.replace([' ', '\r', '\n'], "");
+        let own = css.split_once("--color-bg-primary").unwrap().1;
+        let light = own.split_once("@media(prefers-color-scheme:light)").unwrap().1;
+        let light = light.split_once("*{box-sizing").unwrap().0;
+        assert!(light.contains("var(--ink-light)"));
+        assert!(!light.contains('#'), "the light blocks still have a loose colour");
+        assert!(!light.contains("rgb"), "the light blocks still have a loose colour");
     }
 
     #[test]
@@ -1081,5 +1195,127 @@ mod tests {
             install.label,
             localization::t(keys::UPDATE_DOWNLOAD_AND_INSTALL)
         );
+    }
+
+    #[test]
+    fn a_manual_check_that_finds_an_update_opens_the_window() {
+        let state = state(UpdateInstallStrategy::InApp);
+        assert_eq!(
+            manual_check_feedback(&state.snapshot()),
+            ManualCheckFeedback::OpenWindow
+        );
+    }
+
+    #[test]
+    fn a_manual_check_that_finds_nothing_says_so() {
+        let mut state = state(UpdateInstallStrategy::InApp);
+        state.record_up_to_date(2, None);
+        assert_eq!(
+            manual_check_feedback(&state.snapshot()),
+            ManualCheckFeedback::Notify(localization::t(keys::UPDATE_NO_UPDATE_AVAILABLE))
+        );
+    }
+
+    #[test]
+    fn a_manual_check_that_fails_says_why_even_with_a_known_update() {
+        let mut state = state(UpdateInstallStrategy::InApp);
+        state.record_check_failed(2, "offline".to_string());
+        assert_eq!(
+            manual_check_feedback(&state.snapshot()),
+            ManualCheckFeedback::Notify(localization::t_args(
+                keys::UPDATE_CHECK_FAILED,
+                &[("error", "offline")]
+            ))
+        );
+    }
+
+    #[test]
+    fn a_build_without_updates_says_so_on_a_manual_check() {
+        let mut state = state(UpdateInstallStrategy::InApp);
+        state.supported = false;
+        assert_eq!(
+            manual_check_feedback(&state.snapshot()),
+            ManualCheckFeedback::Notify(localization::t(keys::UPDATE_NOT_AVAILABLE_IN_BUILD))
+        );
+    }
+
+    fn checking_then(
+        outcome: UpdateState,
+        polls_before_it_ends: usize,
+    ) -> impl FnMut() -> UpdateSnapshot {
+        let mut checking = state(UpdateInstallStrategy::InApp);
+        assert!(checking.try_begin_check());
+        let (checking, outcome) = (checking.snapshot(), outcome.snapshot());
+        let mut reads = 0;
+        move || {
+            reads += 1;
+            if reads > polls_before_it_ends {
+                outcome.clone()
+            } else {
+                checking.clone()
+            }
+        }
+    }
+
+    const POLL: Duration = Duration::from_millis(1);
+
+    #[test]
+    fn a_manual_check_during_the_automatic_one_waits_and_reports_its_result() {
+        let mut done = state(UpdateInstallStrategy::InApp);
+        done.record_up_to_date(2, None);
+
+        let snapshot = tauri::async_runtime::block_on(snapshot_after_check(
+            checking_then(done, 3),
+            POLL,
+            Duration::from_secs(5),
+        ));
+
+        assert_eq!(snapshot.phase, UpdatePhase::UpToDate);
+        assert_eq!(
+            manual_check_feedback(&snapshot),
+            ManualCheckFeedback::Notify(localization::t(keys::UPDATE_NO_UPDATE_AVAILABLE))
+        );
+    }
+
+    #[test]
+    fn a_manual_check_during_the_automatic_one_opens_the_window_when_it_finds_an_update() {
+        let snapshot = tauri::async_runtime::block_on(snapshot_after_check(
+            checking_then(state(UpdateInstallStrategy::InApp), 2),
+            POLL,
+            Duration::from_secs(5),
+        ));
+
+        assert_eq!(
+            manual_check_feedback(&snapshot),
+            ManualCheckFeedback::OpenWindow
+        );
+    }
+
+    #[test]
+    fn a_check_that_never_ends_is_given_up_on_after_the_limit() {
+        let snapshot = tauri::async_runtime::block_on(snapshot_after_check(
+            checking_then(state(UpdateInstallStrategy::InApp), usize::MAX),
+            POLL,
+            Duration::from_millis(20),
+        ));
+
+        assert_eq!(snapshot.phase, UpdatePhase::Checking);
+        assert_eq!(manual_check_feedback(&snapshot), ManualCheckFeedback::Nothing);
+    }
+
+    #[test]
+    fn a_snapshot_that_is_not_checking_is_returned_at_once() {
+        let mut reads = 0;
+        let snapshot = tauri::async_runtime::block_on(snapshot_after_check(
+            || {
+                reads += 1;
+                state(UpdateInstallStrategy::InApp).snapshot()
+            },
+            POLL,
+            Duration::from_secs(5),
+        ));
+
+        assert_eq!(snapshot.phase, UpdatePhase::Available);
+        assert_eq!(reads, 1);
     }
 }

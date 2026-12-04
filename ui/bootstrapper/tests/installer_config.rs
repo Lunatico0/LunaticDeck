@@ -1355,3 +1355,94 @@ fn packaged_host_does_not_ship_the_git_placeholder() {
         "the Linux, Windows and macOS jobs must each delete host-publish/.gitkeep after staging the host"
     );
 }
+
+#[test]
+fn installer_speaks_spanish_and_english_and_follows_the_system_language() {
+    let nsis = load("tauri.windows.conf.json")["bundle"]["windows"]["nsis"].clone();
+    let languages: Vec<&str> = nsis["languages"]
+        .as_array()
+        .expect("nsis.languages is set")
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    assert_eq!(languages, ["English", "Spanish"]);
+    assert!(
+        nsis.get("displayLanguageSelector")
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
+            == false,
+        "the language comes from the system, with no prompt"
+    );
+}
+
+#[test]
+fn installer_welcome_text_is_in_both_languages() {
+    let hooks = std::fs::read_to_string(manifest_dir().join("installer/hooks.nsh"))
+        .expect("hooks.nsh is readable");
+    assert!(hooks.contains("!define MUI_WELCOMEPAGE_TITLE \"$(LunaticWelcomeTitle)\""));
+    assert!(hooks.contains("!define MUI_WELCOMEPAGE_TEXT \"$(LunaticWelcomeText)\""));
+    assert!(hooks.contains(
+        "LangString LunaticWelcomeText 1034 \"Te damos la bienvenida a LunaticDeck. Vamos a instalarlo en esta PC. Arranca con Windows y queda en la bandeja, sin ventanas abiertas.\""
+    ));
+    assert!(hooks.contains(
+        "LangString LunaticWelcomeText 1033 \"Welcome to LunaticDeck. We are going to install it on this PC. It starts with Windows and stays in the tray, with no open windows.\""
+    ));
+    assert!(hooks.contains("LangString LunaticWelcomeTitle 1034 \"Te damos la bienvenida a LunaticDeck\""));
+    assert!(hooks.contains("LangString LunaticWelcomeTitle 1033 \"Welcome to LunaticDeck\""));
+}
+
+fn resx_value(file: &str, key: &str) -> String {
+    let resx = repository_file(&format!(
+        "host/src/MacroDeckHost.Localization/Localization/{file}"
+    ));
+    let marker = format!("<data name=\"{key}\" xml:space=\"preserve\">");
+    let start = resx
+        .find(&marker)
+        .unwrap_or_else(|| panic!("{key} missing from {file}"))
+        + marker.len();
+    let rest = &resx[start..];
+    let value = rest.split_once("<value>").expect("value open").1;
+    value.split_once("</value>").expect("value close").0.to_string()
+}
+
+#[test]
+fn tray_and_update_window_texts_exist_in_spanish_and_english() {
+    let expected = [
+        ("Bootstrapper.Tray.OpenEditor", "Abrir editor", "Open editor"),
+        ("Bootstrapper.Tray.PairPhone", "Emparejar teléfono", "Pair phone"),
+        ("Bootstrapper.Tray.ActiveProfile", "Perfil activo", "Active profile"),
+        ("Bootstrapper.Tray.PauseDeck", "Pausar el deck", "Pause deck"),
+        ("Bootstrapper.Tray.CheckUpdates", "Buscar actualizaciones", "Check for updates"),
+        ("Bootstrapper.Tray.NoPhone", "Sin teléfono", "No phone"),
+        ("Bootstrapper.Tray.PhoneConnected", "{name} conectado", "{name} connected"),
+        (
+            "Bootstrapper.UpdateWindow.NewVersionHeading",
+            "Hay una versión nueva",
+            "A new version is available",
+        ),
+        (
+            "Bootstrapper.UpdateWindow.VersionChange",
+            "{current} \u{2192} {next}",
+            "{current} \u{2192} {next}",
+        ),
+        (
+            "Bootstrapper.UpdateWindow.DownloadingStatus",
+            "Descargando {percent} %",
+            "Downloading {percent} %",
+        ),
+        (
+            "Bootstrapper.UpdateWindow.RestartNow",
+            "Reiniciar y actualizar",
+            "Restart and update",
+        ),
+        (
+            "Bootstrapper.UpdateWindow.PhoneNote",
+            "El teléfono se reconecta solo cuando LunaticDeck vuelve a abrir.",
+            "The phone reconnects on its own when LunaticDeck opens again.",
+        ),
+    ];
+    for (key, es, en) in expected {
+        assert_eq!(resx_value("Strings.es.resx", key), es, "{key} (es)");
+        assert_eq!(resx_value("Strings.resx", key), en, "{key} (en)");
+    }
+}

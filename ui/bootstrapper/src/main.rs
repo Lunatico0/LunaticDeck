@@ -41,6 +41,7 @@ mod quit_request;
 mod redact;
 mod release_notes;
 mod tray_badge;
+mod tray_state;
 mod ui_connection_log;
 mod update_channel;
 mod update_mode;
@@ -210,6 +211,7 @@ async fn startup(app: AppHandle) {
     if !host::ensure_running(&app).await {
         return;
     }
+    window::refresh_tray(&app);
 
     if bridge::should_start_hidden(&app) {
         window::start_in_background(&app);
@@ -552,5 +554,21 @@ mod tests {
         let plugin = super::opener_plugin::<tauri::Wry>();
 
         assert!(plugin.initialization_script().is_none());
+    }
+
+    #[test]
+    fn the_tray_is_refreshed_once_the_host_is_ready() {
+        let source = include_str!("main.rs").replace("\r\n", "\n");
+        let production = source.split("#[cfg(test)]").next().unwrap();
+        let startup = production
+            .split("async fn startup")
+            .nth(1)
+            .and_then(|rest| rest.split("\n}\n").next())
+            .expect("main.rs must define startup");
+        let ready = startup.find("host::ensure_running").unwrap();
+        let refresh = startup
+            .find("window::refresh_tray(")
+            .expect("startup must refresh the tray when the host is up");
+        assert!(ready < refresh);
     }
 }

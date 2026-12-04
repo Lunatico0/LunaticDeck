@@ -16,6 +16,7 @@ pub const SCHEME: &str = "macrodeck-error";
 pub const ISSUES_URL: &str = "https://github.com/Lunatico0/LunaticDeck/issues";
 
 const TEMPLATE: &str = include_str!("host-error.html");
+const TOKENS: &str = include_str!("../../../lunatic/design/tokens/lunatic-console.tokens.css");
 
 // The page renders untrusted host output, so it gets no network, no frames and no IPC access; the
 // inline script only copies the details.
@@ -356,6 +357,7 @@ pub fn render(texts: &HostErrorTexts) -> String {
         html.push_str(&rest[..start]);
         let name = &rest[start + 2..start + length];
         let value = match name {
+            "tokens" => TOKENS.to_string(),
             "lang" => escape(&texts.lang),
             "dir" => escape(&texts.dir),
             "title" => escape(&texts.title),
@@ -484,6 +486,50 @@ mod tests {
             keys::HOST_ERROR_INSTALLATION_DAMAGED
         ))));
         assert!(!html.contains(crate::updater::DOWNLOAD_PAGE_URL));
+    }
+
+    const LUNATIC_TOKENS: &str =
+        include_str!("../../../lunatic/design/tokens/lunatic-console.tokens.css");
+
+    #[test]
+    fn the_page_carries_the_lunatic_tokens() {
+        assert!(render(&sample_texts()).contains(LUNATIC_TOKENS));
+    }
+
+    #[test]
+    fn the_dark_theme_takes_its_colours_from_the_tokens() {
+        let html = render(&sample_texts());
+        let css = html.split("</style>").next().unwrap();
+        let own = css.split_once(LUNATIC_TOKENS).unwrap().1;
+        let dark = own.split("@media (prefers-color-scheme: light)").next().unwrap();
+        assert!(dark.contains("var(--ground)"));
+        assert!(dark.contains("var(--brand-hover)"));
+        assert!(!dark.contains('#'), "the dark block still has a loose colour");
+        assert!(!dark.contains("rgb"), "the dark block still has a loose colour");
+    }
+
+    #[test]
+    fn the_light_theme_takes_its_colours_and_sizes_from_the_tokens() {
+        let html = render(&sample_texts());
+        let css = html.split("</style>").next().unwrap();
+        let own = css.split_once(LUNATIC_TOKENS).unwrap().1;
+        let light = own
+            .split_once("@media (prefers-color-scheme: light)")
+            .unwrap()
+            .1;
+        let light = light.split_once("* { box-sizing").unwrap().0;
+        assert!(light.contains("var(--ink-light)"));
+        assert!(!light.contains('#'), "the light block has a loose colour");
+        assert!(!light.contains("rgb"), "the light block has a loose colour");
+        for loose in [
+            "font-size: 17px",
+            "border-radius: 10px",
+            "padding: 24px",
+            "12px/1.45",
+            "font-size: 12px",
+        ] {
+            assert!(!own.contains(loose), "the page still has {loose}");
+        }
     }
 
     #[test]

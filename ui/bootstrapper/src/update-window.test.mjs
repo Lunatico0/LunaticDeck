@@ -6,6 +6,7 @@ import { JSDOM, VirtualConsole } from 'jsdom';
 const html = readFileSync(new URL('./update-window.html', import.meta.url), 'utf8');
 const script = readFileSync(new URL('./update-window.js', import.meta.url), 'utf8');
 const pageCss = readFileSync(new URL('./update-window.css', import.meta.url), 'utf8');
+const lunaticTokens = readFileSync(new URL('../../../lunatic/design/tokens/lunatic-console.tokens.css', import.meta.url), 'utf8');
 const appTokens = readFileSync(new URL('../../runtime/styles/tokens.css', import.meta.url), 'utf8');
 
 const NOTES = [
@@ -228,22 +229,101 @@ test('an accent that is not a plain colour is ignored', async () => {
   assert.equal(document.documentElement.style.getPropertyValue('--color-accent'), '');
 });
 
-function colours(css, selector) {
+function tokenValue(name) {
+  const found = lunaticTokens.match(new RegExp(`${name}:\\s*([^;]+);`));
+  assert.ok(found, `${name} is not a Lunatic token`);
+  return found[1].trim();
+}
+
+function block(css, selector) {
   const start = css.indexOf(`${selector} {`);
-  const block = css.slice(start, css.indexOf('}', start));
-  return Object.fromEntries([...block.matchAll(/(--color-[\w-]+):\s*(#[0-9a-f]{3,8})/gi)]
+  assert.ok(start >= 0, `no ${selector} block`);
+  return css.slice(start, css.indexOf('}', start));
+}
+
+function colours(css, selector) {
+  return Object.fromEntries([...block(css, selector).matchAll(/(--color-[\w-]+):\s*(#[0-9a-f]{3,8})/gi)]
     .map(([, name, value]) => [name, value.toLowerCase()]));
 }
 
-test('the window uses the same colours as the Macro Deck app in both themes', () => {
-  for (const [page, app] of [[':root', ':root'], [':root.light', '.light'], [':root:not(.dark)', '.light']]) {
-    const own = colours(pageCss, page);
+// The light blocks name Lunatic tokens; this reads each --color-* through them to a hex value.
+function lightColours(selector) {
+  return Object.fromEntries([...block(pageCss, selector).matchAll(/(--color-[\w-]+):\s*var\((--[\w-]+-light)\)/g)]
+    .map(([, name, token]) => [name, tokenValue(token).toLowerCase()]));
+}
+
+const lightSelectors = [':root.light', ':root:not(.dark)'];
+
+test('the light window uses the same colours as the Macro Deck app', () => {
+  for (const [page, app] of [[':root.light', '.light'], [':root:not(.dark)', '.light']]) {
+    const own = lightColours(page);
     const tokens = colours(appTokens, app);
-    assert.ok(Object.keys(own).length > 0);
+    assert.ok(Object.keys(own).length >= 6, `${page} resolves its light colours from tokens`);
     for (const [name, value] of Object.entries(own)) {
       if (name in tokens) {
         assert.equal(value, tokens[name], `${page} ${name}`);
       }
     }
   }
+});
+
+test('the light blocks take every colour from the Lunatic tokens', () => {
+  for (const selector of lightSelectors) {
+    const light = block(pageCss, selector);
+    assert.doesNotMatch(light, /#[0-9a-f]{3,8}|rgba?\(/i, `${selector} has a loose colour`);
+    const used = [...light.matchAll(/var\((--[\w-]+)\)/g)].map(([, name]) => name);
+    assert.ok(used.length >= 8, `${selector} uses tokens`);
+    for (const name of used) {
+      assert.match(lunaticTokens, new RegExp(`${name}:`), `${name} is not a Lunatic token`);
+    }
+  }
+});
+
+function luminance(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(a, b) {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+test('the progress bar fill reaches 3:1 against its track in the light theme', () => {
+  const fill = block(pageCss, '.update__bar::-webkit-progress-value');
+  assert.match(fill, /var\(--color-accent-ink,/, 'the fill reads the accent ink, which the light theme darkens');
+  const ink = lightColours(':root.light')['--color-accent-ink'] ?? tokenValue('--brand-ink-light');
+  const track = lightColours(':root.light')['--color-bg-tertiary'];
+  assert.ok(contrast(ink, track) >= 3, `fill ${ink} on ${track}: ${contrast(ink, track).toFixed(2)}:1`);
+});
+
+test('the dark window takes every colour from the Lunatic tokens', () => {
+  const start = pageCss.indexOf(':root {');
+  const dark = pageCss.slice(start, pageCss.indexOf('}', start));
+  assert.doesNotMatch(dark, /#[0-9a-f]{3,8}|rgba?\(/i, 'a loose colour in the dark block');
+  const used = [...dark.matchAll(/var\((--[\w-]+)\)/g)].map(([, name]) => name);
+  assert.ok(used.length >= 8);
+  for (const name of used) {
+    assert.match(lunaticTokens, new RegExp(`${name}:`), `${name} is not a Lunatic token`);
+  }
+  assert.doesNotMatch(pageCss.replace(dark, ''), /#03201c/i);
+});
+
+test('the window shows the phone reconnect note under the changelog', async () => {
+  const note = 'The phone reconnects on its own when LunaticDeck opens again.';
+  const { document } = await load(baseView({ phoneNote: note }));
+
+  const element = document.getElementById('phone-note');
+  assert.ok(element, 'the page has a phone note element');
+  assert.equal(element.textContent, note);
+  assert.equal(element.hidden, false);
+});
+
+test('the phone note stays hidden when the view carries none', async () => {
+  const { document } = await load(baseView());
+
+  assert.equal(document.getElementById('phone-note').hidden, true);
 });

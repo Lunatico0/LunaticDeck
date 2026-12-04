@@ -40,7 +40,7 @@
       "endpoints": [
         "https://github.com/Lunatico0/LunaticDeck/releases/download/updater/development-{{target}}.json"
       ],
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDY1MUI3NjU5QTFBMzkyNzQKUldSMGtxT2hXWFliWlRjK2pUbkI2Q2IrZWlHK0Y4SG5BMUloS0tQb0R3cDBwdVYxTGhFUG5Ub1oK"
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDZEMjlENDBFMTY3ODk5OUUKUldTZW1YZ1dEdFFwYmYrVGJ0YjhQV1NrQ29GL2lFWEF1YnhkTjFGWW5jWnNjT0xyY09tVDhyN3QK"
     }
   }
 }

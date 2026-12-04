@@ -74,6 +74,14 @@ pub mod keys {
     pub const MENU_SETTINGS: &str = "Bootstrapper.Menu.Settings";
     pub const MENU_VIEW: &str = "Bootstrapper.Menu.View";
     pub const MENU_WINDOW: &str = "Bootstrapper.Menu.Window";
+    pub const TRAY_ACTIVE_PROFILE: &str = "Bootstrapper.Tray.ActiveProfile";
+    pub const TRAY_CHECK_UPDATES: &str = "Bootstrapper.Tray.CheckUpdates";
+    pub const TRAY_HOST_UNREACHABLE: &str = "Bootstrapper.Tray.HostUnreachable";
+    pub const TRAY_NO_PHONE: &str = "Bootstrapper.Tray.NoPhone";
+    pub const TRAY_OPEN_EDITOR: &str = "Bootstrapper.Tray.OpenEditor";
+    pub const TRAY_PAIR_PHONE: &str = "Bootstrapper.Tray.PairPhone";
+    pub const TRAY_PAUSE_DECK: &str = "Bootstrapper.Tray.PauseDeck";
+    pub const TRAY_PHONE_CONNECTED: &str = "Bootstrapper.Tray.PhoneConnected";
     pub const TRAY_QUIT: &str = "Bootstrapper.Tray.Quit";
     pub const TRAY_SHOW: &str = "Bootstrapper.Tray.Show";
     pub const TRAY_UPDATE_AVAILABLE_TOOLTIP: &str = "Bootstrapper.Tray.UpdateAvailableTooltip";
@@ -115,12 +123,15 @@ pub mod keys {
     pub const UPDATE_WINDOW_ETA_SECONDS_LEFT: &str = "Bootstrapper.UpdateWindow.EtaSecondsLeft";
     pub const UPDATE_WINDOW_INSTALL_ON_QUIT_STATUS: &str = "Bootstrapper.UpdateWindow.InstallOnQuitStatus";
     pub const UPDATE_WINDOW_INSTALLING_STATUS: &str = "Bootstrapper.UpdateWindow.InstallingStatus";
+    pub const UPDATE_WINDOW_NEW_VERSION_HEADING: &str = "Bootstrapper.UpdateWindow.NewVersionHeading";
     pub const UPDATE_WINDOW_NO_CHANGELOG: &str = "Bootstrapper.UpdateWindow.NoChangelog";
+    pub const UPDATE_WINDOW_PHONE_NOTE: &str = "Bootstrapper.UpdateWindow.PhoneNote";
     pub const UPDATE_WINDOW_PREPARING_STATUS: &str = "Bootstrapper.UpdateWindow.PreparingStatus";
     pub const UPDATE_WINDOW_READY_STATUS: &str = "Bootstrapper.UpdateWindow.ReadyStatus";
     pub const UPDATE_WINDOW_RELEASE_NOTES_LINK: &str = "Bootstrapper.UpdateWindow.ReleaseNotesLink";
     pub const UPDATE_WINDOW_RESTART_NOW: &str = "Bootstrapper.UpdateWindow.RestartNow";
     pub const UPDATE_WINDOW_TRY_AGAIN: &str = "Bootstrapper.UpdateWindow.TryAgain";
+    pub const UPDATE_WINDOW_VERSION_CHANGE: &str = "Bootstrapper.UpdateWindow.VersionChange";
     pub const UPDATE_WINDOW_VERSION_HEADING: &str = "Bootstrapper.UpdateWindow.VersionHeading";
 }
 
@@ -192,6 +203,14 @@ pub static CATALOG: &[(&str, &[(&str, &str)])] = &[
         ("Bootstrapper.Menu.Settings", "Settings…"),
         ("Bootstrapper.Menu.View", "View"),
         ("Bootstrapper.Menu.Window", "Window"),
+        ("Bootstrapper.Tray.ActiveProfile", "Active profile"),
+        ("Bootstrapper.Tray.CheckUpdates", "Check for updates"),
+        ("Bootstrapper.Tray.HostUnreachable", "LunaticDeck service is not responding"),
+        ("Bootstrapper.Tray.NoPhone", "No phone"),
+        ("Bootstrapper.Tray.OpenEditor", "Open editor"),
+        ("Bootstrapper.Tray.PairPhone", "Pair phone"),
+        ("Bootstrapper.Tray.PauseDeck", "Pause deck"),
+        ("Bootstrapper.Tray.PhoneConnected", "{name} connected"),
         ("Bootstrapper.Tray.Quit", "Quit"),
         ("Bootstrapper.Tray.Show", "Show"),
         ("Bootstrapper.Tray.UpdateAvailableTooltip", "LunaticDeck: update {version} available"),
@@ -229,19 +248,22 @@ pub static CATALOG: &[(&str, &[(&str, &str)])] = &[
         ("Bootstrapper.UpdateWindow.CancelDownload", "Cancel download"),
         ("Bootstrapper.UpdateWindow.ChangelogHeading", "What's new"),
         ("Bootstrapper.UpdateWindow.CurrentVersion", "You currently have {version}"),
-        ("Bootstrapper.UpdateWindow.DownloadingStatus", "Downloading… {percent}%"),
+        ("Bootstrapper.UpdateWindow.DownloadingStatus", "Downloading {percent} %"),
         ("Bootstrapper.UpdateWindow.EtaMinutesLeft.One", "about {count} min left"),
         ("Bootstrapper.UpdateWindow.EtaMinutesLeft.Other", "about {count} min left"),
         ("Bootstrapper.UpdateWindow.EtaSecondsLeft.One", "about {count} s left"),
         ("Bootstrapper.UpdateWindow.EtaSecondsLeft.Other", "about {count} s left"),
         ("Bootstrapper.UpdateWindow.InstallOnQuitStatus", "The update is downloaded. LunaticDeck installs it when you quit."),
         ("Bootstrapper.UpdateWindow.InstallingStatus", "Installing the update. LunaticDeck restarts in a moment."),
+        ("Bootstrapper.UpdateWindow.NewVersionHeading", "A new version is available"),
         ("Bootstrapper.UpdateWindow.NoChangelog", "No release notes were published for this version."),
+        ("Bootstrapper.UpdateWindow.PhoneNote", "The phone reconnects on its own when LunaticDeck opens again."),
         ("Bootstrapper.UpdateWindow.PreparingStatus", "Preparing the download…"),
         ("Bootstrapper.UpdateWindow.ReadyStatus", "The update is downloaded. Restart LunaticDeck to install it."),
         ("Bootstrapper.UpdateWindow.ReleaseNotesLink", "Read the release notes on GitHub"),
-        ("Bootstrapper.UpdateWindow.RestartNow", "Restart now"),
+        ("Bootstrapper.UpdateWindow.RestartNow", "Restart and update"),
         ("Bootstrapper.UpdateWindow.TryAgain", "Try again"),
+        ("Bootstrapper.UpdateWindow.VersionChange", "{current} → {next}"),
         ("Bootstrapper.UpdateWindow.VersionHeading", "LunaticDeck {version}"),
     ]),
     ("es", &[
@@ -309,6 +331,14 @@ pub static CATALOG: &[(&str, &[(&str, &str)])] = &[
         ("Bootstrapper.Menu.Settings", "Configuración…"),
         ("Bootstrapper.Menu.View", "Ver"),
         ("Bootstrapper.Menu.Window", "Ventana"),
+        ("Bootstrapper.Tray.ActiveProfile", "Perfil activo"),
+        ("Bootstrapper.Tray.CheckUpdates", "Buscar actualizaciones"),
+        ("Bootstrapper.Tray.HostUnreachable", "El servicio de LunaticDeck no responde"),
+        ("Bootstrapper.Tray.NoPhone", "Sin teléfono"),
+        ("Bootstrapper.Tray.OpenEditor", "Abrir editor"),
+        ("Bootstrapper.Tray.PairPhone", "Emparejar teléfono"),
+        ("Bootstrapper.Tray.PauseDeck", "Pausar el deck"),
+        ("Bootstrapper.Tray.PhoneConnected", "{name} conectado"),
         ("Bootstrapper.Tray.Quit", "Salir"),
         ("Bootstrapper.Tray.Show", "Mostrar"),
         ("Bootstrapper.Tray.UpdateAvailableTooltip", "LunaticDeck: actualización {version} disponible"),
@@ -346,19 +376,22 @@ pub static CATALOG: &[(&str, &[(&str, &str)])] = &[
         ("Bootstrapper.UpdateWindow.CancelDownload", "Cancelar descarga"),
         ("Bootstrapper.UpdateWindow.ChangelogHeading", "Novedades"),
         ("Bootstrapper.UpdateWindow.CurrentVersion", "Actualmente tienes {version}"),
-        ("Bootstrapper.UpdateWindow.DownloadingStatus", "Descargando… {percent}%"),
+        ("Bootstrapper.UpdateWindow.DownloadingStatus", "Descargando {percent} %"),
         ("Bootstrapper.UpdateWindow.EtaMinutesLeft.One", "quedan unos {count} min"),
         ("Bootstrapper.UpdateWindow.EtaMinutesLeft.Other", "quedan unos {count} min"),
         ("Bootstrapper.UpdateWindow.EtaSecondsLeft.One", "quedan unos {count} s"),
         ("Bootstrapper.UpdateWindow.EtaSecondsLeft.Other", "quedan unos {count} s"),
         ("Bootstrapper.UpdateWindow.InstallOnQuitStatus", "La actualización está descargada. LunaticDeck la instalará cuando salgas de la aplicación."),
         ("Bootstrapper.UpdateWindow.InstallingStatus", "Instalando la actualización. LunaticDeck se reiniciará en un momento."),
+        ("Bootstrapper.UpdateWindow.NewVersionHeading", "Hay una versión nueva"),
         ("Bootstrapper.UpdateWindow.NoChangelog", "No se publicaron notas de la versión para esta actualización."),
+        ("Bootstrapper.UpdateWindow.PhoneNote", "El teléfono se reconecta solo cuando LunaticDeck vuelve a abrir."),
         ("Bootstrapper.UpdateWindow.PreparingStatus", "Preparando la descarga…"),
         ("Bootstrapper.UpdateWindow.ReadyStatus", "La actualización está descargada. Reinicia LunaticDeck para instalarla."),
         ("Bootstrapper.UpdateWindow.ReleaseNotesLink", "Leer las notas de la versión en GitHub"),
-        ("Bootstrapper.UpdateWindow.RestartNow", "Reiniciar ahora"),
+        ("Bootstrapper.UpdateWindow.RestartNow", "Reiniciar y actualizar"),
         ("Bootstrapper.UpdateWindow.TryAgain", "Reintentar"),
+        ("Bootstrapper.UpdateWindow.VersionChange", "{current} → {next}"),
         ("Bootstrapper.UpdateWindow.VersionHeading", "LunaticDeck {version}"),
     ]),
 ];
