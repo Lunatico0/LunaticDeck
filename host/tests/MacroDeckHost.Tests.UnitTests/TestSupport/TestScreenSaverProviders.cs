@@ -37,7 +37,11 @@ internal static class TestScreenSaverProviders
 
 		public IReadOnlyList<ScreenSaverDescriptor> GetScreenSavers()
 		{
-			return [new ScreenSaverDescriptor("clock", LocalizedText.FromLiteral("Clock"))];
+			return
+			[
+				new ScreenSaverDescriptor("lunatic-rest", LocalizedText.FromLiteral("LunaticDeck")),
+				new ScreenSaverDescriptor("clock", LocalizedText.FromLiteral("Clock"))
+			];
 		}
 	}
 

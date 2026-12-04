@@ -46,14 +46,14 @@ public sealed class ScreenSaverUiSessionOpener : IScreenSaverUiSessionOpener
 			return Rejected(string.Empty, UiSessionErrorCodes.ProviderUnavailable, "That device does not exist.");
 		}
 
-		var selected = string.IsNullOrEmpty(device.ScreenSaverId) ? BuiltInScreenSavers.Clock : device.ScreenSaverId;
+		var selected = string.IsNullOrEmpty(device.ScreenSaverId) ? BuiltInScreenSavers.LunaticRest : device.ScreenSaverId;
 		var configuration = device.ScreenSaverConfiguration;
 		string? unavailableSelection = null;
 
 		if (!_screenSavers.TryResolve(selected, out var entry))
 		{
 			unavailableSelection = selected;
-			selected = BuiltInScreenSavers.Clock;
+			selected = BuiltInScreenSavers.LunaticRest;
 			configuration = null;
 
 			if (!_screenSavers.TryResolve(selected, out entry))

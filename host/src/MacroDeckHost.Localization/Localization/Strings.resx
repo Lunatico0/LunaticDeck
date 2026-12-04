@@ -15375,6 +15375,20 @@ This portable copy does not update itself. Download the portable ZIP from the Lu
   <data name="ScreenSavers.Clock.Name" xml:space="preserve">
     <value>Clock</value>
   </data>
+  <data name="ScreenSavers.LunaticRest.Description" xml:space="preserve">
+    <value>Time and date, unanswered Assist messages and device batteries, at rest.</value>
+  </data>
+  <data name="ScreenSavers.LunaticRest.Name" xml:space="preserve">
+    <value>LunaticDeck</value>
+  </data>
+  <data name="ScreenSavers.LunaticRest.Unanswered.One" xml:space="preserve">
+    <value>{count} unanswered message</value>
+    <comment>[plural]</comment>
+  </data>
+  <data name="ScreenSavers.LunaticRest.Unanswered.Other" xml:space="preserve">
+    <value>{count} unanswered messages</value>
+    <comment>[plural]</comment>
+  </data>
   <data name="ScreenSavers.NowPlaying.Description" xml:space="preserve">
     <value>Cover, title and artist of the current track, the clock when nothing is playing.</value>
   </data>

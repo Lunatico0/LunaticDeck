@@ -15371,6 +15371,20 @@ Esta copia portátil no se actualiza sola. Descarga el ZIP portátil desde el si
   <data name="ScreenSavers.Clock.Name" xml:space="preserve">
     <value>Reloj</value>
   </data>
+  <data name="ScreenSavers.LunaticRest.Description" xml:space="preserve">
+    <value>Hora y fecha, mensajes de Assist sin contestar y baterías de los dispositivos, en reposo.</value>
+  </data>
+  <data name="ScreenSavers.LunaticRest.Name" xml:space="preserve">
+    <value>LunaticDeck</value>
+  </data>
+  <data name="ScreenSavers.LunaticRest.Unanswered.One" xml:space="preserve">
+    <value>{count} mensaje sin contestar</value>
+    <comment>[plural]</comment>
+  </data>
+  <data name="ScreenSavers.LunaticRest.Unanswered.Other" xml:space="preserve">
+    <value>{count} mensajes sin contestar</value>
+    <comment>[plural]</comment>
+  </data>
   <data name="ScreenSavers.NowPlaying.Description" xml:space="preserve">
     <value>Carátula, título y artista de la pista actual; el reloj cuando no suena nada.</value>
   </data>

@@ -3,12 +3,14 @@ using MacroDeck.Sdk.ScreenSavers;
 using MacroDeck.Sdk.Ui;
 using MacroDeck.Ui.Model.Surfaces;
 using MacroDeck.Ui.Runtime;
+using MacroDeckHost.Application.Batteries;
 using MacroDeckHost.Application.Integrations;
 using MacroDeckHost.Application.MusicPlayer;
 using MacroDeckHost.Application.Rendering;
 using MacroDeckHost.Application.ScreenSavers;
 using MacroDeckHost.Application.Ui.Resources;
 using MacroDeckHost.Application.Ui.Sessions.InProcess;
+using MacroDeckHost.Application.Variables;
 using MacroDeckHost.Localization;
 using MacroDeckHost.Widgets.Configuration;
 using MacroDeckHost.Widgets.MusicPlayer;
@@ -18,6 +20,7 @@ namespace MacroDeckHost.Widgets.ScreenSavers;
 
 public sealed class BuiltInScreenSaverProvider : IScreenSaverProvider, IBuiltInIntegrationUiProvider
 {
+	private const string LunaticRestId = "lunatic-rest";
 	private const string ClockId = "clock";
 	private const string NowPlayingId = "now-playing";
 
@@ -30,6 +33,9 @@ public sealed class BuiltInScreenSaverProvider : IScreenSaverProvider, IBuiltInI
 	private readonly IWidgetRenderSignals _renderSignals;
 	private readonly IIntegrationRegistry _integrations;
 	private readonly IUiResourceStore _resources;
+	private readonly IBatteryRegistry _batteries;
+	private readonly VariableRegistry _variables;
+	private readonly IVariableChangeNotifier _variableChanges;
 	private readonly TimeProvider _timeProvider;
 	private readonly ILogger _logger;
 
@@ -43,6 +49,9 @@ public sealed class BuiltInScreenSaverProvider : IScreenSaverProvider, IBuiltInI
 		IWidgetRenderSignals renderSignals,
 		IIntegrationRegistry integrations,
 		IUiResourceStore resources,
+		IBatteryRegistry batteries,
+		VariableRegistry variables,
+		IVariableChangeNotifier variableChanges,
 		TimeProvider timeProvider,
 		ILogger logger)
 	{
@@ -55,6 +64,9 @@ public sealed class BuiltInScreenSaverProvider : IScreenSaverProvider, IBuiltInI
 		_renderSignals = renderSignals;
 		_integrations = integrations;
 		_resources = resources;
+		_batteries = batteries;
+		_variables = variables;
+		_variableChanges = variableChanges;
 		_timeProvider = timeProvider;
 		_logger = logger;
 
@@ -82,6 +94,10 @@ public sealed class BuiltInScreenSaverProvider : IScreenSaverProvider, IBuiltInI
 	{
 		return
 		[
+			new ScreenSaverDescriptor(LunaticRestId,
+				AppStrings.ScreenSavers.LunaticRest.Name(),
+				AppStrings.ScreenSavers.LunaticRest.Description(),
+				true),
 			new ScreenSaverDescriptor(ClockId,
 				AppStrings.ScreenSavers.Clock.Name(),
 				AppStrings.ScreenSavers.Clock.Description(),
@@ -110,6 +126,8 @@ public sealed class BuiltInScreenSaverProvider : IScreenSaverProvider, IBuiltInI
 
 			return LocalId(Attribute(surface, UiConfigSurfaceAttributes.ScreenSaverId)) switch
 			{
+				LunaticRestId => new WidgetConfigSession(new UiView(surface,
+					ClockScreenSaverConfigView.Build(stored))),
 				ClockId => new WidgetConfigSession(new UiView(surface, ClockScreenSaverConfigView.Build(stored))),
 				NowPlayingId => new WidgetConfigSession(new UiView(surface,
 					NowPlayingScreenSaverConfigView.Build(stored, _registry))),
@@ -125,6 +143,15 @@ public sealed class BuiltInScreenSaverProvider : IScreenSaverProvider, IBuiltInI
 		var configuration = Element(surface, UiScreenSaverSurfaceAttributes.Configuration);
 		switch (LocalId(Attribute(surface, UiScreenSaverSurfaceAttributes.ScreenSaverId)))
 		{
+			case LunaticRestId:
+			{
+				return new LunaticRestScreenSaverSession(ClockScreenSaverData.Parse(configuration),
+					surface,
+					_batteries,
+					_variables,
+					_variableChanges);
+			}
+
 			case ClockId:
 			{
 				var view = new UiView(surface, ClockScreenSaverView.Build(ClockScreenSaverData.Parse(configuration)));

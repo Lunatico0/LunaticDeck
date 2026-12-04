@@ -10,6 +10,7 @@ using MacroDeck.Ui.Model.Surfaces;
 using MacroDeck.Ui.Testing;
 using MacroDeckHost.Application.MusicPlayer;
 using MacroDeckHost.Application.ScreenSavers;
+using MacroDeckHost.Application.Variables;
 using MacroDeckHost.Application.Ui.Resources;
 using MacroDeckHost.Application.Ui.Transport.Messages.MusicPlayer;
 using MacroDeckHost.Tests.UnitTests.Delegation;
@@ -35,19 +36,22 @@ internal sealed class BuiltInScreenSaverProviderTests
 			new RecordingRenderSignals(),
 			new FakeIntegrationRegistry(),
 			new NullResourceStore(),
+			new LunaticRestScreenSaverTests.FakeBatteryRegistry(new FakeBatteries()),
+			new VariableRegistry(),
+			new VariableChangeNotifier(),
 			TimeProvider.System,
 			Serilog.Core.Logger.None);
 	}
 
 	[Test]
-	public void Offers_the_clock_and_now_playing_under_its_own_id()
+	public void Offers_the_lunatic_rest_the_clock_and_now_playing_under_its_own_id()
 	{
 		var screenSavers = _provider.GetScreenSavers();
 
 		Assert.Multiple(() =>
 		{
 			Assert.That(screenSavers.Select(descriptor => descriptor.Id),
-				Is.EquivalentTo(new[] { "clock", "now-playing" }));
+				Is.EquivalentTo(new[] { "lunatic-rest", "clock", "now-playing" }));
 			Assert.That(_provider.IntegrationId, Is.EqualTo(BuiltInScreenSavers.ProviderId));
 			Assert.That(screenSavers.All(descriptor => descriptor.HasConfiguration), Is.True);
 			Assert.That(screenSavers.Any(descriptor => descriptor.Interactive), Is.False);
@@ -95,6 +99,9 @@ internal sealed class BuiltInScreenSaverProviderTests
 			new RecordingRenderSignals(),
 			new FakeIntegrationRegistry(),
 			new NullResourceStore(),
+			new LunaticRestScreenSaverTests.FakeBatteryRegistry(new FakeBatteries()),
+			new VariableRegistry(),
+			new VariableChangeNotifier(),
 			time,
 			Serilog.Core.Logger.None);
 
@@ -183,6 +190,9 @@ internal sealed class BuiltInScreenSaverProviderTests
 			new RecordingRenderSignals(),
 			new FakeIntegrationRegistry(),
 			new NullResourceStore(),
+			new LunaticRestScreenSaverTests.FakeBatteryRegistry(new FakeBatteries()),
+			new VariableRegistry(),
+			new VariableChangeNotifier(),
 			TimeProvider.System,
 			Serilog.Core.Logger.None);
 

@@ -6,6 +6,8 @@ public static class BuiltInScreenSavers
 
 	public const string Clock = ProviderId + "::clock";
 
+	public const string LunaticRest = ProviderId + "::lunatic-rest";
+
 	public const string NowPlaying = ProviderId + "::now-playing";
 
 	public static bool IsBuiltIn(string? screenSaverId)

@@ -79,7 +79,7 @@ internal sealed class ScreenSaverUiSessionTests
 	}
 
 	[Test]
-	public async Task ADeviceWithNoSelection_GetsTheBuiltInClock()
+	public async Task ADeviceWithNoSelection_GetsTheLunaticRestScreenSaver()
 	{
 		var device = await Device(null);
 
@@ -88,7 +88,7 @@ internal sealed class ScreenSaverUiSessionTests
 		Assert.Multiple(() =>
 		{
 			Assert.That(response.Accepted, Is.True);
-			Assert.That(response.ScreenSaverId, Is.EqualTo(BuiltInScreenSavers.Clock));
+			Assert.That(response.ScreenSaverId, Is.EqualTo(BuiltInScreenSavers.LunaticRest));
 			Assert.That(response.Interactive, Is.False);
 		});
 	}
@@ -119,7 +119,7 @@ internal sealed class ScreenSaverUiSessionTests
 	}
 
 	[Test]
-	public async Task ASelectionNothingProvides_FallsBackToTheClock_AndLeavesTheDeviceUntouched()
+	public async Task ASelectionNothingProvides_FallsBackToTheLunaticRest_AndLeavesTheDeviceUntouched()
 	{
 		var device = await Device("com.example.gone::photos", """{"album":"holiday"}""");
 
@@ -128,7 +128,7 @@ internal sealed class ScreenSaverUiSessionTests
 		Assert.Multiple(() =>
 		{
 			Assert.That(response.Accepted, Is.True);
-			Assert.That(response.ScreenSaverId, Is.EqualTo(BuiltInScreenSavers.Clock));
+			Assert.That(response.ScreenSaverId, Is.EqualTo(BuiltInScreenSavers.LunaticRest));
 			Assert.That(device.ScreenSaverId, Is.EqualTo("com.example.gone::photos"));
 			Assert.That(device.ScreenSaverConfiguration, Is.EqualTo("""{"album":"holiday"}"""));
 		});
@@ -160,7 +160,7 @@ internal sealed class ScreenSaverUiSessionTests
 
 		Assert.Multiple(() =>
 		{
-			Assert.That(second.ScreenSaverId, Is.EqualTo(BuiltInScreenSavers.Clock));
+			Assert.That(second.ScreenSaverId, Is.EqualTo(BuiltInScreenSavers.LunaticRest));
 			Assert.That(second.SessionId, Is.Not.EqualTo(first.SessionId));
 			Assert.That(third.SessionId, Is.Not.EqualTo(first.SessionId));
 		});
@@ -185,7 +185,7 @@ internal sealed class ScreenSaverUiSessionTests
 
 		Assert.Multiple(() =>
 		{
-			Assert.That(standIn.ScreenSaverId, Is.EqualTo(BuiltInScreenSavers.Clock));
+			Assert.That(standIn.ScreenSaverId, Is.EqualTo(BuiltInScreenSavers.LunaticRest));
 			Assert.That(ended?.Reason, Is.EqualTo(UiSessionEndReason.Invalidated));
 			Assert.That(ended?.Retryable, Is.True);
 			Assert.That(reopened.ScreenSaverId, Is.EqualTo(LateScreenSaverId));
