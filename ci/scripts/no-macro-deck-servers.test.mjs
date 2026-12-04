@@ -36,6 +36,10 @@ const IGNORED_EXTENSIONS = new Set([
 // Files that cannot be cleaned for a real reason: path -> why.
 const ALLOWLIST = new Map([]);
 
+// The upstream publish workflows stay in the fork so merges do not conflict, gated to run only in
+// the original repository. That condition names the repository but never calls or links to it.
+const UPSTREAM_ONLY_CONDITION = "github.repository == 'Macro-Deck-App/Macro-Deck'";
+
 function trackedFiles() {
   const out = execFileSync('git', ['ls-files', '-z', '--', ...SCOPES], {
     cwd: repoRoot,
@@ -58,7 +62,8 @@ test('no file calls or links to macro-deck.app servers or the original repositor
     }
     if (!NEEDLES.some((needle) => text.includes(needle))) continue;
     text.split(/\r?\n/).forEach((line, i) => {
-      const found = NEEDLES.filter((needle) => line.includes(needle));
+      const checked = line.replaceAll(UPSTREAM_ONLY_CONDITION, '');
+      const found = NEEDLES.filter((needle) => checked.includes(needle));
       if (found.length > 0) offenders.push(`${file}:${i + 1} (${found.join(', ')})`);
     });
   }
