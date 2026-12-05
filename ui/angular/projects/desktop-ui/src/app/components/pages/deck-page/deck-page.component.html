@@ -143,6 +143,7 @@
       </app-deck-editor-grid>
     </div>
     }
+    </div>
     @if (folderService.currentIsWidgetGrid() && editMode()) {
       <aside class="deck-inspector" [class.is-stacked]="stacked()" [attr.aria-label]="'macrodeck.app:Deck.Inspector.Label' | translate">
         <app-deck-inspector
@@ -176,7 +177,6 @@
           (selectionDelete)="onBatchDelete()" />
       </aside>
     }
-  </div>
 
   @if (deckError()) {
     <div class="deck-error">

@@ -12,7 +12,8 @@
 
 .palette-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  // Three columns keep the longest single-word names ("Countdown", "Stopwatch") whole inside the inspector width.
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-2);
 }
 
@@ -58,7 +59,7 @@
   max-width: 100%;
   font: var(--text-caption);
   text-align: center;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .palette-ghost {
