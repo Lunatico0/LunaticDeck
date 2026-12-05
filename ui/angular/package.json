@@ -4,12 +4,12 @@
   "scripts": {
     "ng": "ng",
     "prebuild": "",
-    "start": "npm run build:runtime && ng serve desktop-ui",
-    "start:desktop": "npm run build:runtime && ng serve desktop-ui",
-    "build": "npm run build:runtime && ng build desktop-ui",
-    "build:desktop": "npm run build:runtime && ng build desktop-ui",
-    "build:prod": "npm run build:runtime && ng build desktop-ui --configuration=production",
-    "watch": "npm run build:runtime && ng build desktop-ui --watch --configuration=development",
+    "start": "npm run build:runtime && npm run assets:lunatic && ng serve desktop-ui",
+    "start:desktop": "npm run build:runtime && npm run assets:lunatic && ng serve desktop-ui",
+    "build": "npm run build:runtime && npm run assets:lunatic && ng build desktop-ui",
+    "build:desktop": "npm run build:runtime && npm run assets:lunatic && ng build desktop-ui",
+    "build:prod": "npm run build:runtime && npm run assets:lunatic && ng build desktop-ui --configuration=production",
+    "watch": "npm run build:runtime && npm run assets:lunatic && ng build desktop-ui --watch --configuration=development",
     "test": "ng test",
     "test:desktop": "ng test desktop-ui",
     "test:proxy": "node --test proxy.conf.test.mjs",
@@ -17,7 +17,9 @@
     "test:boundaries": "node --test projects/desktop-ui/boundaries.test.mjs",
     "test:stacking": "node --test projects/desktop-ui/stacking.test.mjs",
     "test:cursors": "node --test cursors.test.mjs",
-    "build:runtime": "npm run build --prefix ../runtime"
+    "build:runtime": "npm run build --prefix ../runtime",
+    "assets:lunatic": "node lunatic-assets.mjs",
+    "test:lunatic-assets": "node --test lunatic-assets.test.mjs"
   },
   "private": true,
   "dependencies": {

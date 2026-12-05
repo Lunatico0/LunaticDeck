@@ -50,14 +50,8 @@
                 "input": "projects/desktop-ui/public"
               },
               {
-                "glob": "*.{css,woff2,txt}",
-                "input": "../../lunatic/design/fonts",
-                "output": "fonts"
-              },
-              {
-                "glob": "icon.svg",
-                "input": "../../lunatic/brand/web",
-                "output": "images"
+                "glob": "**/*",
+                "input": "projects/desktop-ui/lunatic-assets"
               }
             ],
             "styles": [

@@ -40,3 +40,6 @@ testem.log
 # System files
 .DS_Store
 Thumbs.db
+
+# Brand assets copied from lunatic/ by lunatic-assets.mjs
+/projects/desktop-ui/lunatic-assets

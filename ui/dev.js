@@ -114,7 +114,7 @@ async function main() {
   });
 
   log('dev', 'Starting Angular dev server...');
-  run('npx', ['ng', 'serve', 'desktop-ui'], ANGULAR_DIR, 'angular');
+  run('npm', ['run', 'assets:lunatic', '&&', 'npx', 'ng', 'serve', 'desktop-ui'], ANGULAR_DIR, 'angular');
 
   log('dev', `Waiting for Angular at ${ANGULAR_URL}...`);
   await waitForServer(ANGULAR_URL, MAX_WAIT);
