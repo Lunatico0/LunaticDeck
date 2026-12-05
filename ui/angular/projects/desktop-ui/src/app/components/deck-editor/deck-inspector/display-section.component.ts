@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 
 import { ActionButtonData, GridWidget } from '@macro-deck/runtime';
-import { TranslatePipe, VariableService } from '@shared';
+import { LocalizationKey, TranslatePipe, VariableService } from '@shared';
 import { ScriptService } from '../../../services/script.service';
 import { DisplayChipFieldComponent } from './display-chip-field.component';
 import {
@@ -27,7 +27,7 @@ type ScriptInterval = 5 | 30 | 60 | 300;
 
 interface ModeOption {
   readonly mode: DisplayMode;
-  readonly key: string;
+  readonly key: LocalizationKey;
 }
 
 const MODES: readonly ModeOption[] = [
@@ -37,12 +37,12 @@ const MODES: readonly ModeOption[] = [
   { mode: 'progress', key: 'macrodeck.app:Deck.Inspector.Display.ModeProgress' },
 ];
 
-const SOURCES: readonly { readonly source: DisplaySource; readonly key: string }[] = [
+const SOURCES: readonly { readonly source: DisplaySource; readonly key: LocalizationKey }[] = [
   { source: 'variables', key: 'macrodeck.app:Deck.Inspector.Display.SourceVariables' },
   { source: 'script', key: 'macrodeck.app:Deck.Inspector.Display.SourceScript' },
 ];
 
-const INTERVALS: readonly { readonly seconds: ScriptInterval; readonly key: string }[] = [
+const INTERVALS: readonly { readonly seconds: ScriptInterval; readonly key: LocalizationKey }[] = [
   { seconds: 5, key: 'macrodeck.app:Deck.Inspector.Display.Interval5s' },
   { seconds: 30, key: 'macrodeck.app:Deck.Inspector.Display.Interval30s' },
   { seconds: 60, key: 'macrodeck.app:Deck.Inspector.Display.Interval1m' },

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AppStrings, TransportError } from '@macro-deck/runtime';
-import { ApiService, ButtonComponent, ErrorBannerComponent, TranslatePipe } from '@shared';
+import { ApiService, ButtonComponent, ErrorBannerComponent, LocalizationKey, TranslatePipe } from '@shared';
 import { PluginPackage, PluginPackageInstallError, PluginPackagesStatus } from '../../../domain/plugin-package';
 import { ConfigFlowService } from '../../../services/config-flow.service';
 import { Integration, IntegrationService } from '../../../services/integration.service';
@@ -15,11 +15,11 @@ type PackagesView = 'loading' | PluginPackagesStatus;
 type PackageInstallState =
   | { phase: 'installing' }
   | { phase: 'installed' }
-  | { phase: 'failed'; messageKey: string };
+  | { phase: 'failed'; messageKey: LocalizationKey };
 
 interface StatusDisplay {
   icon: string;
-  labelKey: string;
+  labelKey: LocalizationKey;
 }
 
 const STATUS_DISPLAY: Record<BuiltInStatus, StatusDisplay> = {
@@ -29,7 +29,7 @@ const STATUS_DISPLAY: Record<BuiltInStatus, StatusDisplay> = {
   off: { icon: 'icon-power', labelKey: AppStrings.Integrations.Page.StatusOff },
 };
 
-const INSTALL_ERROR_KEYS: Record<PluginPackageInstallError, string> = {
+const INSTALL_ERROR_KEYS: Record<PluginPackageInstallError, LocalizationKey> = {
   download: AppStrings.Integrations.Page.PackageDownloadFailed,
   checksum: AppStrings.Integrations.Page.PackageChecksumFailed,
 };
@@ -137,7 +137,7 @@ export class IntegrationsOverviewComponent implements OnInit {
     await this.integrationService.loadIntegrations();
   }
 
-  private failureKey(error: unknown): string {
+  private failureKey(error: unknown): LocalizationKey {
     if (error instanceof TransportError && error.status === 400) {
       const reason = error.code as PluginPackageInstallError | undefined;
       if (reason !== undefined && reason in INSTALL_ERROR_KEYS) {
