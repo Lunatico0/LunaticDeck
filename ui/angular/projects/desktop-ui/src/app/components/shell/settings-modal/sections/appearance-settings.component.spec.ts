@@ -56,24 +56,9 @@ describe('AppearanceSettingsComponent', () => {
     localStorage.clear();
   });
 
-  it('renders all three theme-mode options', () => {
-    const themeMode: HTMLElement = fixture.nativeElement.querySelector('shared-segmented-control:not(.cp-mode)');
-    const buttons = themeMode.querySelectorAll('.seg-option');
-    expect(buttons.length).toBe(3);
-  });
-
-  it('updates and highlights the theme mode when an option is clicked', () => {
-    const buttons: HTMLButtonElement[] =
-      Array.from(fixture.nativeElement.querySelectorAll('.seg-option'));
-    const darkButton = buttons.find(b => b.textContent?.includes('Dark'))!;
-
-    darkButton.click();
-    fixture.detectChanges();
-
-    expect(api.updateAppearanceSettings).toHaveBeenCalledWith(
-      jasmine.objectContaining({ themeMode: 'dark' })
-    );
-    expect(darkButton.classList.contains('active')).toBeTrue();
+  it('has no theme-mode selector: the interface is always dark', () => {
+    expect(fixture.nativeElement.querySelector('shared-segmented-control:not(.cp-mode)')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('Light');
   });
 
   it('renders the accent color picker', () => {
@@ -119,10 +104,10 @@ describe('AppearanceSettingsComponent', () => {
     expect(api.updateAppearanceSettings).toHaveBeenCalledWith(jasmine.objectContaining({ fontFamily: 'Inter' }));
   });
 
-  it('offers theme, accent, color palette and font, with no interface-scale control', () => {
+  it('offers accent, color palette and font, with no interface-scale control', () => {
     const sections = fixture.nativeElement.querySelectorAll('shared-settings-section');
 
-    expect(sections.length).toBe(4);
+    expect(sections.length).toBe(3);
     expect(fixture.nativeElement.querySelector('shared-slider')).toBeNull();
     expect(fixture.nativeElement.querySelector('.slider-input')).toBeNull();
   });

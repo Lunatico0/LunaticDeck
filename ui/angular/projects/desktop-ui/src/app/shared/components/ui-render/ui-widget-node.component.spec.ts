@@ -325,23 +325,20 @@ describe('shared-ui-widget-node', () => {
     });
   });
 
-  describe('S26 - roles follow the live theme, data colours do not', () => {
-    const themeStyle = document.createElement('style');
-    themeStyle.textContent = `
-      :root { --color-text-primary: #111111; --color-text-secondary: #222222; --color-text-muted: #333333; }
-      .light { --color-text-primary: #eeeeee; --color-text-secondary: #dddddd; --color-text-muted: #cccccc; }
-    `;
+  describe('S26 - roles follow the live tokens, data colours do not', () => {
+    // There is a single theme, so a live token change (an accent or palette edit) is what the roles
+    // must follow. Inline values on the root win over every stylesheet, the Lunatic bridge included.
+    const roleTokens = ['--color-text-primary', '--color-text-secondary', '--color-text-muted'];
 
-    beforeEach(() => {
-      document.head.appendChild(themeStyle);
-      // Set up as well as torn down: `ThemeService.applyToDom` writes this class on the root and
-      // never restores it, so any earlier spec that injected it leaves the theme already switched.
-      document.documentElement.classList.remove('light');
-    });
-    afterEach(() => {
-      themeStyle.remove();
-      document.documentElement.classList.remove('light');
-    });
+    function setRoleTokens(primary: string, secondary: string, muted: string): void {
+      const root = document.documentElement.style;
+      root.setProperty('--color-text-primary', primary);
+      root.setProperty('--color-text-secondary', secondary);
+      root.setProperty('--color-text-muted', muted);
+    }
+
+    beforeEach(() => setRoleTokens('#111111', '#222222', '#333333'));
+    afterEach(() => roleTokens.forEach(token => document.documentElement.style.removeProperty(token)));
 
     function roleTree(): UiNode {
       return {
@@ -380,7 +377,7 @@ describe('shared-ui-widget-node', () => {
         .toBe('var(--color-text-primary)');
     });
 
-    it('changes role colours on a live theme switch with no new tree, and leaves range-bar colours untouched', async () => {
+    it('changes role colours on a live token change with no new tree, and leaves range-bar colours untouched', async () => {
       const rendered = await renderTree(roleTree());
       const host = el(rendered);
 
@@ -389,7 +386,7 @@ describe('shared-ui-widget-node', () => {
       const before = getComputedStyle(primaryEl).color;
       const fillBefore = fillEl.style.background;
 
-      document.documentElement.classList.add('light');
+      setRoleTokens('#eeeeee', '#dddddd', '#cccccc');
       const after = getComputedStyle(primaryEl).color;
 
       expect(after).not.toBe(before);

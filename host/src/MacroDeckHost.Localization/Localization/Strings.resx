@@ -16517,15 +16517,6 @@ This portable copy does not update itself. Download the portable ZIP from the Lu
   <data name="Settings.Appearance.System" xml:space="preserve">
     <value>System</value>
   </data>
-  <data name="Settings.Appearance.ThemeDescription" xml:space="preserve">
-    <value>Choose how LunaticDeck looks. System follows your operating system preference.</value>
-  </data>
-  <data name="Settings.Appearance.ThemeHeading" xml:space="preserve">
-    <value>Theme</value>
-  </data>
-  <data name="Settings.Appearance.ThemeModeDescription" xml:space="preserve">
-    <value>Switch between light, dark, or your system setting.</value>
-  </data>
   <data name="Settings.Appearance.ThemeModeLabel" xml:space="preserve">
     <value>Theme mode</value>
   </data>

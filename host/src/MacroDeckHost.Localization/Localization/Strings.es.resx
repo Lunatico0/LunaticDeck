@@ -16513,15 +16513,6 @@ Esta copia portátil no se actualiza sola. Descarga el ZIP portátil desde el si
   <data name="Settings.Appearance.System" xml:space="preserve">
     <value>Sistema</value>
   </data>
-  <data name="Settings.Appearance.ThemeDescription" xml:space="preserve">
-    <value>Elige la apariencia de LunaticDeck. Sistema sigue la preferencia de tu sistema operativo.</value>
-  </data>
-  <data name="Settings.Appearance.ThemeHeading" xml:space="preserve">
-    <value>Tema</value>
-  </data>
-  <data name="Settings.Appearance.ThemeModeDescription" xml:space="preserve">
-    <value>Cambia entre claro, oscuro o la configuración de tu sistema.</value>
-  </data>
   <data name="Settings.Appearance.ThemeModeLabel" xml:space="preserve">
     <value>Modo de tema</value>
   </data>

@@ -62,25 +62,49 @@ describe('ThemeService', () => {
   it('starts with the documented defaults', () => {
     const service = create();
 
-    expect(service.themeMode()).toBe(DEFAULT_THEME_MODE);
+    expect(service.themeMode()).toBe('dark');
+    expect(DEFAULT_THEME_MODE).toBe('dark');
     expect(service.accentColor()).toBe(DEFAULT_ACCENT_COLOR);
     expect(DEFAULT_ACCENT_COLOR).toBe('#14B8A6');
   });
 
-  it('resolves explicit modes regardless of system preference', () => {
+  it('always applies the dark theme, ignoring the cache and the system preference', () => {
+    localStorage.setItem('md.appearance.themeMode', 'light');
+    spyOn(window, 'matchMedia').and.callFake(((query: string) => ({
+      matches: query.includes('light'),
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+    })) as unknown as typeof window.matchMedia);
+
+    const service = create();
+    TestBed.tick();
+
+    const root = document.documentElement;
+    expect(service.themeMode()).toBe('dark');
+    expect(service.resolvedTheme()).toBe('dark');
+    expect(root.classList.contains('dark')).toBeTrue();
+    expect(root.classList.contains('light')).toBeFalse();
+  });
+
+  it('never puts the light class on the root, whatever the host says', async () => {
+    apiSpy.getAppearanceSettings.and.resolveTo({ themeMode: 'light', accentColor: '#123456' });
     const service = create();
 
-    service.setThemeMode('light');
-    expect(service.resolvedTheme()).toBe('light');
+    await service.loadFromHost();
+    notifications.get('AppearanceChangedEvent')!.next({ themeMode: 'system', accentColor: '#abcdef' });
+    TestBed.tick();
 
-    service.setThemeMode('dark');
-    expect(service.resolvedTheme()).toBe('dark');
+    expect(service.themeMode()).toBe('dark');
+    expect(document.documentElement.classList.contains('light')).toBeFalse();
+    expect(document.documentElement.classList.contains('dark')).toBeTrue();
   });
 
   it('applies the resolved theme class and accent variables to the document root', () => {
     const service = create();
 
-    service.setThemeMode('dark');
     service.setAccentColor('#ff0000');
     TestBed.tick();
 
@@ -96,11 +120,10 @@ describe('ThemeService', () => {
     try {
       const service = create();
 
-      service.setThemeMode('light');
       service.setAccentColor('#ff0000');
       TestBed.tick();
 
-      expect(setAppearance).toHaveBeenCalledWith('light', '#ff0000');
+      expect(setAppearance).toHaveBeenCalledWith('dark', '#ff0000');
     } finally {
       delete window.macroDeckShell;
     }
@@ -109,7 +132,6 @@ describe('ThemeService', () => {
   it('writes nothing that rescales the root font size', () => {
     const service = create();
 
-    service.setThemeMode('dark');
     service.setAccentColor('#ff0000');
     TestBed.tick();
 
@@ -140,9 +162,9 @@ describe('ThemeService', () => {
   it('applies a pushed appearance change live without persisting it back', () => {
     const service = create();
 
-    notifications.get('AppearanceChangedEvent')!.next({ themeMode: 'light', accentColor: '#abcdef' });
+    notifications.get('AppearanceChangedEvent')!.next({ themeMode: 'dark', accentColor: '#abcdef' });
 
-    expect(service.themeMode()).toBe('light');
+    expect(service.themeMode()).toBe('dark');
     expect(service.accentColor()).toBe('#abcdef');
     // Applying a host push must not trigger another save (which would loop back to the host).
     expect(apiSpy.updateAppearanceSettings).not.toHaveBeenCalled();
@@ -216,13 +238,12 @@ describe('ThemeService', () => {
     expect(service.fontFamily()).toBe('Inter');
   });
 
-  it('restores cached values for an instant pre-connection paint', () => {
-    localStorage.setItem('md.appearance.themeMode', 'light');
+  it('restores the cached accent for an instant pre-connection paint', () => {
     localStorage.setItem('md.appearance.accentColor', '#abcabc');
 
     const service = create();
 
-    expect(service.themeMode()).toBe('light');
+    expect(service.themeMode()).toBe('dark');
     expect(service.accentColor()).toBe('#abcabc');
   });
 
@@ -230,7 +251,7 @@ describe('ThemeService', () => {
     const service = create();
     await Promise.resolve();
     apiSpy.getAppearanceSettings.calls.reset();
-    apiSpy.getAppearanceSettings.and.resolveTo({ themeMode: 'light', accentColor: '#abcdef' });
+    apiSpy.getAppearanceSettings.and.resolveTo({ themeMode: 'dark', accentColor: '#abcdef' });
 
     connectionState.set('connected');
     TestBed.tick();
@@ -238,20 +259,5 @@ describe('ThemeService', () => {
 
     expect(apiSpy.getAppearanceSettings).toHaveBeenCalled();
     expect(service.accentColor()).toBe('#abcdef');
-  });
-
-  it('falls back to addListener when MediaQueryList is not an EventTarget (legacy WebKit)', () => {
-    const addListener = jasmine.createSpy('addListener');
-    const legacyQuery = { matches: true, addListener } as unknown as MediaQueryList;
-    spyOn(window, 'matchMedia').and.returnValue(legacyQuery);
-
-    const service = create();
-
-    expect(addListener).toHaveBeenCalledTimes(1);
-    expect(service.resolvedTheme()).toBe('dark');
-
-    const onChange = addListener.calls.mostRecent().args[0] as (event: MediaQueryListEvent) => void;
-    onChange({ matches: false } as MediaQueryListEvent);
-    expect(service.resolvedTheme()).toBe('light');
   });
 });

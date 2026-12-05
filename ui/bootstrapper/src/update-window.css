@@ -10,32 +10,6 @@
   color-scheme: dark;
 }
 
-@media (prefers-color-scheme: light) {
-  :root:not(.dark) {
-    --color-bg-primary: var(--ground-light);
-    --color-bg-secondary: var(--surface-light);
-    --color-bg-tertiary: var(--surface-raised-light);
-    --color-border: var(--edge-strong-light);
-    --color-text-primary: var(--ink-light);
-    --color-text-secondary: var(--ink-muted-light);
-    --color-danger: var(--danger-light);
-    --color-accent-ink: var(--brand-ink-light);
-    color-scheme: light;
-  }
-}
-
-:root.light {
-  --color-bg-primary: var(--ground-light);
-  --color-bg-secondary: var(--surface-light);
-  --color-bg-tertiary: var(--surface-raised-light);
-  --color-border: var(--edge-strong-light);
-  --color-text-primary: var(--ink-light);
-  --color-text-secondary: var(--ink-muted-light);
-  --color-danger: var(--danger-light);
-  --color-accent-ink: var(--brand-ink-light);
-  color-scheme: light;
-}
-
 * {
   box-sizing: border-box;
 }

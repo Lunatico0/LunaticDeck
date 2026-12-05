@@ -1,14 +1,15 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
-import { type AppearanceChangedEvent, isColorReference, type SystemFontFace, type ThemeMode, UiFont } from '@macro-deck/runtime';
+import { type AppearanceChangedEvent, isColorReference, type SystemFontFace, UiFont } from '@macro-deck/runtime';
 import { ApiService } from '../transport';
 
 export type ResolvedTheme = 'light' | 'dark';
 
-const STORAGE_KEY_MODE = 'md.appearance.themeMode';
 const STORAGE_KEY_ACCENT = 'md.appearance.accentColor';
 const STORAGE_KEY_FONT = 'md.appearance.fontFamily';
 
-export const DEFAULT_THEME_MODE: ThemeMode = 'system';
+// LunaticDeck has one color system: the dark Lunatic Console. The mode stays a field of the wire
+// (the host always answers 'dark') but nothing here can change it.
+export const DEFAULT_THEME_MODE = 'dark';
 export const DEFAULT_ACCENT_COLOR = '#14B8A6';
 
 @Injectable({ providedIn: 'root' })
@@ -25,34 +26,25 @@ export class UiFontService {
 export class ThemeService {
   private readonly api = inject(ApiService);
 
-  readonly themeMode = signal<ThemeMode>(DEFAULT_THEME_MODE);
+  readonly themeMode = signal<typeof DEFAULT_THEME_MODE>(DEFAULT_THEME_MODE);
   readonly accentColor = signal<string>(DEFAULT_ACCENT_COLOR);
   readonly accentColorSource = signal<string | null>(null);
   readonly accentEditorValue = computed(() => this.accentColorSource() ?? this.accentColor());
   readonly fontFamily = signal<string>('');
 
-  private readonly systemPrefersDark = signal<boolean>(true);
   private readonly uiFonts = inject(UiFontService);
   private readonly fontFaces = signal<readonly SystemFontFace[] | null>(null);
   private fontFacesRequested = false;
 
-  readonly resolvedTheme = computed<ResolvedTheme>(() => {
-    const mode = this.themeMode();
-    if (mode === 'system') {
-      return this.systemPrefersDark() ? 'dark' : 'light';
-    }
-    return mode;
-  });
+  readonly resolvedTheme = computed<ResolvedTheme>(() => this.themeMode());
 
   constructor() {
     this.restoreFromCache();
-    this.watchSystemPreference();
 
     effect(() => {
       const theme = this.resolvedTheme();
       const accent = this.accentColor();
       this.applyToDom(theme, accent);
-      localStorage.setItem(STORAGE_KEY_MODE, this.themeMode());
       localStorage.setItem(STORAGE_KEY_ACCENT, accent);
       void window.macroDeckShell?.setAppearance?.(this.themeMode(), accent)?.catch(() => undefined);
     });
@@ -67,7 +59,7 @@ export class ThemeService {
 
     this.api
       .onNotification<AppearanceChangedEvent>('AppearanceChangedEvent')
-      .subscribe(evt => this.applyServerSettings(evt.themeMode, evt.accentColor, evt.fontFamily, evt.accentColorSource));
+      .subscribe(evt => this.applyServerSettings(evt.accentColor, evt.fontFamily, evt.accentColorSource));
 
     // The one load during startup can land before there is a session to answer it, and it fails
     // quietly when it does - leaving the deck on its cached colours for the rest of the visit. Every
@@ -81,18 +73,16 @@ export class ThemeService {
   async loadFromHost(): Promise<void> {
     try {
       const settings = await this.api.getAppearanceSettings();
-      this.applyServerSettings(settings.themeMode, settings.accentColor, settings.fontFamily, settings.accentColorSource);
+      this.applyServerSettings(settings.accentColor, settings.fontFamily, settings.accentColorSource);
     } catch {
     }
   }
 
   private applyServerSettings(
-    themeMode: ThemeMode | undefined,
     accentColor: string | undefined,
     fontFamily: string | undefined,
     accentColorSource: string | undefined,
   ): void {
-    this.themeMode.set(themeMode ?? DEFAULT_THEME_MODE);
     this.accentColor.set(accentColor ?? DEFAULT_ACCENT_COLOR);
     this.accentColorSource.set(accentColorSource || null);
     if (fontFamily !== undefined) this.fontFamily.set(fontFamily);
@@ -111,11 +101,6 @@ export class ThemeService {
       () => {
         this.fontFacesRequested = false;
       });
-  }
-
-  setThemeMode(mode: ThemeMode): void {
-    this.themeMode.set(mode);
-    void this.persist();
   }
 
   setAccentColor(color: string): void {
@@ -146,26 +131,11 @@ export class ThemeService {
   }
 
   private restoreFromCache(): void {
-    const cachedMode = localStorage.getItem(STORAGE_KEY_MODE) as ThemeMode | null;
     const cachedAccent = localStorage.getItem(STORAGE_KEY_ACCENT);
-    if (cachedMode === 'light' || cachedMode === 'dark' || cachedMode === 'system') {
-      this.themeMode.set(cachedMode);
-    }
     if (cachedAccent) {
       this.accentColor.set(cachedAccent);
     }
     this.fontFamily.set(localStorage.getItem(STORAGE_KEY_FONT) ?? '');
-  }
-
-  private watchSystemPreference(): void {
-    const query = window.matchMedia('(prefers-color-scheme: dark)');
-    this.systemPrefersDark.set(query.matches);
-    const onChange = (event: MediaQueryListEvent) => this.systemPrefersDark.set(event.matches);
-    if (typeof query.addEventListener === 'function') {
-      query.addEventListener('change', onChange);
-    } else {
-      query.addListener(onChange);
-    }
   }
 
   private applyToDom(theme: ResolvedTheme, accent: string): void {

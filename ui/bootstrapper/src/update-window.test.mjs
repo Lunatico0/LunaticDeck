@@ -7,7 +7,6 @@ const html = readFileSync(new URL('./update-window.html', import.meta.url), 'utf
 const script = readFileSync(new URL('./update-window.js', import.meta.url), 'utf8');
 const pageCss = readFileSync(new URL('./update-window.css', import.meta.url), 'utf8');
 const lunaticTokens = readFileSync(new URL('../../../lunatic/design/tokens/lunatic-console.tokens.css', import.meta.url), 'utf8');
-const appTokens = readFileSync(new URL('../../runtime/styles/tokens.css', import.meta.url), 'utf8');
 
 const NOTES = [
   "## What's Changed",
@@ -215,11 +214,24 @@ test('download progress is not announced on every percent', async () => {
   assert.equal(document.getElementById('bar').getAttribute('aria-valuetext'), 'Downloading… 10%');
 });
 
-test('the page takes the theme and accent chosen in Macro Deck', async () => {
-  const { document } = await load(baseView({ theme: 'light', accent: '#ff5722' }));
+test('the window sheet has no light theme rules and no light tokens', () => {
+  assert.doesNotMatch(pageCss, /prefers-color-scheme/);
+  assert.doesNotMatch(pageCss, /:root\.light|:root:not\(\.dark\)/);
+  assert.doesNotMatch(pageCss, /-light\)/);
+  assert.match(pageCss, /color-scheme:\s*dark/);
+  assert.doesNotMatch(pageCss, /color-scheme:\s*light/);
+});
+
+test('a view that asks for the light theme still renders dark', async () => {
+  const { document } = await load(baseView({ theme: 'light' }));
+
+  assert.ok(!document.documentElement.classList.contains('light'));
+});
+
+test('the page takes the accent chosen in Macro Deck', async () => {
+  const { document } = await load(baseView({ accent: '#ff5722' }));
   const root = document.documentElement;
 
-  assert.ok(root.classList.contains('light'));
   assert.equal(root.style.getPropertyValue('--color-accent'), '#ff5722');
 });
 
@@ -241,44 +253,6 @@ function block(css, selector) {
   return css.slice(start, css.indexOf('}', start));
 }
 
-function colours(css, selector) {
-  return Object.fromEntries([...block(css, selector).matchAll(/(--color-[\w-]+):\s*(#[0-9a-f]{3,8})/gi)]
-    .map(([, name, value]) => [name, value.toLowerCase()]));
-}
-
-// The light blocks name Lunatic tokens; this reads each --color-* through them to a hex value.
-function lightColours(selector) {
-  return Object.fromEntries([...block(pageCss, selector).matchAll(/(--color-[\w-]+):\s*var\((--[\w-]+-light)\)/g)]
-    .map(([, name, token]) => [name, tokenValue(token).toLowerCase()]));
-}
-
-const lightSelectors = [':root.light', ':root:not(.dark)'];
-
-test('the light window uses the same colours as the Macro Deck app', () => {
-  for (const [page, app] of [[':root.light', '.light'], [':root:not(.dark)', '.light']]) {
-    const own = lightColours(page);
-    const tokens = colours(appTokens, app);
-    assert.ok(Object.keys(own).length >= 6, `${page} resolves its light colours from tokens`);
-    for (const [name, value] of Object.entries(own)) {
-      if (name in tokens) {
-        assert.equal(value, tokens[name], `${page} ${name}`);
-      }
-    }
-  }
-});
-
-test('the light blocks take every colour from the Lunatic tokens', () => {
-  for (const selector of lightSelectors) {
-    const light = block(pageCss, selector);
-    assert.doesNotMatch(light, /#[0-9a-f]{3,8}|rgba?\(/i, `${selector} has a loose colour`);
-    const used = [...light.matchAll(/var\((--[\w-]+)\)/g)].map(([, name]) => name);
-    assert.ok(used.length >= 8, `${selector} uses tokens`);
-    for (const name of used) {
-      assert.match(lunaticTokens, new RegExp(`${name}:`), `${name} is not a Lunatic token`);
-    }
-  }
-});
-
 function luminance(hex) {
   const [r, g, b] = [1, 3, 5].map((i) => {
     const c = parseInt(hex.slice(i, i + 2), 16) / 255;
@@ -292,12 +266,10 @@ function contrast(a, b) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-test('the progress bar fill reaches 3:1 against its track in the light theme', () => {
-  const fill = block(pageCss, '.update__bar::-webkit-progress-value');
-  assert.match(fill, /var\(--color-accent-ink,/, 'the fill reads the accent ink, which the light theme darkens');
-  const ink = lightColours(':root.light')['--color-accent-ink'] ?? tokenValue('--brand-ink-light');
-  const track = lightColours(':root.light')['--color-bg-tertiary'];
-  assert.ok(contrast(ink, track) >= 3, `fill ${ink} on ${track}: ${contrast(ink, track).toFixed(2)}:1`);
+test('the progress bar fill reaches 3:1 against its track', () => {
+  const fill = tokenValue('--brand').toLowerCase();
+  const track = tokenValue('--surface-raised').toLowerCase();
+  assert.ok(contrast(fill, track) >= 3, `fill ${fill} on ${track}: ${contrast(fill, track).toFixed(2)}:1`);
 });
 
 test('the dark window takes every colour from the Lunatic tokens', () => {

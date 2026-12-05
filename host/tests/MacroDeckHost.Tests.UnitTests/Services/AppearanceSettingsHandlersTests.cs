@@ -120,10 +120,10 @@ public class AppearanceSettingsHandlersTests
 
 		Assert.Multiple(() =>
 		{
-			Assert.That(updated.ThemeMode, Is.EqualTo("light"));
+			Assert.That(updated.ThemeMode, Is.EqualTo("dark"));
 			Assert.That(updated.AccentColor, Is.EqualTo("#3b82f6"));
 			Assert.That(updated.FontFamily, Is.EqualTo("Inter"));
-			Assert.That(reloaded.ThemeMode, Is.EqualTo("light"));
+			Assert.That(reloaded.ThemeMode, Is.EqualTo("dark"));
 			Assert.That(reloaded.AccentColor, Is.EqualTo("#3b82f6"));
 			Assert.That(reloaded.FontFamily, Is.EqualTo("Inter"));
 		});
@@ -141,7 +141,7 @@ public class AppearanceSettingsHandlersTests
 
 		Assert.Multiple(() =>
 		{
-			Assert.That(updated.ThemeMode, Is.EqualTo("system"));
+			Assert.That(updated.ThemeMode, Is.EqualTo("dark"));
 			Assert.That(updated.AccentColor, Is.EqualTo("#14B8A6"));
 			Assert.That(updated.FontFamily, Is.Empty);
 		});
@@ -202,7 +202,7 @@ public class AppearanceSettingsHandlersTests
 
 		Assert.Multiple(() =>
 		{
-			Assert.That(updated.ThemeMode, Is.EqualTo("light"));
+			Assert.That(updated.ThemeMode, Is.EqualTo("dark"));
 			Assert.That(updated.FontFamily, Is.EqualTo("Inter"));
 		});
 	}
@@ -221,7 +221,7 @@ public class AppearanceSettingsHandlersTests
 		var published = mediator.Published.OfType<AppearanceChangedNotification>().Single();
 		Assert.Multiple(() =>
 		{
-			Assert.That(published.ThemeMode, Is.EqualTo("system"));
+			Assert.That(published.ThemeMode, Is.EqualTo("dark"));
 			Assert.That(published.AccentColor, Is.EqualTo("#3b82f6"));
 			Assert.That(published.FontFamily, Is.EqualTo("Inter"));
 		});
@@ -289,7 +289,7 @@ public class AppearanceSettingsHandlersTests
 
 		Assert.Multiple(() =>
 		{
-			Assert.That(updated.ThemeMode, Is.EqualTo("light"));
+			Assert.That(updated.ThemeMode, Is.EqualTo("dark"));
 			Assert.That(updated.AccentColorSource, Is.EqualTo(AccentReference));
 		});
 	}

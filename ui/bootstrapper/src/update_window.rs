@@ -7,7 +7,7 @@ use tauri::http::{header, Method, Request, Response, StatusCode};
 use tauri::window::Color;
 use tauri::{AppHandle, Manager, Theme, UriSchemeContext, WebviewUrl, WebviewWindowBuilder, Wry};
 
-use crate::appearance::{self, Appearance, ThemeMode};
+use crate::appearance::{self, Appearance};
 use crate::localization::{self, keys};
 use crate::logging;
 use crate::update_state::{BackupProgress, UpdateFailure, UpdatePhase, UpdateSnapshot};
@@ -82,7 +82,6 @@ pub(crate) struct WindowStatus {
 pub(crate) struct WindowView {
     pub lang: String,
     pub dir: &'static str,
-    pub theme: Option<&'static str>,
     pub accent: String,
     pub title: String,
     pub heading: Option<String>,
@@ -332,7 +331,6 @@ pub(crate) fn view(snapshot: &UpdateSnapshot, action_error: Option<&str>) -> Win
     WindowView {
         lang: localization::served_culture(),
         dir: localization::direction(),
-        theme: None,
         accent: Appearance::default().accent_color,
         title: localization::t(keys::UPDATE_AVAILABLE_TITLE),
         heading: version.map(|_| localization::t(keys::UPDATE_WINDOW_NEW_VERSION_HEADING)),
@@ -373,21 +371,8 @@ pub(crate) fn view(snapshot: &UpdateSnapshot, action_error: Option<&str>) -> Win
 
 pub(crate) fn themed(view: WindowView, appearance: &Appearance) -> WindowView {
     WindowView {
-        theme: match appearance.theme_mode {
-            ThemeMode::Light => Some("light"),
-            ThemeMode::Dark => Some("dark"),
-            ThemeMode::System => None,
-        },
         accent: appearance.accent_color.clone(),
         ..view
-    }
-}
-
-fn window_theme(appearance: &Appearance) -> Option<Theme> {
-    match appearance.theme_mode {
-        ThemeMode::Light => Some(Theme::Light),
-        ThemeMode::Dark => Some(Theme::Dark),
-        ThemeMode::System => None,
     }
 }
 
@@ -488,13 +473,10 @@ fn build(app: &AppHandle) -> bool {
         false
     });
 
-    let theme = window_theme(&appearance::current(app));
-    let builder = match theme {
-        Some(theme) => builder
-            .theme(Some(theme))
-            .background_color(background_for(theme)),
-        None => builder,
-    };
+    // LunaticDeck has a single dark theme: the window ignores the operating system's.
+    let builder = builder
+        .theme(Some(Theme::Dark))
+        .background_color(background());
 
     #[cfg(target_os = "macos")]
     let builder = builder.title_bar_style(tauri::TitleBarStyle::Transparent);
@@ -519,25 +501,20 @@ fn build(app: &AppHandle) -> bool {
     }
 }
 
-// The dark colour is --ground and the light one --ground-light in the Lunatic tokens (a test
-// checks both). The page background is what the transparent macOS
+// The colour is --ground in the Lunatic tokens (a test checks it). The page background is what the transparent macOS
 // title bar shows through to.
-fn background_for(theme: Theme) -> Color {
-    match theme {
-        Theme::Light => Color(0xff, 0xff, 0xff, 0xff),
-        _ => Color(0x07, 0x0c, 0x10, 0xff),
-    }
+fn background() -> Color {
+    Color(0x07, 0x0c, 0x10, 0xff)
 }
 
 pub fn apply_appearance(app: &AppHandle) {
     if app.get_webview_window(UPDATE_WINDOW).is_none() {
         return;
     }
-    let theme = window_theme(&appearance::current(app));
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
         if let Some(window) = handle.get_webview_window(UPDATE_WINDOW) {
-            let _ = window.set_theme(theme);
+            let _ = window.set_theme(Some(Theme::Dark));
         }
     });
     paint_background(app);
@@ -547,8 +524,7 @@ fn paint_background(app: &AppHandle) {
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
         if let Some(window) = handle.get_webview_window(UPDATE_WINDOW) {
-            let theme = window.theme().unwrap_or(Theme::Dark);
-            let _ = window.set_background_color(Some(background_for(theme)));
+            let _ = window.set_background_color(Some(background()));
         }
     });
 }
@@ -1132,50 +1108,39 @@ mod tests {
 
     #[test]
     fn the_dark_theme_takes_its_colours_from_the_tokens() {
-        let css = PAGE_CSS.replace(' ', "");
+        let css = PAGE_CSS.replace([' ', '\r', '\n'], "");
         let own = css.split_once("--color-bg-primary").unwrap().1;
-        let dark = own.split_once("@media(prefers-color-scheme:light)").unwrap().0;
+        let dark = own.split_once("*{box-sizing").unwrap().0;
         assert!(own.starts_with(":var(--ground);"));
         assert!(!dark.contains('#'), "the dark block still has a loose colour");
         assert!(!dark.contains("rgb"), "the dark block still has a loose colour");
     }
 
     #[test]
-    fn the_title_bar_colour_matches_the_page_background_in_both_themes() {
+    fn the_title_bar_colour_matches_the_page_background() {
         let hex = |color: Color| format!("#{:02x}{:02x}{:02x}", color.0, color.1, color.2);
-        let css = PAGE_CSS.replace(' ', "");
-        let (_, light) = css
-            .split_once("@media(prefers-color-scheme:light)")
-            .unwrap();
 
-        assert_eq!(hex(background_for(Theme::Dark)), token("--ground"));
-        assert_eq!(hex(background_for(Theme::Light)), token("--ground-light"));
-        assert!(light.contains("--color-bg-primary:var(--ground-light);"));
+        assert_eq!(hex(background()), token("--ground"));
     }
 
     #[test]
-    fn the_light_theme_takes_its_colours_from_the_tokens() {
-        let css = PAGE_CSS.replace([' ', '\r', '\n'], "");
-        let own = css.split_once("--color-bg-primary").unwrap().1;
-        let light = own.split_once("@media(prefers-color-scheme:light)").unwrap().1;
-        let light = light.split_once("*{box-sizing").unwrap().0;
-        assert!(light.contains("var(--ink-light)"));
-        assert!(!light.contains('#'), "the light blocks still have a loose colour");
-        assert!(!light.contains("rgb"), "the light blocks still have a loose colour");
+    fn the_update_stylesheet_has_no_light_theme() {
+        assert!(!PAGE_CSS.contains("prefers-color-scheme"));
+        assert!(!PAGE_CSS.contains(":root.light"));
+        assert!(!PAGE_CSS.contains("-light)"));
+        assert!(!PAGE_CSS.contains("color-scheme: light"));
+        assert!(PAGE_CSS.contains("color-scheme: dark"));
     }
 
     #[test]
-    fn the_window_follows_the_theme_and_accent_chosen_in_macro_deck() {
+    fn the_window_follows_the_accent_and_ignores_the_theme_mode() {
         let base = view(&state(UpdateInstallStrategy::InApp).snapshot(), None);
 
-        let dark = themed(base.clone(), &appearance::parse("dark", "#FF5722").unwrap());
-        assert_eq!(dark.theme, Some("dark"));
-        assert_eq!(dark.accent, "#ff5722");
-
-        let system = themed(base, &Appearance::default());
+        let themed_view = themed(base.clone(), &appearance::parse("light", "#FF5722").unwrap());
+        assert_eq!(themed_view.accent, "#ff5722");
         assert_eq!(
-            system.theme, None,
-            "system leaves the choice to the operating system"
+            themed_view,
+            themed(base, &appearance::parse("dark", "#FF5722").unwrap())
         );
     }
 

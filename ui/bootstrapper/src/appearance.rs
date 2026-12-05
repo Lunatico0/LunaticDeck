@@ -1,5 +1,6 @@
-// A copy of the desktop UI's theme for windows the bootstrapper paints itself: the
-// preference lives on the host, which is not reachable while it is down.
+// A copy of the desktop UI's accent colour for windows the bootstrapper paints itself: the
+// preference lives on the host, which is not reachable while it is down. LunaticDeck has a single
+// dark theme, so any stored or reported theme mode resolves to it and only the accent is kept.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -12,44 +13,27 @@ use crate::update_window;
 
 const STORE_FILE_NAME: &str = "appearance.json";
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum ThemeMode {
-    Light,
-    Dark,
-    System,
-}
-
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Appearance {
-    pub theme_mode: ThemeMode,
     pub accent_color: String,
 }
 
 impl Default for Appearance {
     fn default() -> Self {
         Self {
-            theme_mode: ThemeMode::System,
             accent_color: "#14b8a6".to_string(),
         }
     }
 }
 
-pub(crate) fn parse(theme_mode: &str, accent_color: &str) -> Option<Appearance> {
-    let theme_mode = match theme_mode {
-        "light" => ThemeMode::Light,
-        "dark" => ThemeMode::Dark,
-        "system" => ThemeMode::System,
-        _ => return None,
-    };
+pub(crate) fn parse(_theme_mode: &str, accent_color: &str) -> Option<Appearance> {
     let accent = accent_color.trim();
     let hex = accent.strip_prefix('#')?;
     if hex.len() != 6 || !hex.chars().all(|c| c.is_ascii_hexdigit()) {
         return None;
     }
     Some(Appearance {
-        theme_mode,
         accent_color: accent.to_ascii_lowercase(),
     })
 }
@@ -61,12 +45,7 @@ fn store_path(dir: &Path) -> PathBuf {
 pub(crate) fn read_stored(dir: &Path) -> Option<Appearance> {
     let raw = fs::read_to_string(store_path(dir)).ok()?;
     let stored: Appearance = serde_json::from_str(&raw).ok()?;
-    let mode = match stored.theme_mode {
-        ThemeMode::Light => "light",
-        ThemeMode::Dark => "dark",
-        ThemeMode::System => "system",
-    };
-    parse(mode, &stored.accent_color)
+    parse("dark", &stored.accent_color)
 }
 
 pub(crate) fn write_stored(dir: &Path, appearance: &Appearance) -> std::io::Result<()> {
@@ -127,8 +106,7 @@ mod tests {
     }
 
     #[test]
-    fn anything_but_a_known_mode_and_a_hex_colour_is_rejected() {
-        assert_eq!(parse("sepia", "#ff5722"), None);
+    fn anything_but_a_hex_colour_is_rejected() {
         assert_eq!(parse("dark", "red"), None);
         assert_eq!(parse("dark", "#ff572"), None);
         assert_eq!(parse("dark", "#ff5722;background:url(x)"), None);
@@ -149,8 +127,26 @@ mod tests {
     }
 
     #[test]
-    fn without_a_stored_appearance_the_window_follows_the_system_like_the_app_default() {
-        assert_eq!(Appearance::default().theme_mode, ThemeMode::System);
+    fn every_theme_mode_resolves_to_the_same_dark_appearance() {
+        let dark = parse("dark", "#ff5722").unwrap();
+        for mode in ["light", "system", "sepia", ""] {
+            assert_eq!(parse(mode, "#ff5722"), Some(dark.clone()), "mode {mode:?}");
+        }
+    }
+
+    #[test]
+    fn a_stored_light_or_system_mode_reads_back_as_the_dark_appearance() {
+        let dir = temp_dir("stored-light");
+        fs::create_dir_all(&dir).unwrap();
+        for mode in ["light", "system"] {
+            fs::write(
+                store_path(&dir),
+                format!(r##"{{"themeMode":"{mode}","accentColor":"#ff5722"}}"##),
+            )
+            .unwrap();
+            assert_eq!(read_stored(&dir), parse("dark", "#ff5722"), "mode {mode}");
+        }
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]

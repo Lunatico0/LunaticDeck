@@ -5,8 +5,7 @@
 // identity without rewriting them one by one. Desktop only: the phone client loads the runtime tokens
 // on their own and never sees this file.
 //
-// Dark theme only. The .light class goes on <html> (ThemeService.applyToDom), the same element as
-// :root, so :root:not(.light) leaves the legacy light palette alone.
+// Dark theme only: LunaticDeck has no light theme, so these apply to :root unconditionally.
 //
 // Not mapped on purpose:
 //   --color-accent, --color-accent-hover, --color-accent-muted: ThemeService writes them inline on <html>
@@ -15,7 +14,7 @@
 //
 // Contrast: the legacy muted text (#666) did not reach 4.5:1 on the dark ground, so secondary and muted
 // text both take --ink-muted.
-:root:not(.light) {
+:root {
   --color-bg-primary: var(--ground);
   --color-bg-secondary: var(--surface);
   --color-bg-tertiary: var(--surface-raised);

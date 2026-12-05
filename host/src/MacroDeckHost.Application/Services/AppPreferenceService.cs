@@ -102,7 +102,7 @@ public partial class AppPreferenceService : IAppPreferenceService
 	public const string ColorPaletteKey = "colors.palette";
 
 
-	public const string DefaultThemeMode = "system";
+	public const string DefaultThemeMode = "dark";
 	public const string DefaultAccentColor = "#14B8A6";
 
 	public const bool DefaultAdbUsbConnectionsEnabled = true;
@@ -128,8 +128,6 @@ public partial class AppPreferenceService : IAppPreferenceService
 	private const int MaxAdbDeviceSerialLength = 128;
 
 	private const int AdbDeviceIdKeyLength = 32;
-
-	private static readonly string[] _validThemeModes = ["light", "dark", "system"];
 
 	private readonly IAppPreferenceRepository _repository;
 	private readonly IBuildEnvironment _buildEnvironment;
@@ -719,9 +717,11 @@ public partial class AppPreferenceService : IAppPreferenceService
 		return bool.TryParse(value, out var parsed) && parsed;
 	}
 
+	// LunaticDeck has one color system: the dark Lunatic Console. Any stored or requested
+	// mode (light, system, unknown) is read as dark; the wire field stays for compatibility.
 	private static string NormalizeThemeMode(string? value)
 	{
-		return value is not null && _validThemeModes.Contains(value) ? value : DefaultThemeMode;
+		return DefaultThemeMode;
 	}
 
 	private static LogEntryLevel NormalizeLogLevel(string? value, LogEntryLevel fallback)

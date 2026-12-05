@@ -509,18 +509,19 @@ mod tests {
     }
 
     #[test]
-    fn the_light_theme_takes_its_colours_and_sizes_from_the_tokens() {
+    fn the_error_window_is_always_dark_and_keeps_its_sizes_in_the_tokens() {
         let html = render(&sample_texts());
         let css = html.split("</style>").next().unwrap();
         let own = css.split_once(LUNATIC_TOKENS).unwrap().1;
-        let light = own
-            .split_once("@media (prefers-color-scheme: light)")
-            .unwrap()
-            .1;
-        let light = light.split_once("* { box-sizing").unwrap().0;
-        assert!(light.contains("var(--ink-light)"));
-        assert!(!light.contains('#'), "the light block has a loose colour");
-        assert!(!light.contains("rgb"), "the light block has a loose colour");
+        assert!(
+            !html.contains("prefers-color-scheme: light"),
+            "the error window must not have a light theme"
+        );
+        assert!(own.contains("color-scheme: dark"));
+        assert!(!own.contains("color-scheme: light"));
+        // --color-border-light is the page's own "lighter border", not a light theme token.
+        let uses = html.replace("--color-border-light", "");
+        assert!(!uses.contains("-light)"), "a light token is still in use");
         for loose in [
             "font-size: 17px",
             "border-radius: 10px",

@@ -114,7 +114,7 @@ public class AppPreferenceServiceTests
 
 		Assert.Multiple(() =>
 		{
-			Assert.That(settings.ThemeMode, Is.EqualTo("system"));
+			Assert.That(settings.ThemeMode, Is.EqualTo("dark"));
 			Assert.That(settings.AccentColor, Is.EqualTo("#14B8A6"));
 		});
 	}
@@ -136,6 +136,34 @@ public class AppPreferenceServiceTests
 		});
 	}
 
+	[TestCase("light")]
+	[TestCase("system")]
+	public async Task SetAppearance_always_stores_dark(string requested)
+	{
+		var service = CreateService();
+
+		var applied = await service.SetAppearance(requested, "#ff0000");
+		var reloaded = await service.GetAppearance();
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(applied.ThemeMode, Is.EqualTo("dark"));
+			Assert.That(reloaded.ThemeMode, Is.EqualTo("dark"));
+		});
+	}
+
+	[TestCase("light")]
+	[TestCase("system")]
+	public async Task GetAppearance_reads_an_old_stored_mode_as_dark(string stored)
+	{
+		var repository = new FakeAppPreferenceRepository();
+		await repository.SetValue(AppPreferenceService.ThemeModeKey, stored);
+
+		var settings = await CreateService(repository).GetAppearance();
+
+		Assert.That(settings.ThemeMode, Is.EqualTo("dark"));
+	}
+
 	[Test]
 	public async Task SetAppearance_accepts_shorthand_hex()
 	{
@@ -155,7 +183,7 @@ public class AppPreferenceServiceTests
 
 		Assert.Multiple(() =>
 		{
-			Assert.That(applied.ThemeMode, Is.EqualTo("system"));
+			Assert.That(applied.ThemeMode, Is.EqualTo("dark"));
 			Assert.That(applied.AccentColor, Is.EqualTo("#14B8A6"));
 		});
 	}
@@ -169,7 +197,7 @@ public class AppPreferenceServiceTests
 
 		Assert.Multiple(() =>
 		{
-			Assert.That(applied.ThemeMode, Is.EqualTo("system"));
+			Assert.That(applied.ThemeMode, Is.EqualTo("dark"));
 			Assert.That(applied.AccentColor, Is.EqualTo("#14B8A6"));
 		});
 	}
