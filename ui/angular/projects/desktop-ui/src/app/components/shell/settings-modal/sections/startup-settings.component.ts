@@ -41,8 +41,11 @@ export class StartupSettingsComponent {
     }
     this.enabledBusy.set(true);
     this.enabled.set(value);
+    // Switching it on opens minimized by default, so the app waits in the tray; the user can clear it.
+    const openMinimized = value ? true : this.openMinimized();
+    this.openMinimized.set(openMinimized);
     try {
-      await this.apply(value, this.openMinimized());
+      await this.apply(value, openMinimized);
     } finally {
       this.enabledBusy.set(false);
     }

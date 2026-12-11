@@ -70,8 +70,24 @@ describe('StartupSettingsComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(api.updateAutostartSettings).toHaveBeenCalledWith({ enabled: true, openMinimized: false });
+    expect(api.updateAutostartSettings).toHaveBeenCalledWith({ enabled: true, openMinimized: true });
     expect(fixture.componentInstance.enabled()).toBeTrue();
+    expect(fixture.componentInstance.openMinimized()).toBeTrue();
+  });
+
+  it('lets the user clear "start minimized" after enabling autostart', async () => {
+    installApi({ supported: true, enabled: false, openMinimized: false });
+    const fixture = await create();
+
+    toggles(fixture)[0].click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    toggles(fixture)[1].click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(api.updateAutostartSettings).toHaveBeenCalledWith({ enabled: true, openMinimized: false });
+    expect(fixture.componentInstance.openMinimized()).toBeFalse();
   });
 
   it('does not toggle "start minimized" while autostart is off', async () => {

@@ -345,6 +345,27 @@ public class AutostartServiceTests
 	}
 
 	[Test]
+	public void Update_writes_the_minimized_flag_into_the_login_item_command_line()
+	{
+		var registrar = new FakeRegistrar();
+		var executable = ExistingExecutable();
+		var service = new AutostartService(registrar, executable);
+
+		service.Update(true, true);
+		var minimized = AutostartEntryContent.BuildCommandLine(registrar.Stored!);
+		service.Update(true, false);
+		var visible = AutostartEntryContent.BuildCommandLine(registrar.Stored!);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(minimized, Is.EqualTo($"\"{executable}\" --autostart --minimized"));
+			Assert.That(visible, Is.EqualTo($"\"{executable}\" --autostart"));
+		});
+
+		File.Delete(executable);
+	}
+
+	[Test]
 	public void Update_reports_registration_failures()
 	{
 		var registrar = new FakeRegistrar { FailWrites = true };
