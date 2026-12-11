@@ -24,6 +24,15 @@ export interface IconProviderToggleRequest {
   checked: boolean;
 }
 
+// Actions whose button should be multi-state from the moment they are added, without the user
+// flipping the "provide button state" switch by hand (a cycle action is useless as a plain
+// single-state button). The definition the host sends carries no such flag and the public contract
+// cannot grow one, so this is a small explicit list of integration and action ids. Every other
+// state provider action stays off by default.
+const AUTO_PROVIDE_STATE_ACTIONS: readonly { integrationId: string; actionId: string }[] = [
+  { integrationId: 'app.codebypittana.lunatic-sonar', actionId: 'cycle-output' },
+];
+
 @Injectable()
 export class ActionFlowStore {
   readonly flows = signal<ActionFlow[]>([]);
@@ -205,6 +214,23 @@ export class ActionFlowStore {
     this.markExpanded(block.id);
     this.emit(flows);
     this.closePicker();
+    this.autoProvideState(def, block);
+  }
+
+  // Only for a block just picked from the palette: pasted, duplicated or already saved blocks never
+  // come through here, so a saved choice is not overwritten. If another block already provides state
+  // it is left alone, so the host does not have to ask to switch providers.
+  private autoProvideState(def: ActionBlockDefinition, block: ActionBlock): void {
+    const { integrationId, actionId } = def;
+    if (!integrationId || !actionId || !this.consumerSupportsStateProvider() || this.stateProviderBlockId()) return;
+    if (!AUTO_PROVIDE_STATE_ACTIONS.some(a => a.integrationId === integrationId && a.actionId === actionId)) return;
+    this.requestStateProviderToggle({
+      blockId: block.id,
+      integrationId,
+      actionId,
+      actionLabel: block.label,
+      checked: true,
+    });
   }
 
   private ensureSelectedFlow(flows: ActionFlow[]): void {

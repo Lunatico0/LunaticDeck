@@ -2,11 +2,11 @@ import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 
-import { ActionBlock, ActionFlow } from '@macro-deck/runtime';
+import { ActionBlock, ActionBlockDefinition, ActionFlow } from '@macro-deck/runtime';
 import { ApiService } from '@shared';
 import { ActionClipboardService } from '../../../services/action-clipboard.service';
 import { defaultActionDefs } from '../default-action-defs';
-import { ActionFlowStore } from './action-flow.store';
+import { ActionFlowStore, StateProviderToggleRequest } from './action-flow.store';
 
 const DEFAULT_ACTION_DEFS = defaultActionDefs(key => key);
 
@@ -1078,5 +1078,111 @@ describe('ActionFlowStore switch blocks', () => {
     store.removeCase('sw', 'c1');
 
     expect(current().branches!.map(b => b.id)).toEqual(['c1', 'else']);
+  });
+});
+
+describe('ActionFlowStore.pickAction state provider default', () => {
+  let store: ActionFlowStore;
+  let requests: StateProviderToggleRequest[];
+
+  const sonarRotate: ActionBlockDefinition = {
+    blockType: 'app.codebypittana.lunatic-sonar.cycle-output',
+    type: 'action',
+    label: 'Cycle output device',
+    color: '',
+    category: 'Sonar',
+    integrationId: 'app.codebypittana.lunatic-sonar',
+    actionId: 'cycle-output',
+    providesButtonState: true,
+  };
+  const spotifyShuffle: ActionBlockDefinition = {
+    blockType: 'app.example.spotify.shuffle',
+    type: 'action',
+    label: 'Shuffle',
+    color: '',
+    category: 'Spotify',
+    integrationId: 'app.example.spotify',
+    actionId: 'shuffle',
+    providesButtonState: true,
+  };
+
+  function pick(def: ActionBlockDefinition): void {
+    store.requestAdd(store.rootListId());
+    store.pickAction(def);
+  }
+
+  beforeEach(() => {
+    requests = [];
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        ActionFlowStore,
+        { provide: ApiService, useValue: fakeApiService() },
+      ],
+    });
+    store = TestBed.inject(ActionFlowStore);
+    store.connect(() => undefined);
+    store.consumerSupportsStateProvider.set(true);
+    store.stateProviderRequests$.subscribe(request => requests.push(request));
+  });
+
+  it('asks the host to enable the state provider for a newly added Sonar cycle action', () => {
+    pick(sonarRotate);
+
+    const blockId = store.flows()[0].children[0].id;
+    expect(requests).toEqual([jasmine.objectContaining({
+      blockId,
+      integrationId: 'app.codebypittana.lunatic-sonar',
+      actionId: 'cycle-output',
+      checked: true,
+    })]);
+  });
+
+  it('leaves another state provider action (Spotify shuffle) off by default', () => {
+    pick(spotifyShuffle);
+
+    expect(requests).toEqual([]);
+  });
+
+  it('does not take the provider away from a block that already provides state', () => {
+    store.stateProviderBlockId.set('already-providing');
+
+    pick(sonarRotate);
+
+    expect(requests).toEqual([]);
+  });
+
+  it('does nothing where the surface cannot consume states', () => {
+    store.consumerSupportsStateProvider.set(false);
+
+    pick(sonarRotate);
+
+    expect(requests).toEqual([]);
+  });
+
+  it('does not touch an existing block: reopening or editing params never requests a toggle', () => {
+    pick(sonarRotate);
+    requests.length = 0;
+    const blockId = store.flows()[0].children[0].id;
+
+    store.toggleDisabled(blockId);
+    store.toggleDisabled(blockId);
+    store.updateBlockComment(blockId, 'note');
+
+    expect(requests).toEqual([]);
+  });
+
+  it('respects a manual opt-out: asking to stop providing is not undone by the store', () => {
+    pick(sonarRotate);
+    const blockId = store.flows()[0].children[0].id;
+    store.stateProviderBlockId.set(blockId);
+    requests.length = 0;
+
+    store.requestStateProviderToggle({
+      blockId, integrationId: 'app.codebypittana.lunatic-sonar', actionId: 'cycle-output', checked: false,
+    });
+    store.stateProviderBlockId.set(undefined);
+
+    expect(requests.map(r => r.checked)).toEqual([false]);
   });
 });
