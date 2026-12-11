@@ -52,6 +52,10 @@ export interface UiNodeRenderOptions {
   timers?: UiRenderTimers;
 }
 
+// Set by the shell on the element that holds the deck while it is idle. A mount outside that element
+// (the screensaver's own clock, a modal) keeps ticking.
+const TICKS_PAUSED_ATTRIBUTE = 'data-ticks-paused';
+
 function px(value: number | null | undefined): string {
   return value === null || value === undefined ? '' : `${value}px`;
 }
@@ -390,15 +394,29 @@ function renderInScope(
     set state(value: unknown) { componentState = value; },
   };
 
+  // A hidden page, or a surface the shell marked idle (a screensaver or a dimmed screen over the deck),
+  // shows nobody a second hand, and a tick per second per tile keeps the phone's CPU awake all night.
+  function ticksPaused(): boolean {
+    if (typeof document !== 'undefined' && document.hidden) return true;
+    for (let at: Node | null = container; at !== null; at = at.parentNode) {
+      if (at.nodeType === 1 && (at as Element).hasAttribute(TICKS_PAUSED_ATTRIBUTE)) return true;
+    }
+    return false;
+  }
+
   function scheduleTimeTick(current: UiNode, definition: UiComponentDefinition<unknown> | undefined): void {
     clearTimeTick();
 
     const period = definition?.tickPeriodMs ? definition.tickPeriodMs(current) : null;
     if (period === null || period === undefined) return;
+    if (ticksPaused()) return;
 
     timeTimer = timers.set(() => {
       timeTimer = null;
       if (root === null) return;
+      // Paused while it waited: nothing is drawn and nothing is rearmed. Whoever lifts the pause
+      // repaints the surface, which schedules the next tick from the instant it is then.
+      if (ticksPaused()) return;
       render(lastNode, lastBox, lastCross);
     }, period - (host.now() % period));
   }

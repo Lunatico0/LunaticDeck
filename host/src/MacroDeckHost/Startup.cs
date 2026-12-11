@@ -1,4 +1,5 @@
 ﻿using MacroDeckHost.Application.ThirdParty;
+using MacroDeckHost.Platform.Demand;
 using MacroDeckHost.Infrastructure.ThirdParty;
 using MacroDeckHost.Infrastructure.Backups.Storage;
 using MacroDeckHost.Infrastructure.Backups.Retention;
@@ -488,6 +489,18 @@ public class Startup
 		services.AddSingleton<ScreenSaverFallbackRecovery>();
 		services.AddSingleton<IScreenSaverUiSessionOpener, ScreenSaverUiSessionOpener>();
 		services.AddSingleton<IUiSessionVisibility, UiSessionVisibility>();
+		services.AddSingleton<IUiClientActivity>(provider
+			=> (UiSessionVisibility)provider.GetRequiredService<IUiSessionVisibility>());
+		// Music polls park while nobody consumes the music state. Integrations are built without dependency
+		// injection, so the initializer hands this gate to each IPollDemandAware one.
+		services.AddSingleton<MacroDeckHost.Platform.Demand.PollDemandGate>();
+		services.AddSingleton<IMusicPlayerDemand>(provider =>
+		{
+			var demand = new MusicPlayerDemand(provider.GetRequiredService<IUiClientActivity>(),
+				provider.GetRequiredService<IEventSubscriptionIndex>());
+			demand.Changed += provider.GetRequiredService<MacroDeckHost.Platform.Demand.PollDemandGate>().Set;
+			return demand;
+		});
 		services.AddSingleton<VideoStreamProviderRegistry>();
 		services.AddSingleton<IVideoStreamRelay, VideoStreamRelay>();
 		services.AddSingleton(new VideoStreamRelayOptions());

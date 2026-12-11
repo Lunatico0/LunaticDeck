@@ -38,6 +38,7 @@ interface OpenResponse {
 export const WIDGET_SESSION_MEMO_CAPACITY = 120;
 export const WIDGET_SESSION_CLOSE_GRACE_MS = 1000;
 export const WIDGET_PRESS_MEMORY_MS = 2000;
+export const WIDGET_WAKE_FRESH_TIMEOUT_MS = 1000;
 const MAX_REOPENS_WITHOUT_A_TREE = 3;
 
 const REMEMBERED_EVENTS: readonly string[] = ['press', 'long-press', 'double-press', 'tap'];
@@ -89,6 +90,11 @@ export class WidgetSessions {
   private readonly pendingPresses: { [widgetId: string]: PendingPress } = {};
   private pressFailureListeners: Array<() => void> = [];
   private readonly halfGestureFailures: { [widgetId: string]: number } = {};
+  private deckWidgets: readonly GridWidget[] = [];
+  private suspended = false;
+  private readonly awaitingFresh: { [widgetId: string]: true } = {};
+  private wakeTimer: unknown = null;
+  private wakeListeners: Array<() => void> = [];
 
   constructor(
     private readonly connection: SessionOpener,
@@ -104,6 +110,7 @@ export class WidgetSessions {
       if (tree !== undefined) {
         this.remember(widgetId, tree);
         this.flushPress(widgetId, sessionId, tree);
+        this.freshArrived(widgetId);
       }
     });
   }
@@ -242,11 +249,89 @@ export class WidgetSessions {
     }
   }
 
-  sync(widgets: readonly GridWidget[]): void {
+  // While the phone is idle (screensaver up, or dimmed) nobody sees the deck, so no widget stays attached:
+  // the host stops pushing every widget but the ones the screensaver draws for itself, which ride on
+  // their own session. What each widget last drew stays in the memo, so the deck is painted at once on
+  // the way back while the sessions open again.
+  setSuspended(suspended: boolean): void {
+    if (suspended === this.suspended) return;
+    this.suspended = suspended;
+    this.sync(this.deckWidgets);
+    if (suspended) {
+      this.settleWake();
+      return;
+    }
+    this.beginWake();
+  }
+
+  private isWakePending(): boolean {
+    return this.wakeTimer !== null;
+  }
+
+  // A widget whose session survived the idle already has a live tree, which kept receiving patches.
+  private beginWake(): void {
+    let waiting = false;
+    for (const widgetId in this.wanted) {
+      if (!Object.prototype.hasOwnProperty.call(this.wanted, widgetId)) continue;
+      if (this.liveTree(widgetId) !== undefined) continue;
+      this.awaitingFresh[widgetId] = true;
+      waiting = true;
+    }
+    if (!waiting) return;
+    this.wakeTimer = this.timers.set(() => this.settleWake(), WIDGET_WAKE_FRESH_TIMEOUT_MS);
+  }
+
+  private freshArrived(widgetId: string): void {
+    if (!this.awaitingFresh[widgetId]) return;
+    delete this.awaitingFresh[widgetId];
+    this.settleWhenNothingWaits();
+  }
+
+  private settleWhenNothingWaits(): void {
+    if (!this.isWakePending()) return;
+    for (const widgetId in this.awaitingFresh) {
+      if (Object.prototype.hasOwnProperty.call(this.awaitingFresh, widgetId)) return;
+    }
+    this.settleWake();
+  }
+
+  private settleWake(): void {
+    for (const widgetId in this.awaitingFresh) {
+      if (Object.prototype.hasOwnProperty.call(this.awaitingFresh, widgetId)) delete this.awaitingFresh[widgetId];
+    }
+    if (this.wakeTimer !== null) {
+      this.timers.clear(this.wakeTimer);
+      this.wakeTimer = null;
+    }
+    const listeners = this.wakeListeners;
+    this.wakeListeners = [];
+    for (let index = 0; index < listeners.length; index++) listeners[index]();
+  }
+
+  // Calls back once every widget the deck wants again has drawn a tree from a session opened since the
+  // phone woke (or could not get one, or a second went by), so the caller can hold the deck back until what
+  // it shows is the state of now and not what was last drawn before the idle. At once when nothing waits.
+  onWakeSettled(listener: () => void): void {
+    if (!this.isWakePending()) {
+      listener();
+      return;
+    }
+    this.wakeListeners.push(listener);
+  }
+
+  sync(deck: readonly GridWidget[]): void {
+    this.deckWidgets = deck;
+    const widgets: readonly GridWidget[] = this.suspended ? [] : deck;
     for (const widgetId in this.wanted) {
       if (Object.prototype.hasOwnProperty.call(this.wanted, widgetId)) delete this.wanted[widgetId];
     }
     for (let index = 0; index < widgets.length; index++) this.wanted[widgets[index].id] = true;
+    for (const widgetId in this.awaitingFresh) {
+      if (Object.prototype.hasOwnProperty.call(this.awaitingFresh, widgetId) && !this.wanted[widgetId]) {
+        delete this.awaitingFresh[widgetId];
+      }
+    }
+    this.settleWhenNothingWaits();
 
     for (const widgetId of Object.keys(this.pendingPresses)) {
       if (!this.wanted[widgetId]) this.failPress(widgetId);
@@ -292,6 +377,7 @@ export class WidgetSessions {
   }
 
   reset(): void {
+    this.settleWake();
     for (const widgetId of Object.keys(this.pendingPresses)) this.failPress(widgetId);
     for (const widgetId in this.retrying) {
       if (Object.prototype.hasOwnProperty.call(this.retrying, widgetId)) this.cancelRetry(widgetId);
@@ -347,6 +433,8 @@ export class WidgetSessions {
     }
     if (outcome === 'busy') this.retryLater(widget);
     else delete this.busyRetries[widget.id];
+    // Nothing to wait for from a widget whose session did not come up: it shows what it has.
+    if (outcome !== 'live') this.freshArrived(widget.id);
   }
 
   private retryLater(widget: GridWidget): void {

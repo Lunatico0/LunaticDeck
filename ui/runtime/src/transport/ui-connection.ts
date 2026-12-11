@@ -10,7 +10,11 @@ const TICKET_PATH = '/api/ui-websocket/tickets';
 
 const UI_PROTOCOL_VERSION = 1;
 
-const RECONNECT_DELAY_MS = 2000;
+// Doubles from 2 s up to a minute while the host stays away, and starts over once a connection is made
+// (the same curve as the Android shell's offline screen). A phone that waits a whole night for a PC
+// that is off must not dial every 2 s.
+const RECONNECT_FIRST_DELAY_MS = 2000;
+const RECONNECT_MAX_DELAY_MS = 60_000;
 
 const REGISTER_TIMEOUT_MS = 10_000;
 
@@ -29,6 +33,7 @@ export class UiConnection {
   private transport: WebSocketTransport | null = null;
   private wanted = false;
   private attempt = 0;
+  private failedDials = 0;
   private dialing = false;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly listeners: Array<(type: string, payload: unknown) => void> = [];
@@ -77,6 +82,7 @@ export class UiConnection {
 
   disconnect(): void {
     this.wanted = false;
+    this.failedDials = 0;
     this.dialing = false;
     this.clearRetry();
     if (this.transport) {
@@ -134,6 +140,7 @@ export class UiConnection {
       }
 
       this.dialing = false;
+      this.failedDials = 0;
       this.clearRetry();
       this.state.set('connected');
     } catch (error) {
@@ -186,10 +193,12 @@ export class UiConnection {
 
   private scheduleRetry(): void {
     if (!this.wanted || this.retryTimer !== null || this.transport) return;
+    const delay = Math.min(RECONNECT_FIRST_DELAY_MS * Math.pow(2, Math.min(this.failedDials, 16)), RECONNECT_MAX_DELAY_MS);
+    this.failedDials++;
     this.retryTimer = setTimeout(() => {
       this.retryTimer = null;
       this.connect();
-    }, RECONNECT_DELAY_MS);
+    }, delay);
   }
 
   private clearRetry(): void {

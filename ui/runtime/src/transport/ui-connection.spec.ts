@@ -213,6 +213,57 @@ describe('UiConnection', () => {
     connection.disconnect();
   });
 
+  it('waits twice as long after every failed attempt, up to a minute', async () => {
+    stubTicket(503);
+    const connection = build();
+    connection.connect();
+    await settle();
+    expect(ticketCalls.length).toBe(1);
+
+    let expected = 1;
+    for (const wait of [2000, 4000, 8000, 16_000, 32_000, 60_000, 60_000]) {
+      jasmine.clock().tick(wait - 1);
+      await settle();
+      expect(ticketCalls.length).toBe(expected);
+
+      jasmine.clock().tick(1);
+      await settle();
+      expected++;
+      expect(ticketCalls.length).toBe(expected);
+    }
+    connection.disconnect();
+  });
+
+  it('starts again from two seconds once a connection has been made', async () => {
+    stubTicket(503);
+    const connection = build();
+    connection.connect();
+    await settle();
+    jasmine.clock().tick(2000);
+    await settle();
+    jasmine.clock().tick(4000);
+    await settle();
+    expect(ticketCalls.length).toBe(3);
+
+    stubTicket();
+    jasmine.clock().tick(8000);
+    await settle();
+    FakeWebSocket.instances[0].handshake();
+    await settle();
+    FakeWebSocket.instances[0].answerPending();
+    await settle();
+    expect(connection.state.get()).toBe('connected');
+
+    FakeWebSocket.instances[0].close();
+    jasmine.clock().tick(1999);
+    await settle();
+    expect(FakeWebSocket.instances.length).toBe(1);
+    jasmine.clock().tick(1);
+    await settle();
+    expect(FakeWebSocket.instances.length).toBe(2);
+    connection.disconnect();
+  });
+
   it('stops retrying when the hook takes ownership of the refused connection', async () => {
     stubTicket(401);
     let refused = 0;

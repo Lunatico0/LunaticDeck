@@ -4,6 +4,7 @@ import {
   WIDGET_PRESS_MEMORY_MS,
   WIDGET_SESSION_CLOSE_GRACE_MS,
   WIDGET_SESSION_MEMO_CAPACITY,
+  WIDGET_WAKE_FRESH_TIMEOUT_MS,
   WidgetSessions,
 } from './widget-sessions';
 
@@ -357,6 +358,133 @@ describe('WidgetSessions', () => {
     await settle();
 
     expect(connection.calls.filter(c => c.type === 'OpenWidgetUiSession').length).toBe(1);
+  });
+
+  describe('while the phone is idle', () => {
+    it('closes every deck session but keeps what each widget drew, and opens them again on return', async () => {
+      sessions.sync([widget('w1'), widget('w2')]);
+      await settle();
+      store.treeUpdated('s1', 1, tree('Clock'));
+      store.treeUpdated('s2', 1, tree('Music'));
+      sessions.treeFor('w1');
+
+      sessions.setSuspended(true);
+      clock.advance(WIDGET_SESSION_CLOSE_GRACE_MS);
+      await settle();
+
+      expect(closes().map(call => call.payload)).toEqual([['s1'], ['s2']]);
+      expect(sessions.isDisplayed('w1')).toBeFalse();
+      expect(sessions.treeFor('w1')).toBeDefined();
+      expect(sessions.treeFor('w2')).toBeDefined();
+
+      sessions.setSuspended(false);
+      await settle();
+
+      expect(connection.opens()).toBe(4);
+      expect(sessions.isDisplayed('w1')).toBeTrue();
+      expect(sessions.treeFor('w1')).toBeDefined();
+    });
+
+    it('opens nothing for a deck change that happens meanwhile, and attaches it on return', async () => {
+      sessions.setSuspended(true);
+
+      sessions.sync([widget('w1')]);
+      await settle();
+      expect(connection.opens()).toBe(0);
+
+      sessions.setSuspended(false);
+      await settle();
+      expect(connection.opens()).toBe(1);
+    });
+
+    describe('on the way back', () => {
+      const wakeUp = async (...ids: string[]) => {
+        sessions.sync(ids.map(widget));
+        await settle();
+        ids.forEach((_, index) => store.treeUpdated(`s${index + 1}`, 1, tree('old')));
+        sessions.setSuspended(true);
+        clock.advance(WIDGET_SESSION_CLOSE_GRACE_MS);
+        await settle();
+        sessions.setSuspended(false);
+        await settle();
+      };
+
+      it('reports the deck settled only once every reopened widget delivered a fresh tree', async () => {
+        await wakeUp('w1', 'w2');
+        const settled = jasmine.createSpy('settled');
+
+        sessions.onWakeSettled(settled);
+        expect(settled).not.toHaveBeenCalled();
+
+        store.treeUpdated('s3', 1, tree('new'));
+        expect(settled).not.toHaveBeenCalled();
+
+        store.treeUpdated('s4', 1, tree('new'));
+        expect(settled).toHaveBeenCalledTimes(1);
+      });
+
+      it('stops waiting after the cap and shows what there is', async () => {
+        await wakeUp('w1');
+        const settled = jasmine.createSpy('settled');
+        sessions.onWakeSettled(settled);
+
+        clock.advance(WIDGET_WAKE_FRESH_TIMEOUT_MS - 1);
+        expect(settled).not.toHaveBeenCalled();
+
+        clock.advance(1);
+        expect(settled).toHaveBeenCalledTimes(1);
+      });
+
+      it('does not wait for a widget whose session the host refused', async () => {
+        sessions.sync([widget('w1')]);
+        await settle();
+        store.treeUpdated('s1', 1, tree('old'));
+        sessions.setSuspended(true);
+        clock.advance(WIDGET_SESSION_CLOSE_GRACE_MS);
+        await settle();
+        connection.accept = false;
+        sessions.setSuspended(false);
+        const settled = jasmine.createSpy('settled');
+        sessions.onWakeSettled(settled);
+        await settle();
+
+        expect(settled).toHaveBeenCalledTimes(1);
+      });
+
+      it('calls back at once when nothing needs a fresh state', async () => {
+        const settled = jasmine.createSpy('settled');
+        sessions.onWakeSettled(settled);
+        expect(settled).toHaveBeenCalledTimes(1);
+      });
+
+      it('has nothing to wait for when it woke before the close was due', async () => {
+        sessions.sync([widget('w1')]);
+        await settle();
+        store.treeUpdated('s1', 1, tree('live'));
+        sessions.setSuspended(true);
+        sessions.setSuspended(false);
+        const settled = jasmine.createSpy('settled');
+
+        sessions.onWakeSettled(settled);
+
+        expect(settled).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    it('keeps the sessions of a phone that woke up before the close was due', async () => {
+      sessions.sync([widget('w1')]);
+      await settle();
+      store.treeUpdated('s1', 1, tree('Clock'));
+
+      sessions.setSuspended(true);
+      clock.advance(WIDGET_SESSION_CLOSE_GRACE_MS - 1);
+      sessions.setSuspended(false);
+      clock.advance(WIDGET_SESSION_CLOSE_GRACE_MS);
+      await settle();
+
+      expect(closes().length).toBe(0);
+      expect(connection.opens()).toBe(1);
+    });
   });
 
   it('closes the session of a widget that has left the deck', async () => {

@@ -38,6 +38,7 @@ public sealed class MusicPlayerStateBroadcastBackgroundService : HostReadyBackgr
 	private readonly IMusicPlayerStateNotifier _notifier;
 	private readonly IMusicPlayerVariants _variants;
 	private readonly IVariablePollingInvalidationSignal? _variableInvalidation;
+	private readonly IMusicPlayerDemand? _demand;
 	private readonly ILogger _logger;
 	private readonly TimeSpan _interval;
 
@@ -56,6 +57,14 @@ public sealed class MusicPlayerStateBroadcastBackgroundService : HostReadyBackgr
 	private int _consecutiveEmptyTicks;
 	private int _ticksUntilResync = ResyncTicks;
 
+	// Completed when the demand flips to true, so the loop reads and broadcasts at once instead of waiting
+	// for the next interval. Replaced by the loop each time it is consumed.
+	private volatile TaskCompletionSource _resume = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+	// Set on that same flip: the first tick after a pause rebroadcasts even an unchanged state, because
+	// clients that woke up cannot know what was sent while they were resting.
+	private volatile bool _resyncOnResume;
+
 	public MusicPlayerStateBroadcastBackgroundService(
 		IHostApplicationLifetime lifetime,
 		IMusicPlayerRegistry registry,
@@ -69,7 +78,8 @@ public sealed class MusicPlayerStateBroadcastBackgroundService : HostReadyBackgr
 		ILogger logger,
 		TimeSpan? failureSummaryInterval = null,
 		TimeSpan? pollInterval = null,
-		IVariablePollingInvalidationSignal? variableInvalidation = null)
+		IVariablePollingInvalidationSignal? variableInvalidation = null,
+		IMusicPlayerDemand? demand = null)
 		: base(lifetime)
 	{
 		_registry = registry;
@@ -84,6 +94,23 @@ public sealed class MusicPlayerStateBroadcastBackgroundService : HostReadyBackgr
 		_logger = logger.ForContext<MusicPlayerStateBroadcastBackgroundService>();
 		_failureSummaryInterval = failureSummaryInterval;
 		_interval = pollInterval ?? _defaultInterval;
+		_demand = demand;
+		if (_demand is not null)
+		{
+			// The demand is a singleton that lives as long as this service, so nothing needs unsubscribing.
+			_demand.Changed += OnDemandChanged;
+		}
+	}
+
+	private void OnDemandChanged(bool demanded)
+	{
+		if (!demanded)
+		{
+			return;
+		}
+
+		_resyncOnResume = true;
+		_resume.TrySetResult();
 	}
 
 	protected override async Task ExecuteWhenReady(CancellationToken stoppingToken)
@@ -97,8 +124,13 @@ public sealed class MusicPlayerStateBroadcastBackgroundService : HostReadyBackgr
 			while (!stoppingToken.IsCancellationRequested)
 			{
 				tick ??= timer.WaitForNextTickAsync(stoppingToken).AsTask();
-				var completed = await Task.WhenAny(tick, _pollNudge.Due);
-				if (completed == tick)
+				var resume = _resume;
+				var completed = await Task.WhenAny(tick, _pollNudge.Due, resume.Task);
+				if (completed == resume.Task)
+				{
+					_resume = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+				}
+				else if (completed == tick)
 				{
 					if (!await tick)
 					{
@@ -138,6 +170,19 @@ public sealed class MusicPlayerStateBroadcastBackgroundService : HostReadyBackgr
 
 	internal async Task Tick(CancellationToken ct)
 	{
+		// Nobody is looking: no read, no event, no broadcast. This check is the only work a resting host
+		// does here, and it reads memory only. The Spotify poll parks on the same answer.
+		if (_demand is not null && !_demand.Evaluate())
+		{
+			return;
+		}
+
+		if (_resyncOnResume)
+		{
+			_resyncOnResume = false;
+			_ticksUntilResync = 0;
+		}
+
 		var resync = --_ticksUntilResync <= 0;
 		if (resync)
 		{

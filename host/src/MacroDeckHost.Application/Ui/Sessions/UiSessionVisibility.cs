@@ -18,13 +18,51 @@ public interface IUiSessionVisibility
 	IDisposable SubscribeAttached(string sessionId, Action callback);
 }
 
-public sealed class UiSessionVisibility : IUiSessionVisibility
+/// <summary>Whether any client at all is awake, for work that serves clients in general rather than one
+/// session (the music player poll).</summary>
+public interface IUiClientActivity
+{
+	/// <summary>True when some attached connection is not resting. A connection resting on the screensaver
+	/// named <paramref name="awakeScreenSaverId" /> still counts: that screensaver consumes the data.</summary>
+	bool AnyClientAwake(string? awakeScreenSaverId = null);
+
+	/// <summary>Raised when a client may have become awake: a connection attached, or a screensaver ended.
+	/// A client leaving raises nothing, so a poller re-checks <see cref="AnyClientAwake" /> on its own tick
+	/// to notice that.</summary>
+	event Action? MayHaveWoken;
+}
+
+public sealed class UiSessionVisibility : IUiSessionVisibility, IUiClientActivity
 {
 	private readonly UiSessionRegistry _registry;
 
 	public UiSessionVisibility(UiSessionRegistry registry)
 	{
 		_registry = registry;
+		// The registry is a singleton that lives as long as this one, so nothing needs unsubscribing.
+		_registry.Attached += _ => MayHaveWoken?.Invoke();
+		_registry.Ended += (_, args) =>
+		{
+			if (args.Session.Surface.Kind == UiSurfaceKinds.ScreenSaver)
+			{
+				MayHaveWoken?.Invoke();
+			}
+		};
+	}
+
+	public event Action? MayHaveWoken;
+
+	public bool AnyClientAwake(string? awakeScreenSaverId = null)
+	{
+		foreach (var connection in _registry.AttachedConnectionIds())
+		{
+			if (!IsResting(connection) || RestsOn(connection, awakeScreenSaverId))
+			{
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	public bool IsVisible(string sessionId)
@@ -106,6 +144,31 @@ public sealed class UiSessionVisibility : IUiSessionVisibility
 			if (other is not null
 			    && other.Surface.Kind == UiSurfaceKinds.ScreenSaver
 			    && other.State is not (UiSessionState.Closed or UiSessionState.Invalidated))
+			{
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private bool RestsOn(string connectionId, string? screenSaverId)
+	{
+		if (screenSaverId is null)
+		{
+			return false;
+		}
+
+		foreach (var id in _registry.SessionIdsFor(connectionId))
+		{
+			var other = _registry.Find(id);
+
+			if (other is not null
+			    && other.Surface.Kind == UiSurfaceKinds.ScreenSaver
+			    && other.State is not (UiSessionState.Closed or UiSessionState.Invalidated)
+			    && other.Surface.Attributes.TryGetValue(UiScreenSaverSurfaceAttributes.ScreenSaverId, out var value)
+			    && value.ValueKind == System.Text.Json.JsonValueKind.String
+			    && string.Equals(value.GetString(), screenSaverId, StringComparison.Ordinal))
 			{
 				return true;
 			}

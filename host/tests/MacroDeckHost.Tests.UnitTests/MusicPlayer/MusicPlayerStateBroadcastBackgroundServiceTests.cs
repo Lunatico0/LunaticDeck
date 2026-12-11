@@ -487,7 +487,8 @@ internal sealed class MusicPlayerStateBroadcastBackgroundServiceTests
 		IMusicPlayerInstancesSnapshot? instancesSnapshot = null,
 		IMusicPlayerStateNotifier? notifier = null,
 		IMusicPlayerVariants? variants = null,
-		IVariablePollingInvalidationSignal? variableInvalidation = null)
+		IVariablePollingInvalidationSignal? variableInvalidation = null,
+		IMusicPlayerDemand? demand = null)
 	{
 		return new MusicPlayerStateBroadcastBackgroundService(new StartedHostLifetime(),
 			registry,
@@ -500,7 +501,112 @@ internal sealed class MusicPlayerStateBroadcastBackgroundServiceTests
 			variants ?? new MusicPlayerVariants(new NeverNudge()),
 			logger ?? SilentLogger(),
 			pollInterval: pollInterval,
-			variableInvalidation: variableInvalidation);
+			variableInvalidation: variableInvalidation,
+			demand: demand);
+	}
+
+	[Test]
+	public async Task While_nobody_is_demanding_the_state_nothing_is_read_or_broadcast()
+	{
+		var registry = new FakeMusicPlayerRegistry();
+		var player = registry.Add("spotify::a", "Spotify");
+		player.State = Playing("Song");
+		var transport = new RecordingUiTransport();
+		var demand = new FakeDemand(false);
+		var service = CreateService(registry, transport, demand: demand, pollInterval: TimeSpan.FromMilliseconds(20));
+
+		await service.StartAsync(CancellationToken.None);
+		try
+		{
+			// Many intervals go by: a resting host only re-checks the answer.
+			await Task.Delay(300);
+		}
+		finally
+		{
+			await service.StopAsync(CancellationToken.None);
+		}
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(player.Polls, Is.Zero);
+			Assert.That(transport.Broadcasts, Is.Empty);
+			Assert.That(demand.Evaluations, Is.GreaterThan(1), "the tick keeps asking, which is memory only");
+		});
+	}
+
+	[Test]
+	public async Task A_client_waking_up_reads_and_broadcasts_at_once_without_waiting_for_the_interval()
+	{
+		var registry = new FakeMusicPlayerRegistry();
+		var player = registry.Add("spotify::a", "Spotify");
+		player.State = Playing("Song");
+		var transport = new RecordingUiTransport();
+		var demand = new FakeDemand(false);
+		var service = CreateService(registry, transport, demand: demand, pollInterval: TimeSpan.FromSeconds(60));
+
+		await service.StartAsync(CancellationToken.None);
+		try
+		{
+			await Task.Delay(100);
+			Assert.That(player.Polls, Is.Zero);
+
+			player.State = Playing("Song after four others");
+			demand.Set(true);
+			await WaitFor(() => StateBroadcasts(transport).Any(s => s.State.TrackName == "Song after four others"));
+		}
+		finally
+		{
+			await service.StopAsync(CancellationToken.None);
+		}
+	}
+
+	[Test]
+	public async Task The_first_tick_after_a_pause_rebroadcasts_even_an_unchanged_state()
+	{
+		var registry = new FakeMusicPlayerRegistry();
+		var player = registry.Add("spotify::a", "Spotify");
+		player.State = Playing("Song");
+		var transport = new RecordingUiTransport();
+		var demand = new FakeDemand(true);
+		var service = CreateService(registry, transport, demand: demand, pollInterval: TimeSpan.FromSeconds(60));
+
+		await service.StartAsync(CancellationToken.None);
+		try
+		{
+			await WaitFor(() => StateBroadcasts(transport).Count == 1);
+
+			demand.Set(false);
+			demand.Set(true);
+			await WaitFor(() => StateBroadcasts(transport).Count == 2);
+		}
+		finally
+		{
+			await service.StopAsync(CancellationToken.None);
+		}
+	}
+
+	private sealed class FakeDemand(bool initial) : IMusicPlayerDemand
+	{
+		private int _evaluations;
+
+		public bool IsDemanded { get; private set; } = initial;
+
+		public int Evaluations => Volatile.Read(ref _evaluations);
+
+		public event Action<bool>? Changed;
+
+		public bool Evaluate()
+		{
+			Interlocked.Increment(ref _evaluations);
+
+			return IsDemanded;
+		}
+
+		public void Set(bool demanded)
+		{
+			IsDemanded = demanded;
+			Changed?.Invoke(demanded);
+		}
 	}
 
 	private sealed class NeverNudge : IMusicPlayerPollNudge

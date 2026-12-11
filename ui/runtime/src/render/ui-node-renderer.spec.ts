@@ -2284,6 +2284,46 @@ describe('widget clock ticking', () => {
     expect(clock.pendingCount()).toBe(0);
   });
 
+  it('does not schedule a tick under a surface that paused them, and ticks again once it is released', () => {
+    const clock = fakeClock('2026-01-02T03:04:05.400Z');
+    container.setAttribute('data-ticks-paused', '');
+    const handle = mountAt(clock, digital({ seconds: true }));
+
+    expect(clock.pendingCount()).toBe(0);
+
+    container.removeAttribute('data-ticks-paused');
+    clock.advanceTo('2026-01-02T03:04:09.400Z');
+    handle.update(digital({ seconds: true }), { width: 100, height: 100 }, null);
+
+    expect(shown()).toBe('3:04:09');
+    expect(clock.pendingCount()).toBe(1);
+  });
+
+  it('does not schedule a tick while the page is hidden', () => {
+    const clock = fakeClock('2026-01-02T03:04:05.400Z');
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+    try {
+      mountAt(clock, digital({ seconds: true }));
+
+      expect(clock.pendingCount()).toBe(0);
+    } finally {
+      delete (document as { hidden?: boolean }).hidden;
+    }
+  });
+
+  it('lets a tick that was already due when the surface paused fall without drawing or rearming', () => {
+    const clock = fakeClock('2026-01-02T03:04:05.400Z');
+    mountAt(clock, digital({ seconds: true }));
+    expect(clock.pendingCount()).toBe(1);
+
+    container.setAttribute('data-ticks-paused', '');
+    clock.advanceTo('2026-01-02T03:04:08.400Z');
+
+    expect(shown()).toBe('3:04:05');
+    expect(clock.pendingCount()).toBe(0);
+    container.removeAttribute('data-ticks-paused');
+  });
+
   it('ticks a clock nested inside a tree the same way', () => {
     const clock = fakeClock('2026-01-02T03:04:05.400Z');
     mountAt(clock, node('ui.stack', {}, [digital({ seconds: true })]), 200, 100);

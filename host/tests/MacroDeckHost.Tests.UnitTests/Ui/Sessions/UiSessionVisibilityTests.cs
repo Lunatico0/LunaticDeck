@@ -1,4 +1,6 @@
+using System.Text.Json;
 using MacroDeck.Ui.Model.Surfaces;
+using MacroDeckHost.Application.ScreenSavers;
 using MacroDeckHost.Application.Ui.Sessions;
 
 namespace MacroDeckHost.Tests.UnitTests.Ui.Sessions;
@@ -145,6 +147,96 @@ public class UiSessionVisibilityTests
 		_registry.Attach(WidgetSession, "conn-1", Device);
 
 		Assert.That(raised, Is.Zero);
+	}
+
+	[Test]
+	public void No_client_is_awake_without_any_attached_connection()
+	{
+		Assert.That(_visibility.AnyClientAwake(), Is.False);
+	}
+
+	[Test]
+	public void A_connection_on_a_normal_session_is_an_awake_client()
+	{
+		_registry.Attach(WidgetSession, "conn-1", Device);
+
+		Assert.That(_visibility.AnyClientAwake(), Is.True);
+	}
+
+	[Test]
+	public void A_client_resting_on_a_screensaver_is_not_awake()
+	{
+		_registry.Attach(WidgetSession, "conn-1", Device);
+		CreateRest(RestSession, BuiltInScreenSavers.LunaticRest);
+		_registry.Attach(RestSession, "conn-1", Device);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(_visibility.AnyClientAwake(), Is.False);
+			Assert.That(_visibility.AnyClientAwake(BuiltInScreenSavers.NowPlaying), Is.False,
+				"the rest screen shows no music, so it is not a consumer");
+		});
+	}
+
+	[Test]
+	public void A_client_resting_on_the_named_screensaver_counts_as_awake()
+	{
+		_registry.Attach(WidgetSession, "conn-1", Device);
+		CreateRest(RestSession, BuiltInScreenSavers.NowPlaying);
+		_registry.Attach(RestSession, "conn-1", Device);
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(_visibility.AnyClientAwake(), Is.False, "it still rests for everyone else");
+			Assert.That(_visibility.AnyClientAwake(BuiltInScreenSavers.NowPlaying), Is.True);
+		});
+	}
+
+	[Test]
+	public void One_awake_client_is_enough_when_another_rests()
+	{
+		_registry.Attach(WidgetSession, "conn-1", Device);
+		_registry.Attach(WidgetSession, "conn-2", Device);
+		CreateRest(RestSession, BuiltInScreenSavers.LunaticRest);
+		_registry.Attach(RestSession, "conn-1", Device);
+
+		Assert.That(_visibility.AnyClientAwake(), Is.True);
+	}
+
+	[Test]
+	public void The_wake_signal_is_raised_on_an_attach_and_on_the_end_of_a_screensaver_only()
+	{
+		var raised = 0;
+		_visibility.MayHaveWoken += () => raised++;
+		CreateRest(RestSession, BuiltInScreenSavers.LunaticRest);
+
+		_registry.Attach(WidgetSession, "conn-1", Device);
+		_registry.Attach(RestSession, "conn-1", Device);
+		Assert.That(raised, Is.EqualTo(2));
+
+		_registry.TryClose(RestSession, "awake");
+		Assert.That(raised, Is.EqualTo(3));
+
+		_registry.TryClose(WidgetSession, "closed");
+		Assert.That(raised, Is.EqualTo(3), "the end of a normal session wakes nobody");
+	}
+
+	private void CreateRest(string sessionId, string screenSaverId)
+	{
+		var outcome = _registry.Create(sessionId,
+			"provider-" + UiSurfaceKinds.ScreenSaver,
+			new UiSurface
+			{
+				Kind = UiSurfaceKinds.ScreenSaver,
+				SessionMode = UiSessionModes.Shared,
+				Attributes = new Dictionary<string, JsonElement>(StringComparer.Ordinal)
+				{
+					[UiScreenSaverSurfaceAttributes.ScreenSaverId] = JsonSerializer.SerializeToElement(screenSaverId)
+				}
+			},
+			Device);
+
+		Assert.That(outcome.Accepted, Is.True);
 	}
 
 	private void Create(string sessionId, string kind, string owner)

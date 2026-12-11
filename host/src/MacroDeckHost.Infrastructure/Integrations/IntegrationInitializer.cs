@@ -16,6 +16,7 @@ using MacroDeckHost.Application.Variables;
 using MacroDeckHost.Infrastructure.Adb;
 using MacroDeckHost.Infrastructure.Variables;
 using MacroDeckHost.Infrastructure.Widgets;
+using MacroDeckHost.Platform.Demand;
 using MacroDeckHost.Application.Variables.Colors;
 using MacroDeckHost.Application.Weather;
 using MacroDeckHost.Application.Widgets;
@@ -196,6 +197,21 @@ public sealed class IntegrationInitializer
 	public void BindGateways(IIntegration integration)
 	{
 		IntegrationGatewayBinder.Bind(integration, _calendarServices, _emailServices);
+		BindDemandGate(integration);
+	}
+
+	private void BindDemandGate(IIntegration integration)
+	{
+		if (integration is not IPollDemandAware aware)
+		{
+			return;
+		}
+
+		using var scope = _serviceScopeFactory.CreateScope();
+		if (scope.ServiceProvider.GetService<PollDemandGate>() is { } gate)
+		{
+			aware.UseDemandGate(gate);
+		}
 	}
 
 	public async Task<IntegrationInitializationOutcome> InitializeAsync(

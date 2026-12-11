@@ -1,6 +1,7 @@
 import { ClientAppStrings, ClientAppStringsDefaults } from '@macro-deck/runtime';
 import { Client } from './client';
 import { startNetworkWatch } from './network-watch';
+import { notification, recordingRequest } from './notification-fixtures';
 import { WidgetSessions } from './widget-sessions';
 
 interface Call {
@@ -284,6 +285,79 @@ describe('Client', () => {
 
       expect(host.bodyOf('/api/auth/login')).not.toEqual(
         jasmine.objectContaining({ stayLoggedIn: jasmine.anything() }));
+    });
+
+    describe('while the phone is idle', () => {
+      const deliver = (client: Client, type: string, body: unknown): void =>
+        (client as unknown as { onNotification(type: string, payload: unknown): void }).onNotification(type, body);
+
+      it('does not take notification events, whatever the kind', () => {
+        const client = build();
+        client.setIdle(true);
+
+        deliver(client, 'NotificationShownEvent', { notification: notification({ id: 'a' }) });
+        deliver(client, 'NotificationUpdatedEvent', { notification: notification({ id: 'a', title: 'New' }) });
+        deliver(client, 'ActiveNotificationsEvent', { notifications: [notification({ id: 'b' })] });
+
+        expect(client.notifications.store.list()).toEqual([]);
+      });
+
+      it('does not take a close either, so the wake-up snapshot is the only truth', () => {
+        const client = build();
+        deliver(client, 'NotificationShownEvent', { notification: notification({ id: 'a' }) });
+        client.setIdle(true);
+
+        deliver(client, 'NotificationClosedEvent', { id: 'a', revision: 2, reason: 'programmatic' });
+
+        expect(client.notifications.store.get('a')).toBeDefined();
+      });
+
+      it('asks the host for the notifications standing now when it wakes', async () => {
+        const client = build();
+        const wire = recordingRequest();
+        const request = spyOn(client.connection, 'request').and.callFake(wire.request as never);
+        spyOn(client.connection.state, 'get').and.returnValue('connected');
+        client.setIdle(true);
+        expect(request).not.toHaveBeenCalled();
+
+        client.setIdle(false);
+        await settle();
+
+        expect(request.calls.allArgs()).toEqual([['GetActiveNotifications', []]]);
+      });
+
+      it('keeps taking the trees and patches of sessions, which is how the screensaver is drawn', () => {
+        const client = build();
+        client.setIdle(true);
+
+        deliver(client, 'UiSessionTreeUpdatedEvent', {
+          sessionId: 'ss1',
+          revision: 1,
+          tree: { revision: 1, surface: 'screensaver', root: { id: 'root', type: 'ui.text', properties: { text: 'Rest' } } },
+        });
+
+        expect(client.sessions.has('ss1')).toBeTrue();
+      });
+
+      it('takes notification events again once awake', () => {
+        const client = build();
+        client.setIdle(true);
+        client.setIdle(false);
+
+        deliver(client, 'NotificationShownEvent', { notification: notification({ id: 'a' }) });
+
+        expect(client.notifications.store.get('a')).toBeDefined();
+      });
+    });
+
+    it('tells the host it watches no variables, since the web client reads none', async () => {
+      const client = build();
+      const request = spyOn(client.connection, 'request').and.returnValue(Promise.resolve(undefined as never));
+
+      client.connection.state.set('connected');
+      await settle();
+
+      expect(request.calls.allArgs()).toContain(['WatchVariables', [[]]]);
     });
 
     it('reaches the deck once the host has answered', async () => {

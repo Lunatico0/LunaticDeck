@@ -4,6 +4,7 @@ using MacroDeckHost.Application.Plugins;
 using MacroDeckHost.Application.Services;
 using MacroDeckHost.Application.Variables;
 using MacroDeckHost.Infrastructure.Integrations;
+using MacroDeckHost.Platform.Demand;
 using MacroDeckHost.Infrastructure.Notifications;
 using MacroDeckHost.Domain.Entities;
 using MacroDeckHost.Application.Calendar;
@@ -33,6 +34,20 @@ internal sealed class IntegrationGatewayBinderTests
 		IntegrationGatewayBinder.Bind(integration, gateway);
 
 		Assert.That(integration.ReceivedGateway, Is.SameAs(gateway));
+	}
+
+	[Test]
+	public void BindGateways_hands_the_demand_gate_to_an_integration_that_is_aware_of_it()
+	{
+		var gate = new PollDemandGate();
+		using var serviceProvider = new ServiceCollection().AddSingleton(gate).BuildServiceProvider();
+		var initializer = CreateInitializer(CreateGateway(), serviceProvider);
+		var aware = new DemandAwareIntegration();
+
+		initializer.BindGateways(aware);
+		initializer.BindGateways(new PlainRecordingIntegration());
+
+		Assert.That(aware.ReceivedGate, Is.SameAs(gate));
 	}
 
 	[Test]
@@ -402,6 +417,22 @@ internal sealed class IntegrationGatewayBinderTests
 		{
 			return true;
 		}
+	}
+
+	private sealed class DemandAwareIntegration : IIntegration, IPollDemandAware
+	{
+		public string Id => "test.demand-aware";
+		public LocalizedText Name => "Demand aware";
+		public string Version => "1.0.0";
+		public bool IsInitialized => false;
+		public IReadOnlyList<IActionDefinition> Actions => [];
+		public PollDemandGate? ReceivedGate { get; private set; }
+
+		public void UseDemandGate(PollDemandGate gate) => ReceivedGate = gate;
+
+		public Task InitializeAsync(IIntegrationContext context) => Task.CompletedTask;
+
+		public Task ShutdownAsync() => Task.CompletedTask;
 	}
 
 	private sealed class PlainRecordingIntegration : IIntegration

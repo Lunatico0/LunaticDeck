@@ -1,3 +1,4 @@
+using MacroDeckHost.Platform.Demand;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
@@ -82,6 +83,7 @@ internal sealed class SpotifyMusicPlayer : ICatalogMusicPlayer, IMusicPlayerDevi
 
 	private readonly TimeProvider _time;
 	private readonly bool _autonomousPolling;
+	private readonly PollDemandGate? _demandGate;
 	private readonly SemaphoreSlim _pollGate = new(1, 1);
 	private readonly Lock _pollControl = new();
 	private readonly Lock _lifecycle = new();
@@ -111,6 +113,14 @@ internal sealed class SpotifyMusicPlayer : ICatalogMusicPlayer, IMusicPlayerDevi
 	private Task? _disconnectTask;
 	private TaskCompletionSource<MusicPlayerState>? _manualRefreshWaiter;
 	private bool _immediatePollPending;
+
+	// True from the moment the poll loop parks because the gate is closed until a poll completes with the
+	// gate open again. While it is set the cached state may be arbitrarily old, so GetStateAsync refreshes
+	// instead of serving it.
+	private volatile bool _parked;
+	private TaskCompletionSource<MusicPlayerState>? _resumeRead;
+
+	internal bool IsParked => _parked;
 	private int _actionFollowUpsRemaining;
 	private int _transientPollFailure;
 
@@ -122,7 +132,8 @@ internal sealed class SpotifyMusicPlayer : ICatalogMusicPlayer, IMusicPlayerDevi
 		TimeSpan? rateLimitPause = null,
 		SpotifyApiLimitStore? limitStore = null,
 		TimeProvider? timeProvider = null,
-		bool autonomousPolling = false)
+		bool autonomousPolling = false,
+		PollDemandGate? pollGate = null)
 	{
 		_logger = logger ?? IntegrationLog.For<SpotifyMusicPlayer>(SpotifyIntegration.IntegrationId);
 		_stateReadFailures = new FailureEpisodeTracker(failureSummaryInterval);
@@ -133,6 +144,7 @@ internal sealed class SpotifyMusicPlayer : ICatalogMusicPlayer, IMusicPlayerDevi
 		_limitStore = limitStore;
 		_time = timeProvider ?? TimeProvider.System;
 		_autonomousPolling = autonomousPolling;
+		_demandGate = pollGate;
 	}
 
 	private readonly Lock _savedLock = new();
@@ -245,6 +257,12 @@ internal sealed class SpotifyMusicPlayer : ICatalogMusicPlayer, IMusicPlayerDevi
 			Resume(openLimit);
 			if (_autonomousPolling)
 			{
+				_parked = false;
+				if (_demandGate is not null)
+				{
+					_demandGate.Opened += OnPollGateOpened;
+				}
+
 				var pollCts = new CancellationTokenSource();
 				_pollCts = pollCts;
 				_pollTask = PollLoopAsync(pollCts.Token);
@@ -325,6 +343,12 @@ internal sealed class SpotifyMusicPlayer : ICatalogMusicPlayer, IMusicPlayerDevi
 						_entryId);
 				}
 
+				if (_demandGate is not null)
+				{
+					_demandGate.Opened -= OnPollGateOpened;
+				}
+
+				_parked = false;
 				_pollCts = null;
 				_pollTask = null;
 				_client = null;
@@ -373,7 +397,44 @@ internal sealed class SpotifyMusicPlayer : ICatalogMusicPlayer, IMusicPlayerDevi
 
 	public Task<MusicPlayerState> GetStateAsync(CancellationToken cancellationToken = default)
 	{
-		return _autonomousPolling ? Task.FromResult(CurrentState) : ExecutePollAsync(cancellationToken);
+		if (!_autonomousPolling)
+		{
+			return ExecutePollAsync(cancellationToken);
+		}
+
+		// Right after the loop parked and the gate reopened, the cache is as old as the park: wait for the
+		// read that the reopening started instead of showing it.
+		if (!_parked || _demandGate is not { IsOpen: true })
+		{
+			return Task.FromResult(CurrentState);
+		}
+
+		TaskCompletionSource<MusicPlayerState>? resumeRead;
+		lock (_pollControl)
+		{
+			resumeRead = _resumeRead;
+		}
+
+		// Share the read the reopening already started: asking again would cost a second request.
+		return resumeRead is null
+			? RefreshStateAsync(cancellationToken)
+			: resumeRead.Task.WaitAsync(cancellationToken);
+	}
+
+	private void OnPollGateOpened()
+	{
+		lock (_pollControl)
+		{
+			if (!_parked)
+			{
+				return;
+			}
+
+			_resumeRead = _manualRefreshWaiter ??=
+				new TaskCompletionSource<MusicPlayerState>(TaskCreationOptions.RunContinuationsAsynchronously);
+			_immediatePollPending = true;
+			_pollDelayWake?.Cancel();
+		}
 	}
 
 	internal Task<MusicPlayerState> RefreshStateAsync(CancellationToken cancellationToken = default)
@@ -403,7 +464,7 @@ internal sealed class SpotifyMusicPlayer : ICatalogMusicPlayer, IMusicPlayerDevi
 			var delay = TimeSpan.Zero;
 			while (!cancellationToken.IsCancellationRequested)
 			{
-				if (delay > TimeSpan.Zero)
+				if (delay > TimeSpan.Zero || delay == Timeout.InfiniteTimeSpan)
 				{
 					await DelayOrWakeAsync(delay, cancellationToken);
 				}
@@ -427,9 +488,24 @@ internal sealed class SpotifyMusicPlayer : ICatalogMusicPlayer, IMusicPlayerDevi
 					manualRefresh?.TrySetException(ex);
 					throw;
 				}
+				finally
+				{
+					lock (_pollControl)
+					{
+						if (ReferenceEquals(_resumeRead, manualRefresh))
+						{
+							_resumeRead = null;
+						}
+					}
+				}
 
 				lock (_pollControl)
 				{
+					if (_demandGate is null || _demandGate.IsOpen)
+					{
+						_parked = false;
+					}
+
 					if (_immediatePollPending)
 					{
 						_immediatePollPending = false;
@@ -439,6 +515,12 @@ internal sealed class SpotifyMusicPlayer : ICatalogMusicPlayer, IMusicPlayerDevi
 					{
 						_actionFollowUpsRemaining--;
 						delay = SpotifyPollSchedule.ActionFollowUpInterval;
+					}
+					else if (_demandGate is { IsOpen: false })
+					{
+						// Nobody is looking: no timer, no read, until the gate opens or an action asks.
+						_parked = true;
+						delay = Timeout.InfiniteTimeSpan;
 					}
 					else if (ReadsPaused)
 					{
@@ -483,7 +565,9 @@ internal sealed class SpotifyMusicPlayer : ICatalogMusicPlayer, IMusicPlayerDevi
 
 		try
 		{
-			await Task.Delay(delay, _time, wake.Token);
+			await (delay == Timeout.InfiniteTimeSpan
+				? Task.Delay(Timeout.InfiniteTimeSpan, wake.Token)
+				: Task.Delay(delay, _time, wake.Token));
 		}
 		catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
 		{

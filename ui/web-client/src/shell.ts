@@ -70,6 +70,8 @@ export interface ShellServices {
 
 const PRESS_VIBRATION_MS = 12;
 const DIM_RELEASE_EVENTS = ['pointerdown', 'touchstart', 'keydown'];
+// Read by the runtime's node renderer: the clocks and progress bars under an element carrying it stop ticking.
+const TICKS_PAUSED_ATTRIBUTE = 'data-ticks-paused';
 
 // The deck is built once and kept rather than rebuilt per screen change: a deck that has painted
 // survives a dropped connection (see screenFor), and re-mounting would undo exactly that.
@@ -101,6 +103,7 @@ export class Shell {
   private readonly repaintQueue: DeckRepaintQueue;
   private dimmed = false;
   private dimRelease: (() => void) | null = null;
+  private wakeToken = 0;
 
   constructor(
     root: HTMLElement,
@@ -172,6 +175,10 @@ export class Shell {
     this.client.folderViewCatalog.subscribe(viewIds => this.folderView?.catalogChanged(viewIds));
     this.client.hostLock.state.subscribe(() => this.paintOverlays());
     this.idleTimer = new IdleTimer(() => this.onIdle(), document, services.idleClock);
+    // The ticks a hidden page skipped are drawn again the moment it is visible.
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && !this.dimmed) this.paintDeck();
+    });
     // The phone's own settings (idle time, screensaver on or off) are read again whenever the user changes them.
     onNativeSettingsChanged(() => {
       this.hideScreenSaver();
@@ -519,6 +526,8 @@ export class Shell {
     // property is simply undefined, so the guard read as "not connected" and returned before
     // the grid was ever created. A blank deck with no error anywhere (issue #829).
     if (!this.deckHost || !document.contains(this.deckHost)) return;
+    // Nobody looks at the deck while idle: it is drawn once, from the state of that moment, on the way back.
+    if (this.dimmed) return;
 
     const folder = this.client.deck.currentFolder;
 
@@ -660,8 +669,35 @@ export class Shell {
     if (dimmed === this.dimmed) return;
     this.dimmed = dimmed;
     if (!dimmed) this.dropDimRelease();
+    this.setDeckIdle(dimmed);
     const native = getNativeBridge();
     if (native !== null) native.setDimmed(dimmed);
+  }
+
+  // Dimmed, with or without the screensaver over it, the deck is not being looked at: its widgets are
+  // detached from the host, its clocks stop, nothing is drawn and notification events are not taken. The
+  // screensaver's own session and clock are not part of the deck, so what it draws (battery, assistant)
+  // keeps arriving. Coming back opens the widget sessions again and holds the deck back (hidden, not
+  // blanked or animated) until each one has delivered the state of now, at most one second: otherwise the
+  // memo would show the song or the play state from before the idle for the length of the round trip.
+  private setDeckIdle(idle: boolean): void {
+    const wake = ++this.wakeToken;
+    this.client.setIdle(idle);
+    if (this.deckHost !== null) {
+      if (idle) this.deckHost.setAttribute(TICKS_PAUSED_ATTRIBUTE, '');
+      else this.deckHost.removeAttribute(TICKS_PAUSED_ATTRIBUTE);
+      this.deckHost.style.visibility = '';
+    }
+    this.client.widgetSessions.setSuspended(idle);
+    if (idle) return;
+
+    if (this.deckHost !== null) this.deckHost.style.visibility = 'hidden';
+    this.paintDeck();
+    this.client.widgetSessions.onWakeSettled(() => {
+      if (wake !== this.wakeToken || this.deckHost === null) return;
+      this.deckHost.style.visibility = '';
+      this.paintDeck();
+    });
   }
 
   private dropDimRelease(): void {

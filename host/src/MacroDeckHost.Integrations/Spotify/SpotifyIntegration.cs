@@ -1,3 +1,4 @@
+using MacroDeckHost.Platform.Demand;
 using System.Globalization;
 using MacroDeck.Localization;
 using MacroDeck.Sdk;
@@ -26,7 +27,7 @@ namespace MacroDeckHost.Integrations.Spotify;
 [MacroDeckIntegration]
 public sealed class SpotifyIntegration
 	: IIntegration, IVariableProvider, IConfigFlowProvider, IMusicPlayerProvider, IIntegrationIconProvider,
-		IIntegrationIssueProvider, IMigrationProvider, IDisposable
+		IIntegrationIssueProvider, IMigrationProvider, IPollDemandAware, IDisposable
 {
 	public const string IntegrationId = "app.macro-deck.spotify";
 
@@ -61,6 +62,7 @@ public sealed class SpotifyIntegration
 	private readonly TimeSpan _persisterDrainTimeout;
 	private readonly TimeSpan? _persistenceBudget;
 	private readonly TimeProvider? _timeProvider;
+	private PollDemandGate _pollGate;
 
 	private IIntegrationContext? _context;
 	private SpotifyTokenPersister? _tokenPersister;
@@ -81,6 +83,13 @@ public sealed class SpotifyIntegration
 	{
 	}
 
+	// The host hands over the shared gate before the poll starts; until then the gate is open.
+	public void UseDemandGate(PollDemandGate gate)
+	{
+		ArgumentNullException.ThrowIfNull(gate);
+		_pollGate = gate;
+	}
+
 	// The transport is only injected by tests, which must not reach api.spotify.com.
 	internal SpotifyIntegration(
 		ISpotifyOAuthClient oauth,
@@ -88,9 +97,11 @@ public sealed class SpotifyIntegration
 		TimeSpan? unreachableIssueThreshold = null,
 		TimeSpan? persisterDrainTimeout = null,
 		TimeSpan? persistenceBudget = null,
-		TimeProvider? timeProvider = null)
+		TimeProvider? timeProvider = null,
+		PollDemandGate? pollGate = null)
 	{
 		_oauth = oauth;
+		_pollGate = pollGate ?? new PollDemandGate();
 		_timeProvider = timeProvider;
 		_transport = transport ?? SpotifyHttpClients.Api;
 		_unreachableIssueThreshold = unreachableIssueThreshold ?? _defaultUnreachableIssueThreshold;
@@ -803,7 +814,8 @@ public sealed class SpotifyIntegration
 		var limitStore = new SpotifyApiLimitStore(context.Config, _logger);
 		var player = new SpotifyMusicPlayer(limitStore: limitStore,
 			timeProvider: _timeProvider,
-			autonomousPolling: true);
+			autonomousPolling: true,
+			pollGate: _pollGate);
 		player.Connect(config, tokens, await limitStore.LoadAsync(entryId));
 
 		var scopesOutdated = string.IsNullOrEmpty(scope) || SpotifyScopes.Missing(scope).Count > 0;

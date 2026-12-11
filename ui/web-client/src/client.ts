@@ -178,6 +178,13 @@ function localizationPath(): string {
   return culture === '' ? '/api/localization' : '/api/localization?culture=' + encodeURIComponent(culture);
 }
 
+const IDLE_IGNORED_EVENTS: readonly string[] = [
+  'NotificationShownEvent',
+  'NotificationUpdatedEvent',
+  'NotificationClosedEvent',
+  'ActiveNotificationsEvent',
+];
+
 export class Client {
   readonly app = new AppState();
   readonly deck = new DeckState();
@@ -234,6 +241,7 @@ export class Client {
   private reconnectedAfterRefresh = false;
 
   private deckMove = 0;
+  private idle = false;
 
   private pendingNavigation: { folderId: string; token: string } | null = null;
   private lastReportedFolderId: string | null = null;
@@ -315,6 +323,9 @@ export class Client {
         // A lock or unlock that happened while the socket was down arrived as an event nobody
         // received, so the state is re-read rather than assumed.
         void this.hostLock.load();
+        // This client reads no variable, label or widget state of its own (widgets arrive in sessions),
+        // and the host pushes every variable change to a connection that never said otherwise.
+        this.connection.request('WatchVariables', [[]]).catch(() => undefined);
         void this.loadDeviceScreenSaver();
         void this.loadDeviceClientSettings();
         // Everything that changed while this client was away arrived as events nobody received, so a
@@ -353,6 +364,14 @@ export class Client {
     this.deck.location.subscribe(() => this.reportFolder(false));
 
     this.connection.onNotification((type, payload) => this.onNotification(type, payload));
+  }
+
+  // While the phone is idle only the screensaver's own session matters: notification events are not
+  // taken (the host's snapshot on the way back replaces them), so nothing is drawn or timed for them.
+  setIdle(idle: boolean): void {
+    if (idle === this.idle) return;
+    this.idle = idle;
+    if (!idle && this.connection.state.get() === 'connected') void this.notifications.load();
   }
 
   watchForRecovery(intervalMs = 2000): () => void {
@@ -1163,6 +1182,7 @@ export class Client {
   }
 
   private onNotification(type: string, payload: unknown): void {
+    if (this.idle && IDLE_IGNORED_EVENTS.indexOf(type) >= 0) return;
     const body = (payload ?? {}) as Record<string, unknown>;
 
     switch (type) {

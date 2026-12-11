@@ -735,6 +735,112 @@ describe('Shell', () => {
         expect(native.setDimmed.calls.allArgs()).toEqual([[true], [false]]);
       });
 
+      it('detaches the deck widgets and pauses its clocks while only dimmed, and brings both back on the next touch', async () => {
+        native.screensaverEnabled = false;
+        const suspended = spyOn(client.widgetSessions, 'setSuspended').and.callThrough();
+        mountWithIdle();
+        showDeck();
+        const deck = root.querySelector('.wc-deck') as HTMLElement;
+        expect(deck.hasAttribute('data-ticks-paused')).toBeFalse();
+
+        fire();
+        await settle();
+
+        expect(suspended.calls.allArgs()).toEqual([[true]]);
+        expect(deck.hasAttribute('data-ticks-paused')).toBeTrue();
+
+        touch(document.body);
+
+        expect(suspended.calls.allArgs()).toEqual([[true], [false]]);
+        expect(deck.hasAttribute('data-ticks-paused')).toBeFalse();
+      });
+
+      describe('waking up', () => {
+        const heldWake = () => {
+          const waiting: Array<() => void> = [];
+          spyOn(client.widgetSessions, 'onWakeSettled').and.callFake(listener => { waiting.push(listener); });
+          return waiting;
+        };
+
+        it('does not draw the deck while idle, and draws it when it wakes', async () => {
+          native.screensaverEnabled = false;
+          mountWithIdle();
+          showDeck();
+          fire();
+          await settle();
+          const drawn = spyOn(client, 'gridFor').and.callThrough();
+
+          client.deck.load([folderWithWidgets('root', ['w1', 'w2'])]);
+          expect(drawn).not.toHaveBeenCalled();
+
+          touch(document.body);
+          expect(drawn).toHaveBeenCalled();
+        });
+
+        it('hides the deck after a touch until every widget delivered its fresh state', async () => {
+          native.screensaverEnabled = false;
+          const waiting = heldWake();
+          mountWithIdle();
+          showDeck();
+          const deck = root.querySelector('.wc-deck') as HTMLElement;
+          fire();
+          await settle();
+          expect(deck.style.visibility).toBe('');
+
+          touch(document.body);
+          expect(deck.style.visibility).toBe('hidden');
+
+          waiting.forEach(listener => listener());
+          expect(deck.style.visibility).toBe('');
+        });
+
+        it('hides the deck the same way when the screensaver is dismissed', async () => {
+          const waiting = heldWake();
+          mountWithIdle();
+          showDeck();
+          const deck = root.querySelector('.wc-deck') as HTMLElement;
+          fire();
+          await settle();
+
+          touch(root.querySelector('.wc-screensaver') as HTMLElement);
+          expect(deck.style.visibility).toBe('hidden');
+
+          waiting.forEach(listener => listener());
+          expect(deck.style.visibility).toBe('');
+        });
+
+        it('does not keep the deck hidden for sessions the host refused', async () => {
+          native.screensaverEnabled = false;
+          mountWithIdle();
+          showDeck();
+          const deck = root.querySelector('.wc-deck') as HTMLElement;
+          fire();
+          await settle();
+
+          touch(document.body);
+          await settle();
+
+          expect(deck.style.visibility).toBe('');
+        });
+
+        it('shows the deck again if the phone goes idle again before the state arrived', async () => {
+          native.screensaverEnabled = false;
+          heldWake();
+          mountWithIdle();
+          showDeck();
+          const deck = root.querySelector('.wc-deck') as HTMLElement;
+          fire();
+          await settle();
+          touch(document.body);
+          expect(deck.style.visibility).toBe('hidden');
+
+          fire();
+          await settle();
+
+          expect(deck.style.visibility).toBe('');
+        });
+      });
+
       it('brightens the screen when the connection drops while it is dimmed', async () => {
         mountWithIdle();
         showDeck();
@@ -745,6 +851,34 @@ describe('Shell', () => {
 
         expect(native.setDimmed.calls.mostRecent().args).toEqual([false]);
       });
+    });
+
+    it("detaches the deck widgets under the screensaver but keeps its own session, and reattaches on wake", async () => {
+      const closed: unknown[] = [];
+      const request = (client as unknown as { connection: { request(type: string, payload?: unknown): Promise<unknown> } })
+        .connection.request;
+      (client as unknown as { connection: { request: unknown } }).connection.request = (type: string, payload?: unknown) => {
+        if (type === 'CloseUiSession') closed.push(payload);
+        return request(type, payload);
+      };
+      const suspended = spyOn(client.widgetSessions, 'setSuspended').and.callThrough();
+      mountWithIdle();
+      showDeck();
+      settings(true, 60);
+      fire();
+      await settle();
+
+      expect(suspended.calls.allArgs()).toEqual([[true]]);
+      expect(opens).toBe(1);
+      expect(closed).toEqual([]);
+      const deck = root.querySelector('.wc-deck') as HTMLElement;
+      expect(deck.hasAttribute('data-ticks-paused')).toBeTrue();
+
+      (root.querySelector('.wc-screensaver') as HTMLElement).dispatchEvent(pointerEvent('pointerdown'));
+
+      expect(suspended.calls.allArgs()).toEqual([[true], [false]]);
+      expect(deck.hasAttribute('data-ticks-paused')).toBeFalse();
+      expect(closed).toEqual([[{ sessionId: 'ss1' }]]);
     });
 
     it('does not ask a browser without the bridge to dim anything', async () => {

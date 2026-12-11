@@ -347,6 +347,20 @@ public sealed class UiSessionRegistry : IDisposable
 		}
 	}
 
+	/// <summary>The connections attached to at least one session that is still alive (not closed or
+	/// invalidated), each listed once.</summary>
+	public IReadOnlyList<string> AttachedConnectionIds()
+	{
+		lock (_gate)
+		{
+			return _bySessionId.Values
+				.Where(record => record.State is not (UiSessionState.Closed or UiSessionState.Invalidated))
+				.SelectMany(record => record.Attachments)
+				.Distinct(StringComparer.Ordinal)
+				.ToList();
+		}
+	}
+
 	public IReadOnlyList<string> SessionIdsFor(string connectionId)
 	{
 		lock (_gate)
