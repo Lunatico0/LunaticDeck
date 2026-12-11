@@ -24683,6 +24683,78 @@ This portable copy does not update itself. Download the portable ZIP from the Lu
   <data name="Integrations.LunaticSonar.Variables.VolumeDescription" xml:space="preserve">
     <value>Volume of this SteelSeries Sonar channel, from 0 to 100. Writing it moves the channel in Sonar.</value>
   </data>
+  <data name="Integrations.LunaticSonar.Actions.SetOutput.Name" xml:space="preserve">
+    <value>Change audio output</value>
+  </data>
+  <data name="Integrations.LunaticSonar.Actions.SetOutput.Description" xml:space="preserve">
+    <value>Sends a Sonar channel to another output device, such as speakers or a headset. Works in classic mode.</value>
+  </data>
+  <data name="Integrations.LunaticSonar.Actions.SetOutput.ChannelLabel" xml:space="preserve">
+    <value>Channel</value>
+  </data>
+  <data name="Integrations.LunaticSonar.Actions.SetOutput.ChannelDescription" xml:space="preserve">
+    <value>The Sonar channel whose output you want to change.</value>
+  </data>
+  <data name="Integrations.LunaticSonar.Actions.SetOutput.DeviceLabel" xml:space="preserve">
+    <value>Output device</value>
+  </data>
+  <data name="Integrations.LunaticSonar.Actions.SetOutput.DeviceDescription" xml:space="preserve">
+    <value>The device that will play this channel. Only appears when SteelSeries Sonar is running.</value>
+  </data>
+  <data name="Integrations.LunaticSonar.Actions.SetOutput.DevicePlaceholder" xml:space="preserve">
+    <value>Choose an output device</value>
+  </data>
+  <data name="Integrations.LunaticSonar.Channels.Game" xml:space="preserve">
+    <value>Game</value>
+  </data>
+  <data name="Integrations.LunaticSonar.Channels.Chat" xml:space="preserve">
+    <value>Chat</value>
+  </data>
+  <data name="Integrations.LunaticSonar.Channels.Media" xml:space="preserve">
+    <value>Media</value>
+  </data>
+  <data name="Integrations.LunaticSonar.Channels.Aux" xml:space="preserve">
+    <value>Aux</value>
+  </data>
+  <data name="Integrations.LunaticSonar.Errors.NotRunning" xml:space="preserve">
+    <value>SteelSeries Sonar is not running, so the output was not changed. Open Sonar and try again.</value>
+  </data>
+  <data name="Integrations.LunaticSonar.Errors.StreamMode" xml:space="preserve">
+    <value>Sonar is in stream mode, so the output was not changed. Switch Sonar to classic mode and try again.</value>
+  </data>
+  <data name="Integrations.LunaticSonar.Errors.NoChannel" xml:space="preserve">
+    <value>No channel is chosen. Edit the action and pick Game, Chat, Media or Aux.</value>
+  </data>
+  <data name="Integrations.LunaticSonar.Errors.NoDevice" xml:space="preserve">
+    <value>No output device is chosen. Edit the action and pick a device while Sonar is open.</value>
+  </data>
+  <data name="Integrations.LunaticSonar.Errors.NotTaken" xml:space="preserve">
+    <value>Sonar did not accept the output change. Check that the device is still plugged in and try again.</value>
+  </data>
+  <data name="Integrations.LunaticSonar.Actions.CycleOutput.Name" xml:space="preserve">
+    <value>Cycle audio output</value>
+  </data>
+  <data name="Integrations.LunaticSonar.Actions.CycleOutput.Description" xml:space="preserve">
+    <value>Each press sends a Sonar channel to the next output device, such as speakers, a headset or a TV, and goes back to the first after the last. The button shows the device in use. Works in classic mode.</value>
+  </data>
+  <data name="Integrations.LunaticSonar.Actions.CycleOutput.ChannelLabel" xml:space="preserve">
+    <value>Channel</value>
+  </data>
+  <data name="Integrations.LunaticSonar.Actions.CycleOutput.ChannelDescription" xml:space="preserve">
+    <value>The Sonar channel whose output you want to cycle.</value>
+  </data>
+  <data name="Integrations.LunaticSonar.Actions.CycleOutput.DevicesLabel" xml:space="preserve">
+    <value>Devices to cycle through</value>
+  </data>
+  <data name="Integrations.LunaticSonar.Actions.CycleOutput.DevicesDescription" xml:space="preserve">
+    <value>Check the devices this button switches between, in the order Sonar lists them. Leave all unchecked to use every device. Devices only appear when SteelSeries Sonar is running.</value>
+  </data>
+  <data name="Integrations.LunaticSonar.Actions.CycleOutput.UnknownDevice" xml:space="preserve">
+    <value>Device not found</value>
+  </data>
+  <data name="Integrations.LunaticSonar.Errors.NotEnoughDevices" xml:space="preserve">
+    <value>The output was not changed because fewer than two of the chosen devices are connected. Connect another device or check more devices in the action, then try again.</value>
+  </data>
   <data name="Integrations.LunaticAssist.Name" xml:space="preserve">
     <value>Lunatic Assist</value>
   </data>
@@ -24829,6 +24901,51 @@ This portable copy does not update itself. Download the portable ZIP from the Lu
   </data>
   <data name="Integrations.LunaticBattery.Widget.DeviceLabelLow" xml:space="preserve">
     <value>{name}, {percent}%, low battery</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Errors.NotOpenHow" xml:space="preserve">
+    <value>Open the Lunatic Battery app and tap the widget again.</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Devices.ActionName" xml:space="preserve">
+    <value>View batteries</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Devices.ActionDescription" xml:space="preserve">
+    <value>Opens the list of every device Lunatic Battery detected, with its battery level.</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Devices.Title" xml:space="preserve">
+    <value>Batteries</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Devices.Charging" xml:space="preserve">
+    <value>Charging</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Devices.Low" xml:space="preserve">
+    <value>Low battery</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Devices.NoReading" xml:space="preserve">
+    <value>No reading</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Devices.LastRead" xml:space="preserve">
+    <value>Last reading {time}</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Devices.None" xml:space="preserve">
+    <value>Lunatic Battery has not detected any device. Connect one and open the list again.</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Config.Devices" xml:space="preserve">
+    <value>Devices to show</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Config.DevicesDescription" xml:space="preserve">
+    <value>Choose the devices this widget shows. Leave it empty to show all of them.</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Config.MaxDevices" xml:space="preserve">
+    <value>Maximum devices</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Config.MaxDevicesDescription" xml:space="preserve">
+    <value>The most devices the widget draws. Choose All devices for no limit.</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Config.AllDevices" xml:space="preserve">
+    <value>All devices</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Config.DeviceAbsent" xml:space="preserve">
+    <value>{id} (not connected)</value>
   </data>
   <data name="Devices.Page.Subtitle" xml:space="preserve">
     <value>The phones and tablets that use this deck.</value>
