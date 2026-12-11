@@ -2931,7 +2931,7 @@ Dashboard Icons
 Lucide icons
   License: ISC AND MIT
   URL: https://github.com/lucide-icons/lucide
-  Note: Lucide 1.47.0 icons (MIT for the icons derived from Feather), used in the configuration UI, the web client, the music player and AdGuard Home widgets, the integration icons and the Included icon pack the host ships, some recoloured or placed in a badge.
+  Note: Lucide 1.47.0 icons (MIT for the icons derived from Feather), used in the configuration UI, the web client, the music player and AdGuard Home widgets, the integration icons and the Included icon pack the host ships (about 280 icons copied as SVG files, in one stroke colour), some recoloured or placed in a badge.
   Texts: [274]
 
 Product logos of integrated applications

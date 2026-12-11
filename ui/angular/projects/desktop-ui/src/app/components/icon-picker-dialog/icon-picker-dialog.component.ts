@@ -13,9 +13,15 @@ import { IconGridComponent } from '../icon-grid/icon-grid.component';
 import { ImportProgressComponent } from '../import-progress/import-progress.component';
 import { FileDropDirective } from '../file-drop/file-drop.directive';
 import { IconDropTargetDirective } from '../icon-drop/icon-drop-target.directive';
+import { INCLUDED_ICON_SEARCH_TERMS } from './included-icon-search-terms';
 
 export type IconPickerTab = 'lunatic' | 'apps' | 'file';
 type AppsState = 'idle' | 'loading' | 'ready' | 'error';
+
+// Lowercase without accents, so "Micrófono" and "microfono" match alike.
+function foldForSearch(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
 
 @Component({
   selector: 'shared-icon-picker-dialog',
@@ -119,8 +125,15 @@ export class IconPickerDialogComponent {
     }
 
     const icons = this.iconPacks.iconsFor(packId)();
-    const query = this.searchQuery().trim().toLowerCase();
-    return query ? icons.filter(i => i.name.toLowerCase().includes(query)) : icons;
+    const query = foldForSearch(this.searchQuery().trim());
+    if (!query) {
+      return icons;
+    }
+
+    // Only the included pack has search terms (English tags and Spanish words), looked up by icon name.
+    const withTerms = this.iconPacks.packs().find(p => p.id === packId)?.isReadOnly === true;
+    return icons.filter(i => foldForSearch(i.name).includes(query)
+      || (withTerms && foldForSearch(INCLUDED_ICON_SEARCH_TERMS[i.name] ?? '').includes(query)));
   });
 
   private readonly packsLoaded = signal(false);

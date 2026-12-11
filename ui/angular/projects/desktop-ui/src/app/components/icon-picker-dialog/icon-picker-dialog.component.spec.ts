@@ -252,6 +252,62 @@ describe('IconPickerDialogComponent', () => {
     expect(component.icons().map(i => i.id)).toEqual(['2']);
   });
 
+  describe('searching the included pack in Spanish and English', () => {
+    async function withIncluded(): Promise<void> {
+      packs.set([pack('inc', 'Included', { isReadOnly: true })]);
+      setIcons('inc', [
+        icon('1', 'inc', 'headphones'),
+        icon('2', 'inc', 'speaker'),
+        icon('3', 'inc', 'mic'),
+        icon('4', 'inc', 'battery-charging'),
+      ]);
+      await settle();
+    }
+
+    function search(query: string): string[] {
+      component.searchQuery.set(query);
+      fixture.detectChanges();
+      return component.icons().map(i => i.name);
+    }
+
+    it('finds headphones by its name and by the Spanish word', async () => {
+      await withIncluded();
+
+      expect(search('headphones')).toEqual(['headphones']);
+      expect(search('auriculares')).toEqual(['headphones']);
+    });
+
+    it('finds the speaker by "parlante" and "altavoz"', async () => {
+      await withIncluded();
+
+      expect(search('parlante')).toEqual(['speaker']);
+      expect(search('altavoz')).toEqual(['speaker']);
+    });
+
+    it('ignores case and accents in the query', async () => {
+      await withIncluded();
+
+      expect(search('MicrÓfono')).toEqual(['mic']);
+      expect(search('BATERÍA')).toEqual(['battery-charging']);
+    });
+
+    it('finds an icon by a Lucide English tag', async () => {
+      await withIncluded();
+
+      expect(search('production')).toEqual(['speaker']);
+      expect(search('music')).toEqual(['headphones', 'speaker']);
+    });
+
+    it('does not apply the dictionary to a pack the user can edit', async () => {
+      packs.set([pack('mine', 'Mine')]);
+      setIcons('mine', [icon('1', 'mine', 'headphones')]);
+      await settle();
+
+      expect(search('auriculares')).toEqual([]);
+      expect(search('head')).toEqual(['headphones']);
+    });
+  });
+
   it('requires an explicit confirm before emitting the picked icon', async () => {
     packs.set([pack('a', 'Pack A')]);
     const readyIcon = icon('1', 'a', 'Home');
