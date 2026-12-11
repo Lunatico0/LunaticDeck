@@ -53,6 +53,37 @@ internal sealed class SonarClient : IDisposable
 		response.EnsureSuccessStatusCode();
 	}
 
+	public async Task<IReadOnlyList<SonarOutputDevice>> GetOutputDevicesAsync(
+		Uri webServer,
+		CancellationToken cancellationToken)
+	{
+		var body = await _web.GetStringAsync(new Uri(webServer, "audioDevices"), cancellationToken)
+			.ConfigureAwait(false);
+		return SonarProtocol.ParseOutputDevices(body);
+	}
+
+	// The device id each channel plays on right now, by channel id.
+	public async Task<IReadOnlyDictionary<string, string>> GetOutputRedirectionsAsync(
+		Uri webServer,
+		CancellationToken cancellationToken)
+	{
+		var body = await _web.GetStringAsync(new Uri(webServer, "classicRedirections"), cancellationToken)
+			.ConfigureAwait(false);
+		return SonarProtocol.ParseRedirections(body);
+	}
+
+	public async Task SetOutputDeviceAsync(
+		Uri webServer,
+		string channelId,
+		string deviceId,
+		CancellationToken cancellationToken)
+	{
+		using var request = new HttpRequestMessage(HttpMethod.Put,
+			SonarProtocol.RedirectionWriteUri(webServer, channelId, deviceId));
+		using var response = await _web.SendAsync(request, cancellationToken).ConfigureAwait(false);
+		response.EnsureSuccessStatusCode();
+	}
+
 	public void Dispose()
 	{
 		_gg.Dispose();

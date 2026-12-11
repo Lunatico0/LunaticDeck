@@ -5,6 +5,7 @@ using MacroDeck.Sdk.Logging;
 using MacroDeck.Sdk.Variables;
 using MacroDeckHost.Localization;
 using Serilog;
+using MacroDeckHost.Integrations.LunaticSonar.Actions;
 using MacroDeckHost.Integrations.LunaticSonar.Models;
 using MacroDeckHost.Integrations.LunaticSonar.Protocol;
 
@@ -61,12 +62,18 @@ public sealed class LunaticSonarIntegration : IIntegration, IVariableProvider, I
 		_time = time;
 		_logger = logger;
 		Variables = [.. SonarChannels.All.Select(Definition)];
+		SonarOutputReader outputs = new(time);
+		Actions =
+		[
+			new SetOutputActionDefinition(CurrentTarget, () => Logger),
+			new CycleOutputActionDefinition(CurrentTarget, outputs, () => Logger)
+		];
 	}
 
 	public string Id => IntegrationId;
 	public LocalizedText Name => AppStrings.Integrations.LunaticSonar.Name();
 	public string Version => "1.0.0";
-	public IReadOnlyList<IActionDefinition> Actions { get; } = [];
+	public IReadOnlyList<IActionDefinition> Actions { get; }
 	public bool IsInitialized { get; private set; }
 	public IReadOnlyList<VariableDefinition> Variables { get; }
 
@@ -78,6 +85,15 @@ public sealed class LunaticSonarIntegration : IIntegration, IVariableProvider, I
 			{
 				return _cycle;
 			}
+		}
+	}
+
+	// Sonar's client, address and mode as the last poll left them; null while Sonar is not answering.
+	private SonarTarget? CurrentTarget()
+	{
+		lock (_lock)
+		{
+			return _client is { } client && _web is { } web ? new SonarTarget(client, web, _mode) : null;
 		}
 	}
 

@@ -164,4 +164,64 @@ public class SonarProtocolTests
 		Assert.That(SonarProtocol.VolumeWriteUri(web, SonarChannel.Master, 1).AbsoluteUri,
 			Is.EqualTo(FakeSonarHandler.WebBase + "volumeSettings/classic/master/Volume/1"));
 	}
+
+	[Test]
+	public void Redirection_write_uri_encodes_the_device_id_so_braces_never_reach_the_path_raw()
+	{
+		var web = new Uri(FakeSonarHandler.WebBase);
+
+		var uri = SonarProtocol.RedirectionWriteUri(web, "aux", "{0.0.0.00000000}.{cf1f12f5-8216-49ea-a8fc-7219925d9a01}");
+
+		Assert.That(uri.AbsoluteUri, Is.EqualTo(FakeSonarHandler.WebBase +
+			"classicRedirections/aux/deviceId/%7B0.0.0.00000000%7D.%7Bcf1f12f5-8216-49ea-a8fc-7219925d9a01%7D"));
+	}
+
+	[Test]
+	public void Redirection_write_uri_keeps_a_hostile_device_id_inside_one_path_segment()
+	{
+		var web = new Uri(FakeSonarHandler.WebBase);
+
+		var uri = SonarProtocol.RedirectionWriteUri(web, "game", "a/../b?x=1#y");
+
+		Assert.That(uri.AbsoluteUri, Is.EqualTo(FakeSonarHandler.WebBase + "classicRedirections/game/deviceId/a%2F..%2Fb%3Fx%3D1%23y"));
+		Assert.That(uri.Host, Is.EqualTo("127.0.0.1"));
+	}
+
+	[Test]
+	public void Audio_devices_keep_only_active_physical_outputs()
+	{
+		var devices = SonarProtocol.ParseOutputDevices(FakeSonarHandler.AudioDevices);
+
+		Assert.That(devices, Is.EqualTo(new[]
+		{
+			new SonarOutputDevice(FakeSonarHandler.SpeakersId, "Speakers (Realtek)"),
+			new SonarOutputDevice(FakeSonarHandler.HeadsetId, "Headset (Arctis)")
+		}));
+	}
+
+	[TestCase("not json")]
+	[TestCase("")]
+	[TestCase("{}")]
+	[TestCase("""[{"friendlyName":"x","dataFlow":"render","isVad":false,"state":"active"}]""")]
+	public void Audio_devices_from_bad_or_incomplete_json_give_no_devices(string json)
+	{
+		Assert.That(SonarProtocol.ParseOutputDevices(json), Is.Empty);
+	}
+
+	[Test]
+	public void An_output_without_a_friendly_name_is_labelled_with_its_id()
+	{
+		var devices = SonarProtocol.ParseOutputDevices(
+			"""[{"id":"x","dataFlow":"render","isVad":false,"state":"active"}]""");
+
+		Assert.That(devices, Is.EqualTo(new[] { new SonarOutputDevice("x", "x") }));
+	}
+
+	[Test]
+	public void Output_channels_are_game_chat_media_and_aux_never_the_mic()
+	{
+		Assert.That(SonarOutputChannels.Ids, Is.EqualTo(new[] { "game", "chat", "media", "aux" }));
+		Assert.That(SonarOutputChannels.IsKnown("mic"), Is.False);
+		Assert.That(SonarOutputChannels.IsKnown("game"), Is.True);
+	}
 }

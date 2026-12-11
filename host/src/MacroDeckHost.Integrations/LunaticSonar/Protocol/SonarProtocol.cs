@@ -176,6 +176,72 @@ internal static class SonarProtocol
 		return new Uri(webServer, $"volumeSettings/classic/{SonarChannels.RouteName(channel)}/Volume/{value}");
 	}
 
+	// The device id carries braces and dots, and is data from Sonar: it travels as one encoded path segment.
+	public static Uri RedirectionWriteUri(Uri webServer, string channelId, string deviceId)
+	{
+		return new Uri(webServer,
+			$"classicRedirections/{Uri.EscapeDataString(channelId)}/deviceId/{Uri.EscapeDataString(deviceId)}");
+	}
+
+	// Active physical outputs only: no capture devices, no Sonar virtual devices, nothing unplugged.
+	public static IReadOnlyList<SonarOutputDevice> ParseOutputDevices(string json)
+	{
+		return Read<IReadOnlyList<SonarOutputDevice>>(json, root =>
+		{
+			if (root.ValueKind != JsonValueKind.Array)
+			{
+				return null;
+			}
+
+			List<SonarOutputDevice> devices = [];
+			foreach (var item in root.EnumerateArray())
+			{
+				if (item.ValueKind == JsonValueKind.Object &&
+					Text(item, "dataFlow") == "render" &&
+					Text(item, "state") == "active" &&
+					item.TryGetProperty("isVad", out var vad) && vad.ValueKind == JsonValueKind.False &&
+					Text(item, "id") is { Length: > 0 } id)
+				{
+					devices.Add(new SonarOutputDevice(id, Text(item, "friendlyName") is { Length: > 0 } name ? name : id));
+				}
+			}
+
+			return devices;
+		}) ?? [];
+	}
+
+	// The device each channel plays on right now: [{"id":"game","deviceId":"{...}.{...}","isRunning":true}, ...].
+	public static IReadOnlyDictionary<string, string> ParseRedirections(string json)
+	{
+		return Read<IReadOnlyDictionary<string, string>>(json, root =>
+		{
+			if (root.ValueKind != JsonValueKind.Array)
+			{
+				return null;
+			}
+
+			Dictionary<string, string> current = new(StringComparer.Ordinal);
+			foreach (var item in root.EnumerateArray())
+			{
+				if (item.ValueKind == JsonValueKind.Object &&
+					Text(item, "id") is { Length: > 0 } channel &&
+					Text(item, "deviceId") is { Length: > 0 } device)
+				{
+					current[channel] = device;
+				}
+			}
+
+			return current;
+		}) ?? new Dictionary<string, string>();
+	}
+
+	private static string? Text(JsonElement element, string name)
+	{
+		return element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
+			? value.GetString()
+			: null;
+	}
+
 	private static double? Volume(JsonElement element)
 	{
 		return element.TryGetProperty("volume", out var volume) &&

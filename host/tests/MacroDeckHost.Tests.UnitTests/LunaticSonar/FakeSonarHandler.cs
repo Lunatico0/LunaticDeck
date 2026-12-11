@@ -18,6 +18,19 @@ internal sealed class FakeSonarHandler : HttpMessageHandler
 		"metadata":{"webServerAddress":"http://127.0.0.1:63769"}}}}
 		""";
 
+	public const string SpeakersId = "{0.0.0.00000000}.{aaaaaaaa-0000-0000-0000-000000000001}";
+	public const string HeadsetId = "{0.0.0.00000000}.{bbbbbbbb-0000-0000-0000-000000000002}";
+
+	public const string AudioDevices = """
+		[
+		{"friendlyName":"Speakers (Realtek)","id":"{0.0.0.00000000}.{aaaaaaaa-0000-0000-0000-000000000001}","dataFlow":"render","role":"none","isVad":false,"state":"active","channels":2},
+		{"friendlyName":"Headset (Arctis)","id":"{0.0.0.00000000}.{bbbbbbbb-0000-0000-0000-000000000002}","dataFlow":"render","role":"none","isVad":false,"state":"active","channels":2},
+		{"friendlyName":"Microphone (Arctis)","id":"{0.0.1.00000000}.{cccccccc-0000-0000-0000-000000000003}","dataFlow":"capture","role":"none","isVad":false,"state":"active","channels":1},
+		{"friendlyName":"Old monitor","id":"{0.0.0.00000000}.{dddddddd-0000-0000-0000-000000000004}","dataFlow":"render","role":"none","isVad":false,"state":"disabled","channels":2},
+		{"friendlyName":"SteelSeries Sonar - Gaming","id":"{0.0.0.00000000}.{eeeeeeee-0000-0000-0000-000000000005}","dataFlow":"render","role":"gaming","isVad":true,"state":"active","channels":2}
+		]
+		""";
+
 	private readonly Lock _lock = new();
 	private readonly List<string> _requests = [];
 
@@ -29,6 +42,28 @@ internal sealed class FakeSonarHandler : HttpMessageHandler
 	public double Aux { get; set; } = 0.1;
 
 	public string SubAppsBody { get; set; } = SubApps;
+
+	// What GET audioDevices answers: physical outputs, a capture device, an unplugged one and Sonar's virtual ones.
+	public string AudioDevicesBody { get; set; } = AudioDevices;
+
+	// When set, a PUT to classicRedirections answers this status instead of 200.
+	public HttpStatusCode RedirectionStatus { get; set; } = HttpStatusCode.OK;
+
+	// The device each channel is playing on, as GET classicRedirections reports it. A PUT moves it, and a test
+	// can set it directly to act as a change made from Sonar itself.
+	public Dictionary<string, string> Current { get; } = new()
+	{
+		["game"] = SpeakersId,
+		["chat"] = SpeakersId,
+		["media"] = SpeakersId,
+		["aux"] = SpeakersId,
+		["mic"] = "{0.0.1.00000000}.{cccccccc-0000-0000-0000-000000000003}"
+	};
+
+	public int Count(string prefix)
+	{
+		return Requests.Count(r => r.StartsWith(prefix, StringComparison.Ordinal));
+	}
 
 	// When set, every request fails as if Sonar were not listening.
 	public bool Offline { get; set; }
@@ -69,6 +104,27 @@ internal sealed class FakeSonarHandler : HttpMessageHandler
 			"," + Device("game", 1) + "," + Device("chatCapture", 1) + "}}";
 	}
 
+	private string Redirections()
+	{
+		lock (_lock)
+		{
+			return "[" + string.Join(",", Current.Select(pair =>
+				"{\"id\":\"" + pair.Key + "\",\"deviceId\":\"" + pair.Value + "\",\"isRunning\":true}")) + "]";
+		}
+	}
+
+	private void ApplyRedirection(string uri)
+	{
+		var parts = uri[(WebBase + "classicRedirections/").Length..].Split("/deviceId/");
+		if (parts.Length == 2 && RedirectionStatus == HttpStatusCode.OK)
+		{
+			lock (_lock)
+			{
+				Current[parts[0]] = Uri.UnescapeDataString(parts[1]);
+			}
+		}
+	}
+
 	protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
 	{
 		var uri = request.RequestUri!.AbsoluteUri;
@@ -82,17 +138,28 @@ internal sealed class FakeSonarHandler : HttpMessageHandler
 			throw new HttpRequestException("connection refused");
 		}
 
+		if (request.Method == HttpMethod.Put && uri.StartsWith(WebBase + "classicRedirections/", StringComparison.Ordinal))
+		{
+			ApplyRedirection(uri);
+		}
+
 		var body = uri switch
 		{
 			GgBase + "subApps" => SubAppsBody,
 			WebBase + "mode/" => Mode,
 			WebBase + "volumeSettings/classic" => VolumeSettings(),
+			WebBase + "audioDevices" => AudioDevicesBody,
+			WebBase + "classicRedirections" => Redirections(),
+			_ when request.Method == HttpMethod.Put &&
+				uri.StartsWith(WebBase + "classicRedirections/", StringComparison.Ordinal) &&
+				RedirectionStatus != HttpStatusCode.OK => null,
 			_ when request.Method == HttpMethod.Put => string.Empty,
 			_ => null
 		};
 
+		var failure = request.Method == HttpMethod.Put ? RedirectionStatus : HttpStatusCode.NotFound;
 		var response = body is null
-			? new HttpResponseMessage(HttpStatusCode.NotFound)
+			? new HttpResponseMessage(failure)
 			: new HttpResponseMessage(HttpStatusCode.OK)
 			{
 				Content = new StringContent(body, Encoding.UTF8, "application/json")
