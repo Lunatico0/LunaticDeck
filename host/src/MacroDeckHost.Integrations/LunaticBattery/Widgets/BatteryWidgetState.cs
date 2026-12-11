@@ -49,15 +49,36 @@ internal static class BatteryWidgetStateResolver
 {
 	public static BatteryWidgetState Resolve(BatterySnapshot snapshot)
 	{
+		return Resolve(snapshot, BatteryWidgetFilter.None);
+	}
+
+	// The widget's own choice applies to the visible devices: the chosen ids (empty means all; one that is not
+	// in the snapshot is skipped), then at most Max of them, always in the display order.
+	public static BatteryWidgetState Resolve(BatterySnapshot snapshot, BatteryWidgetFilter filter)
+	{
 		ArgumentNullException.ThrowIfNull(snapshot);
+		ArgumentNullException.ThrowIfNull(filter);
 
 		if (!snapshot.IsOpen)
 		{
 			return new BatteryWidgetState();
 		}
 
-		var visible = snapshot.Devices.Where(device => !device.Hidden).ToList();
-		IReadOnlyList<LunaticBatteryDevice> devices = [.. visible.Where(device => device.Pinned), .. visible.Where(device => !device.Pinned)];
+		// The reading time only matters to the battery list; leaving it out keeps a new reading from redrawing the widget.
+		var visible = snapshot.Devices.Where(device => !device.Hidden).Select(device => device with { LastReadAt = null }).ToList();
+		IEnumerable<LunaticBatteryDevice> ordered = [.. visible.Where(device => device.Pinned), .. visible.Where(device => !device.Pinned)];
+		if (filter.DeviceIds.Count > 0)
+		{
+			var chosen = filter.DeviceIds.ToHashSet(StringComparer.Ordinal);
+			ordered = ordered.Where(device => chosen.Contains(device.Id));
+		}
+
+		if (filter.Max is { } max)
+		{
+			ordered = ordered.Take(max);
+		}
+
+		IReadOnlyList<LunaticBatteryDevice> devices = [.. ordered];
 
 		return new BatteryWidgetState
 		{

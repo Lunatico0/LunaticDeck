@@ -29,7 +29,7 @@ internal static class BatteryWidgetView
 	private const double TallAspect = 0.67;
 
 	// The device glyphs arrived in the second ui.icon group.
-	private const int IconVersion = 2;
+	internal const int IconVersion = 2;
 
 	// The ring keeps its size inside a square box grown by Pad on every side, and the bolt sits in the box's
 	// top right corner. It clears the ring while Pad >= R / sqrt(2) - (R - Bolt), R being the ring's radius.

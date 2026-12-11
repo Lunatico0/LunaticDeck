@@ -13,7 +13,8 @@ internal sealed class AssistUiProvider(IAssistDeckSource source, Func<IUiResourc
 	public IReadOnlyList<UiSurfaceDeclaration> Surfaces { get; } =
 	[
 		new() { Kind = UiSurfaceKinds.Widget, SessionMode = UiSessionModes.Shared },
-		new() { Kind = UiSurfaceKinds.Preview, SessionMode = UiSessionModes.Shared }
+		new() { Kind = UiSurfaceKinds.Preview, SessionMode = UiSessionModes.Shared },
+		new() { Kind = UiSurfaceKinds.Config, SessionMode = UiSessionModes.Exclusive }
 	];
 
 	public async Task<IUiSession?> CreateSessionAsync(UiSessionRequest request, CancellationToken cancellationToken)
@@ -21,6 +22,11 @@ internal sealed class AssistUiProvider(IAssistDeckSource source, Func<IUiResourc
 		ArgumentNullException.ThrowIfNull(request);
 
 		var surface = request.Surface;
+		if (UiWidgetSurface.IsConfigurationFor(surface, AssistWidgetType.QualifiedId))
+		{
+			return new UiViewSession(new UiView(surface, AssistWidgetConfigView.Build(UiWidgetSurface.Data(surface))));
+		}
+
 		if (!UiWidgetSurface.IsFor(surface, AssistWidgetType.QualifiedId))
 		{
 			return null;

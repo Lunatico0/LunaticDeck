@@ -21,7 +21,8 @@ internal sealed class BatteryProtocolTests
 		Assert.Multiple(() =>
 		{
 			Assert.That(mouse, Is.EqualTo(new LunaticBatteryDevice("razer-1", "Mouse", DeviceKind.Mouse, 82,
-				DeviceCharge.Discharging, DeviceLevel.High, 7, 20, true, false)));
+				DeviceCharge.Discharging, DeviceLevel.High, 7, 20, true, false,
+				new DateTimeOffset(2026, 11, 28, 15, 40, 12, TimeSpan.Zero))));
 			Assert.That(pad.Kind, Is.EqualTo(DeviceKind.Gamepad));
 			Assert.That(pad.Percent, Is.Null);
 			Assert.That(pad.Level, Is.EqualTo(DeviceLevel.Charging));

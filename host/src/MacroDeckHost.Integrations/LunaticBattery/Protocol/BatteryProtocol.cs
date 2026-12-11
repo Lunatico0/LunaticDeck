@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using MacroDeckHost.Integrations.LunaticBattery.Models;
 
@@ -77,7 +78,8 @@ internal static class BatteryProtocol
 			Math.Clamp(Int(element, "litSegments") ?? 0, 0, MaxSegments),
 			Int(element, "lowThreshold"),
 			Bool(element, "pinned"),
-			Bool(element, "hidden"));
+			Bool(element, "hidden"),
+			Time(element, "lastReadAt"));
 	}
 
 	private static string? String(JsonElement element, string name)
@@ -93,6 +95,15 @@ internal static class BatteryProtocol
 			&& value.ValueKind == JsonValueKind.Number
 			&& value.TryGetInt32(out var number)
 				? number
+				: null;
+	}
+
+	// An ISO 8601 time as Lunatic Battery writes it (UTC); anything else reads as none.
+	private static DateTimeOffset? Time(JsonElement element, string name)
+	{
+		return String(element, name) is { } text
+			&& DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var time)
+				? time
 				: null;
 	}
 

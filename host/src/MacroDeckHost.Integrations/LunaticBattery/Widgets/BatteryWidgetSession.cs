@@ -9,23 +9,26 @@ using MacroDeck.Ui.Widgets;
 
 namespace MacroDeckHost.Integrations.LunaticBattery.Widgets;
 
-// One widget on one deck: redraws when the integration publishes a new snapshot. It has nothing to press.
+// One widget on one deck: redraws when the integration publishes a new snapshot, showing the devices the
+// user chose. It claims no press, so a tap runs the user's flow or the default action.
 internal sealed class BatteryWidgetSession : IUiSession
 {
 	private readonly IBatteryWidgetSource _source;
+	private readonly BatteryWidgetFilter _filter;
 	private readonly UiState<BatteryWidgetState> _state;
 	private readonly UiView _view;
 	private readonly Lock _sync = new();
 
 	private bool _disposed;
 
-	public BatteryWidgetSession(UiSurface surface, IBatteryWidgetSource source)
+	public BatteryWidgetSession(UiSurface surface, IBatteryWidgetSource source, BatteryWidgetFilter? filter = null)
 	{
 		ArgumentNullException.ThrowIfNull(surface);
 		ArgumentNullException.ThrowIfNull(source);
 
 		_source = source;
-		_state = new UiState<BatteryWidgetState>(BatteryWidgetStateResolver.Resolve(source.Current));
+		_filter = filter ?? BatteryWidgetFilter.None;
+		_state = new UiState<BatteryWidgetState>(BatteryWidgetStateResolver.Resolve(source.Current, _filter));
 		_view = new UiView(surface, BatteryWidgetView.Build(_state, UiWidgetSafeArea.RadiusOf(surface)));
 		_view.Changed += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
 		_view.HandlerFaulted += (_, fault)
@@ -79,7 +82,7 @@ internal sealed class BatteryWidgetSession : IUiSession
 				return;
 			}
 
-			var next = BatteryWidgetStateResolver.Resolve(_source.Current);
+			var next = BatteryWidgetStateResolver.Resolve(_source.Current, _filter);
 			if (next != _state.Value)
 			{
 				using (_view.Batch())

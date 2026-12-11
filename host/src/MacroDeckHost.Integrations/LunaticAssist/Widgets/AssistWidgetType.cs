@@ -11,8 +11,14 @@ public static class AssistWidgetType
 
 	public const string QualifiedId = OwnerId + "::" + LocalId;
 
+	// Free-form on purpose: the border and the user's flows live beside the keys the widget reads itself.
+	private const string DataSchema = """{"type":"object","properties":{"flows":{"type":["string","array"]}}}""";
+
 	internal static WidgetTypeDescriptor Descriptor()
 	{
-		return new WidgetTypeDescriptor(LocalId, Strings.Name(), Strings.Description());
+		return new WidgetTypeDescriptor(LocalId, Strings.Name(), Strings.Description(), null, DataSchema, true)
+		{
+			SupportsFlows = true
+		};
 	}
 }

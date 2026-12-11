@@ -1,3 +1,4 @@
+using MacroDeckHost.Integrations.LunaticBattery.Actions;
 using MacroDeck.Localization;
 using MacroDeck.Sdk;
 using MacroDeck.Sdk.Actions;
@@ -90,7 +91,7 @@ public sealed class LunaticBatteryIntegration
 	public string Id => IntegrationId;
 	public LocalizedText Name => AppStrings.Integrations.LunaticBattery.Name();
 	public string Version => "1.0.0";
-	public IReadOnlyList<IActionDefinition> Actions { get; } = [];
+	public IReadOnlyList<IActionDefinition> Actions { get; } = [new ShowDevicesActionDefinition()];
 	public bool IsInitialized { get; private set; }
 
 	// One variable per visible device seen so far, plus the lowest. A device that leaves the snapshot, or every
