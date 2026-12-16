@@ -9,8 +9,8 @@ Primero se mide el original tal cual (etapa 3): esa es la línea de base. Las me
 | PC | CPU promedio del host en reposo, 10 minutos | Menos de 0,5 % | `dotnet-counters`, Monitor de rendimiento |
 | PC | Procesos WebView2 con el editor cerrado | Cero | Administrador de tareas |
 | PC | Desde iniciar sesión hasta el host listo | Menos de 5 s | Log del host |
-| Teléfono | Memoria de la app (PSS) con el deck abierto | 150 MB o menos | `adb shell dumpsys meminfo app.codebypittana.lunaticDeck` |
-| Teléfono | Cuadros al pulsar o mover un slider | 60 fps sin saltos | `adb shell dumpsys gfxinfo app.codebypittana.lunaticDeck` |
+| Teléfono | Memoria de la app (PSS) con el deck abierto | 150 MB o menos | `adb shell dumpsys meminfo com.codebypittana.LunaticDeck` |
+| Teléfono | Cuadros al pulsar o mover un slider | 60 fps sin saltos | `adb shell dumpsys gfxinfo com.codebypittana.LunaticDeck` |
 | Teléfono | CPU con el deck quieto | Cerca de cero | Perfetto o `adb shell top` |
 | Teléfono | Latencia de pulsación a acción en la PC | Menos de 100 ms por Wi-Fi | Marca de tiempo en el log del host |
 | Teléfono | Temperatura enchufado 24/7 | Menos de 40 °C | `adb shell dumpsys battery` |
@@ -75,7 +75,7 @@ Con el A12 conectado por depuración USB o inalámbrica.
 5. Latencia y cuadros: `adb forward tcp:9222 localabstract:chrome_devtools_remote` y, por el protocolo de DevTools, medí en la página el tiempo de `pointerdown` a `WebSocket.send` y de ahí al primer mensaje que vuelve, y los cuadros con `requestAnimationFrame` mientras movés el slider. Los toques, con `adb shell input tap` y `adb shell input swipe`. Los swipes no pueden empezar cerca del borde de la pantalla: con la navegación por gestos, Android los toma como "atrás" y saca a Chrome de la página.
 6. Temperatura: con el deck abierto, `adb shell dumpsys battery` y anotá `temperature` (viene en décimas de °C: 352 son 35,2 °C).
 
-En la etapa 5 se repite con la app nativa `app.codebypittana.lunaticDeck`. Ahí `dumpsys meminfo` y `dumpsys gfxinfo` sí miden lo que pide la meta.
+En la etapa 5 se repite con la app nativa `com.codebypittana.LunaticDeck`. Ahí `dumpsys meminfo` y `dumpsys gfxinfo` sí miden lo que pide la meta.
 
 ## Etapa 4
 

@@ -31,7 +31,7 @@ Cerrá midiendo contra lunatic/docs/09-recursos.md.
 ```
 Etapa 5 de LunaticDeck: la app Android. Leé CLAUDE.md, lunatic/docs/03-app-android.md, lunatic/design/README.md y mirá las capturas de lunatic/design/screens/telefono/.
 Primero rediseñá ui/web-client con lunatic/design/tokens/lunatic-console.tokens.css y las tipografías de lunatic/design/fonts/. Las pantallas tienen que verse como las capturas, y los HTML de lunatic/design/screens/ tienen los valores exactos.
-Después hacé la cáscara Kotlin en mobile/android/ con el ID app.codebypittana.lunaticDeck y los íconos de lunatic/brand/android/res/.
+Después hacé la cáscara Kotlin en mobile/android/ con el ID com.codebypittana.LunaticDeck y los íconos de lunatic/brand/android/res/.
 No agregues dependencias sin preguntarme. Probamos en el Galaxy A12 (Android 12).
 ```
 
@@ -47,7 +47,7 @@ Usá lo que el host ya tiene (estados de botón, etiquetas con variables, import
 
 ```
 Etapa 7 de LunaticDeck. Leé lunatic/docs/07-lunatic-assist.md y lunatic/docs/08-lunatic-battery.md.
-Hay cambios en tres repos: LunaticAsist (sugerencias y /api/deck), lunatic-battery (named pipe y --dump-pipe) y este (las dos integraciones con sus widgets). Empezá por los dos repos chicos, uno por vez, y mostrame cada cambio antes de pasar al siguiente.
+Hay cambios en tres repos: LunaticAssist (sugerencias y /api/deck), lunatic-battery (named pipe y --dump-pipe) y este (las dos integraciones con sus widgets). Empezá por los dos repos chicos, uno por vez, y mostrame cada cambio antes de pasar al siguiente.
 ```
 
 ## Etapa 7b · Deck a medida e IA
