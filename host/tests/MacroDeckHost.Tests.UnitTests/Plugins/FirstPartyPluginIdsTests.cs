@@ -5,6 +5,12 @@ namespace MacroDeckHost.Tests.UnitTests.Plugins;
 [TestFixture]
 internal sealed class FirstPartyPluginIdsTests
 {
+	[TestCase("com.codebypittana.lunaticdeck.obs-bridge", true)]
+	[TestCase("com.codebypittana.lunaticdeck.sample.child", true)]
+	[TestCase("com.codebypittana.lunaticdeck", false)]
+	[TestCase("com.codebypittana.lunaticdeckx", false)]
+	[TestCase("com.codebypittana.lunaticdeckx.sample", false)]
+	[TestCase("COM.CODEBYPITTANA.LUNATICDECK.SAMPLE", false)]
 	[TestCase("io.github.lunatico0.lunaticdeck.obs-bridge", true)]
 	[TestCase("io.github.lunatico0.lunaticdeck.sample.child", true)]
 	[TestCase("io.github.lunatico0.lunaticdeck", false)]

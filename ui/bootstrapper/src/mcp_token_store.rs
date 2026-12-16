@@ -55,6 +55,32 @@ pub fn service(build_channel: &str) -> String {
     format!("{}.mcp-token", mcp_bridge::identifier(build_channel))
 }
 
+// Tokens saved before the app identifier changed live under this service name.
+pub fn legacy_service(build_channel: &str) -> String {
+    format!(
+        "{}.mcp-token",
+        crate::identifier_migration::legacy_identifier(build_channel)
+    )
+}
+
+// A token found only under the legacy service is copied to the current one; the legacy entry stays.
+fn read_with_legacy(
+    service: &str,
+    legacy: &str,
+    id: &str,
+    read: &dyn Fn(&str, &str) -> Result<String, ReadError>,
+    write: &dyn Fn(&str, &str, &str) -> bool,
+) -> Result<String, ReadError> {
+    match read(service, id) {
+        Err(ReadError::NotFound) => {
+            let token = read(legacy, id)?;
+            let _ = write(service, id, &token);
+            Ok(token)
+        }
+        other => other,
+    }
+}
+
 // Only the host calls this, with the token on stdin so it never shows up in a process listing.
 pub fn run(args: &[OsString]) -> i32 {
     let Some(command) = parse_command(args) else {
@@ -70,7 +96,10 @@ pub fn run(args: &[OsString]) -> i32 {
                 return 2;
             }
         },
-        Command::Delete(id) => delete(&service, &id),
+        Command::Delete(id) => {
+            let removed = delete(&service, &id);
+            delete(&legacy_service(host::BUILD_CHANNEL), &id) && removed
+        }
     };
     if stored {
         0
@@ -93,7 +122,13 @@ pub fn read_stored(id: &str) -> Result<String, ReadError> {
     if !is_token_id(id) {
         return Err(ReadError::NotFound);
     }
-    read(&service(host::BUILD_CHANNEL), &id.to_ascii_lowercase())
+    read_with_legacy(
+        &service(host::BUILD_CHANNEL),
+        &legacy_service(host::BUILD_CHANNEL),
+        &id.to_ascii_lowercase(),
+        &read,
+        &write,
+    )
 }
 
 #[cfg(target_os = "macos")]
@@ -269,6 +304,67 @@ mod tests {
 
     fn args(values: &[&str]) -> Vec<OsString> {
         values.iter().map(OsString::from).collect()
+    }
+
+    #[test]
+    fn legacy_service_uses_the_previous_identifier() {
+        assert_eq!(
+            legacy_service("Production"),
+            "io.github.lunatico0.lunaticdeck.mcp-token"
+        );
+        assert_eq!(
+            service("Production"),
+            "com.codebypittana.LunaticDeck.mcp-token"
+        );
+    }
+
+    #[test]
+    fn a_token_stored_under_the_legacy_service_is_found_and_moved() {
+        use std::cell::RefCell;
+        use std::collections::HashMap;
+        let store = RefCell::new(HashMap::from([(
+            ("legacy".to_string(), ID.to_string()),
+            "secret".to_string(),
+        )]));
+        let read = |service: &str, id: &str| {
+            store
+                .borrow()
+                .get(&(service.to_string(), id.to_string()))
+                .cloned()
+                .ok_or(ReadError::NotFound)
+        };
+        let write = |service: &str, id: &str, token: &str| {
+            store
+                .borrow_mut()
+                .insert((service.to_string(), id.to_string()), token.to_string());
+            true
+        };
+
+        assert_eq!(
+            read_with_legacy("new", "legacy", ID, &read, &write),
+            Ok("secret".to_string())
+        );
+        assert_eq!(
+            store.borrow().get(&("new".to_string(), ID.to_string())),
+            Some(&"secret".to_string())
+        );
+        assert_eq!(
+            read_with_legacy("new", "legacy", "other", &read, &write),
+            Err(ReadError::NotFound)
+        );
+    }
+
+    #[test]
+    fn the_current_service_wins_over_the_legacy_one() {
+        let read = |service: &str, _: &str| match service {
+            "new" => Ok("fresh".to_string()),
+            _ => Ok("stale".to_string()),
+        };
+        let write = |_: &str, _: &str, _: &str| panic!("nothing to migrate");
+        assert_eq!(
+            read_with_legacy("new", "legacy", ID, &read, &write),
+            Ok("fresh".to_string())
+        );
     }
 
     #[test]

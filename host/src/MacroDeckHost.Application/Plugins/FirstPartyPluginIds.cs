@@ -6,13 +6,18 @@ namespace MacroDeckHost.Application.Plugins;
 public static class FirstPartyPluginIds
 {
 	/// <summary>Every first-party plugin id starts with this prefix, dot included, so a plugin named
-	/// <c>io.github.lunatico0.lunaticdeckx</c> is not first party.</summary>
-	public const string Prefix = "io.github.lunatico0.lunaticdeck.";
+	/// <c>com.codebypittana.lunaticdeckx</c> is not first party. Lowercase, because plugin ids are.</summary>
+	public const string Prefix = "com.codebypittana.lunaticdeck.";
+
+	/// <summary>The prefix used before the app identifier moved to com.codebypittana. It stays reserved so
+	/// nobody can claim it and an id issued under it keeps its first-party standing.</summary>
+	private const string LegacyPrefix = "io.github.lunatico0.lunaticdeck.";
 
 	public static bool IsFirstParty(string pluginId)
 	{
 		ArgumentNullException.ThrowIfNull(pluginId);
 
-		return pluginId.StartsWith(Prefix, StringComparison.Ordinal);
+		return pluginId.StartsWith(Prefix, StringComparison.Ordinal)
+			|| pluginId.StartsWith(LegacyPrefix, StringComparison.Ordinal);
 	}
 }

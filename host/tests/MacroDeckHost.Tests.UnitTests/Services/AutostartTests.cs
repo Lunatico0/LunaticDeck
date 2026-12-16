@@ -100,7 +100,7 @@ public class AutostartEntryContentTests
 	{
 		Assert.Multiple(() =>
 		{
-			Assert.That(AutostartEntryContent.LaunchAgentLabel, Is.EqualTo("io.github.lunatico0.lunaticdeck"));
+			Assert.That(AutostartEntryContent.LaunchAgentLabel, Is.EqualTo("com.codebypittana.LunaticDeck"));
 			Assert.That(AutostartEntryContent.DesktopEntryName, Is.EqualTo("lunaticdeck"));
 			Assert.That(AutostartEntryContent.WindowsRunValueName, Is.EqualTo("LunaticDeck"));
 		});
@@ -115,7 +115,7 @@ public class AutostartEntryContentTests
 
 		Assert.Multiple(() =>
 		{
-			Assert.That(plist, Does.Contain("<string>io.github.lunatico0.lunaticdeck</string>"));
+			Assert.That(plist, Does.Contain("<string>com.codebypittana.LunaticDeck</string>"));
 			Assert.That(plist, Does.Contain("<key>RunAtLoad</key>"));
 			Assert.That(AutostartEntryContent.ParseLaunchAgentPlist(plist), Is.EqualTo(registration));
 		});
@@ -239,7 +239,7 @@ public class FileAutostartRegistrarTests
 		registrar.Write(registration);
 		Assert.Multiple(() =>
 		{
-			Assert.That(File.Exists(Path.Combine(_directory, "io.github.lunatico0.lunaticdeck.plist")), Is.True);
+			Assert.That(File.Exists(Path.Combine(_directory, "com.codebypittana.LunaticDeck.plist")), Is.True);
 			Assert.That(registrar.Read(), Is.EqualTo(registration));
 		});
 

@@ -16,7 +16,7 @@ env:
   BUILD_CHANNEL: Production
   # Its own identifier keeps the smoke build's config dir and single-instance lock apart from an
   # installed Macro Deck on the same machine.
-  SMOKE_IDENTIFIER: app.macro-deck.macrodeck.smoke
+  SMOKE_IDENTIFIER: com.codebypittana.LunaticDeck.smoke
 
 jobs:
   stage:

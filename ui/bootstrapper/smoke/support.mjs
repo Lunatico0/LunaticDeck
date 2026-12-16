@@ -243,7 +243,7 @@ export class SmokeApp {
     for (const dir of [this.dataDir, this.tmpDir, this.homeDir]) {
       mkdirSync(dir, { recursive: true });
     }
-    this.identifier = process.env.SMOKE_IDENTIFIER ?? 'app.macro-deck.macrodeck.development';
+    this.identifier = process.env.SMOKE_IDENTIFIER ?? 'com.codebypittana.LunaticDeck.development';
     this.logsDir = join(this.dataDir, 'logs');
     this.bootstrapperOutput = join(this.runDir, 'bootstrapper-output.log');
   }
