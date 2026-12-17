@@ -180,7 +180,7 @@ fn development_tauri_config_has_an_isolated_identity() {
     assert_eq!(cfg["mainBinaryName"].as_str(), Some("LunaticDeckDevelopment"));
     assert_eq!(
         cfg["identifier"].as_str(),
-        Some("io.github.lunatico0.lunaticdeck.development")
+        Some("com.codebypittana.LunaticDeck.development")
     );
     assert_eq!(
         cfg["plugins"]["updater"]["endpoints"][0].as_str(),
@@ -204,7 +204,7 @@ fn release_tauri_config_has_the_lunaticdeck_identity() {
     assert_eq!(cfg["mainBinaryName"].as_str(), Some("LunaticDeck"));
     assert_eq!(
         cfg["identifier"].as_str(),
-        Some("io.github.lunatico0.lunaticdeck")
+        Some("com.codebypittana.LunaticDeck")
     );
     assert_eq!(
         cfg["bundle"]["windows"]["nsis"]["startMenuFolder"].as_str(),

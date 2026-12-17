@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "app.codebypittana.lunaticDeck"
+    namespace = "com.codebypittana.LunaticDeck"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "app.codebypittana.lunaticDeck"
+        applicationId = "com.codebypittana.LunaticDeck"
         minSdk = 29
         targetSdk = 36
         // The release workflow passes -PlunaticVersionName (the tag's version) and -PlunaticVersionCode

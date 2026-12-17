@@ -6,7 +6,7 @@ namespace MacroDeckHost.Infrastructure.Autostart;
 
 public static class AutostartEntryContent
 {
-	public const string LaunchAgentLabel = "io.github.lunatico0.lunaticdeck";
+	public const string LaunchAgentLabel = "com.codebypittana.LunaticDeck";
 
 	public const string DesktopEntryName = "lunaticdeck";
 

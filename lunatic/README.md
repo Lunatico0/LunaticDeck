@@ -16,7 +16,7 @@ Empezá por acá y seguí el orden. Cada archivo es corto y dice qué hacer, no 
 | `docs/04-editor-pc.md` | Editor Angular: pantallas y comportamiento | Etapa 6 |
 | `docs/05-windows.md` | Bandeja, instalador, actualizador, firma | Etapas 6 y 8 |
 | `docs/06-integraciones.md` | Catálogo final: incorporadas, plugins y borradas | Etapa 4 |
-| `docs/07-lunatic-assist.md` | Widget y cambios en el repo LunaticAsist | Etapa 7 |
+| `docs/07-lunatic-assist.md` | Widget y cambios en el repo LunaticAssist | Etapa 7 |
 | `docs/08-lunatic-battery.md` | Widget y named pipe en el repo lunatic-battery | Etapa 7 |
 | `docs/09-recursos.md` | Presupuesto de RAM, CPU y batería, y cómo se mide | Cierre de cada etapa |
 | `docs/10-tareas.md` | Tareas por etapa con criterio de terminado | Para crear los issues |
@@ -43,12 +43,12 @@ Las etapas 4 y 5 se pueden hacer en paralelo. Cada una cierra midiendo contra `d
 - Diseño final (lienzo): https://claude.ai/artifact/FA4X4deht1VNhuHFdtNneE
 - Lienzo de pruebas, con todas las variantes descartadas: https://claude.ai/artifact/WqymwUWJEFMesHt5DVQVCf
 - Repo original: https://github.com/Macro-Deck-App/Macro-Deck (revisado en `fa27f90`, 28/11/2026)
-- LunaticAsist: https://github.com/Lunatico0/LunaticAsist (revisado en `c780feb`)
+- LunaticAssist: https://github.com/Lunatico0/LunaticAssist (revisado en `c780feb`)
 - lunatic-battery: https://github.com/Lunatico0/lunatic-battery (revisado en `b726e41`)
 
 ## Datos fijos
 
-- Nombre: **LunaticDeck**. ID de la app Android: `app.codebypittana.lunaticDeck`.
+- Nombre: **LunaticDeck**. ID de la app Android: `com.codebypittana.LunaticDeck`.
 - PC: Windows. Teléfono de referencia: Galaxy A12 SM-A125M (Helio P35, Android 12). La app soporta Android 10 o más nuevo.
 - Idiomas: español neutro e inglés.
 - Licencia: Apache-2.0, como el original. Se conservan `LICENSE`, `NOTICE` y `THIRD-PARTY-NOTICES`.

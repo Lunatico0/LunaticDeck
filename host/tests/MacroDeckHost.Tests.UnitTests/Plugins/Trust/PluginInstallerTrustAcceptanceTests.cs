@@ -697,7 +697,7 @@ internal sealed class PluginInstallerTrustAcceptanceTests
 		Assert.That(result.Error, Is.EqualTo(PluginInstallError.UnsignedNotPermitted));
 	}
 
-	private const string FirstPartyPluginId = "io.github.lunatico0.lunaticdeck.sample";
+	private const string FirstPartyPluginId = "com.codebypittana.lunaticdeck.sample";
 
 	[TestCase(PluginArtifactSourceKind.LocalPath)]
 	[TestCase(PluginArtifactSourceKind.Upload)]
@@ -736,8 +736,8 @@ internal sealed class PluginInstallerTrustAcceptanceTests
 		});
 	}
 
-	[TestCase("io.github.lunatico0.lunaticdeckx")]
-	[TestCase("io.github.lunatico0.lunaticdeckx.sample")]
+	[TestCase("com.codebypittana.lunaticdeckx")]
+	[TestCase("com.codebypittana.lunaticdeckx.sample")]
 	[TestCase(PluginId)]
 	public async Task An_unsigned_package_outside_the_first_party_prefix_still_installs_with_consent(string pluginId)
 	{

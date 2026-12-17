@@ -47,7 +47,7 @@ declares no list, keeps its single implicit integration. The rejection reasons a
   (`MacroDeckId.IsOwnedBy`, whole segments compared ordinally).
 - **R2, a legacy id needs all three conditions.** A reserved legacy id belongs to no plugin id, so only a
   plugin whose *active* version carries the `Trusted` verdict (an older trusted install does not vouch for
-  an unsigned update), whose id starts with the first-party prefix `io.github.lunatico0.lunaticdeck.`, and
+  an unsigned update), whose id starts with the first-party prefix `com.codebypittana.lunaticdeck.` (the older `io.github.lunatico0.lunaticdeck.` stays reserved too), and
   that the host launched itself (`Managed` origin) may claim one. The first condition that fails names the
   rejection. A fixed allowlist of ids was considered and dropped: it would be a second list to keep in
   step with the signed artifact, where the prefix and the verdict already come from it.

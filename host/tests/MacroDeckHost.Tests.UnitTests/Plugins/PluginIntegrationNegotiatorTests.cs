@@ -15,7 +15,7 @@ namespace MacroDeckHost.Tests.UnitTests.Plugins;
 public class PluginIntegrationNegotiatorTests
 {
 	private const string PluginId = "com.example.app";
-	private const string FirstPartyPluginId = "io.github.lunatico0.lunaticdeck.obs-bridge";
+	private const string FirstPartyPluginId = "com.codebypittana.lunaticdeck.obs-bridge";
 	private const string LegacyId = "app.macro-deck.obs";
 
 	private static readonly string[] _multiple = [HostApiFeatures.MultipleIntegrations];

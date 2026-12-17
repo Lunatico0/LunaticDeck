@@ -3,7 +3,7 @@
   "productName": "LunaticDeck Development",
   "mainBinaryName": "LunaticDeckDevelopment",
   "version": "3.0.0",
-  "identifier": "io.github.lunatico0.lunaticdeck.development",
+  "identifier": "com.codebypittana.LunaticDeck.development",
   "build": {
     "devUrl": "http://localhost:4200",
     "frontendDist": "./ui-stub"

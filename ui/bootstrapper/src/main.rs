@@ -23,6 +23,7 @@ mod host_error_window;
 mod host_job;
 mod host_process;
 mod host_supervisor;
+mod identifier_migration;
 mod install_integrity;
 mod install_state;
 mod launch_handoff;
@@ -357,6 +358,7 @@ fn main() {
         .setup(|app| {
             let handle = app.handle().clone();
             init_logging(&handle);
+            identifier_migration::run(&handle, host::BUILD_CHANNEL);
             #[cfg(windows)]
             host_job::shut_down_before_host();
             logging::info(&format!(

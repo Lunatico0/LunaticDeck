@@ -9,7 +9,7 @@ Todo esto está cerrado. Si algo del código empuja a cambiarlo, se le pregunta 
 | Nombre | LunaticDeck |
 | Base | Fork de Macro Deck 3 (Apache-2.0). Se siguen trayendo las mejoras del original con merge cada tanto |
 | PC | Solo Windows. El host corre 24/7 |
-| Teléfono | App Android propia, gratis, sin licencia. ID `app.codebypittana.lunaticDeck`. Android 10 o más nuevo |
+| Teléfono | App Android propia, gratis, sin licencia. ID `com.codebypittana.LunaticDeck`. Android 10 o más nuevo |
 | Teléfono de referencia | Galaxy A12 SM-A125M (Helio P35, PLS LCD 720 × 1600, Android 12). Solo para medir rendimiento |
 | iOS | No se hace app. Si alguien quiere, usa el web client como PWA (requiere HTTPS en el host) |
 | Editor | Solo en la PC. El teléfono nunca edita el deck |

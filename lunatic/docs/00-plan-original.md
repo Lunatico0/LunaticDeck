@@ -155,7 +155,7 @@ Todo se baja gratis desde la landing: el instalador de Windows y el APK de Andro
 | Distribución limitada | Gratis, sin documento | Hasta 20 dispositivos | Uso propio y amigos |
 | Android Developer Console | US$ 25, una vez, con identidad verificada | Sin límite | Bajarla desde la landing cualquiera |
 
-Mientras tanto el APK se instala como hoy. Sin registro, después de 2027 queda el flujo avanzado de instalación o ADB. Registrar el nombre de paquete (`app.`codebypittana.lunaticDeck) antes de la primera publicación evita cambiarlo después.
+Mientras tanto el APK se instala como hoy. Sin registro, después de 2027 queda el flujo avanzado de instalación o ADB. Registrar el nombre de paquete (``com.codebypittana.LunaticDeck) antes de la primera publicación evita cambiarlo después.
 
 **Plan elegido.** Primero la landing con distribución limitada. En un mes, aproximadamente, la cuenta de Play Console (US$ 25, un solo pago), que también deja verificado al desarrollador para el APK de la landing. Al subirla a Play hay que elegir firmar con nuestra propia clave en Play App Signing. Así, los teléfonos que la instalaron desde la landing pueden actualizar desde Play sin desinstalar.
 
@@ -255,7 +255,7 @@ Es un widget, no dos. El host ya elige el diseño de un widget según las celdas
 | 2 × 1 | Ícono con badge, resumen de dos líneas del último mensaje y su primera respuesta rápida | La respuesta rápida la manda; el resto abre el widget grande |
 | 3 × 2 o más | El último mensaje con desplazamiento y hasta tres respuestas rápidas debajo | Cada botón manda su respuesta y el badge baja |
 
-**De dónde salen los datos** (leído en el repo [LunaticAsist](https://github.com/Lunatico0/LunaticAsist))
+**De dónde salen los datos** (leído en el repo [LunaticAssist](https://github.com/Lunatico0/LunaticAssist))
 
 - El servidor escucha en `127.0.0.1:4521`. El host corre en la misma PC, así que llega sin abrir puertos. Los pedidos del host no traen `Origin`, y `sameOrigin` los acepta.
 - Mensajes: `GET /api/chat` lista las conversaciones y `GET /api/chat/<id>` trae una. Cada mensaje del asistente tiene `summary` y `suggestions`: son las mismas respuestas rápidas que ya usa el widget de escritorio.
@@ -264,7 +264,7 @@ Es un widget, no dos. El host ya elige el diseño de un widget según las celdas
 - **Sin contestar** = conversaciones cuyo último mensaje es del asistente, incluidos los avisos que llegan de sesiones de Claude Code.
 - Si el servidor no corre, el widget muestra "Lunatic Assist apagado" y se reconecta solo.
 
-**Cambio propuesto en LunaticAsist.** Un endpoint liviano `GET /api/deck` que devuelva cuántos mensajes hay sin contestar, el último mensaje con su resumen y sugerencias, y el estado. Hoy `/api/chat` calcula el costo de cada conversación en cada llamada, y el deck no lo necesita.
+**Cambio propuesto en LunaticAssist.** Un endpoint liviano `GET /api/deck` que devuelva cuántos mensajes hay sin contestar, el último mensaje con su resumen y sugerencias, y el estado. Hoy `/api/chat` calcula el costo de cada conversación en cada llamada, y el deck no lo necesita.
 
 ### Lunatic Battery: los mismos anillos de la bandeja
 
@@ -293,7 +293,7 @@ Por qué pipe y no HTTP:
 
 **Protocolo del pipe.** JSON de una línea por mensaje. Al conectarse, Battery manda una foto completa (`snapshot`: dispositivos, ajustes y modo de la bandeja). Después manda `changed` solo cuando algo cambia. Lleva un campo `version` para poder sumar datos sin romper al deck. Para probarlo sin el deck, la app suma un comando `--dump-pipe` que imprime lo que publica.
 
-**Decidido.** "Sin contestar" queda como está definido arriba, y Lunatic Battery publica por named pipe. Los cambios en LunaticAsist (`/api/deck`) y en Lunatic Battery (el pipe) son tareas de Claude Code en sus propios repos y entran en la etapa 7.
+**Decidido.** "Sin contestar" queda como está definido arriba, y Lunatic Battery publica por named pipe. Los cambios en LunaticAssist (`/api/deck`) y en Lunatic Battery (el pipe) son tareas de Claude Code en sus propios repos y entran en la etapa 7.
 
 ## Presupuesto de recursos 24/7
 
@@ -397,7 +397,7 @@ Estas respuestas cierran la etapa de producto. Las del primer grupo bloquean el 
 **Se deciden en paralelo**
 
 - [x] **Cuenta de Android:** distribución limitada ahora, Play Console en un mes aproximadamente.
-- [x] **Nombre del paquete:** `app.codebypittana.lunaticDeck`.
+- [x] **Nombre del paquete:** `com.codebypittana.LunaticDeck`.
 - [x] **Mouse y Clipboard:** quedan incorporadas.
 - [x] **Teléfono de referencia:** Galaxy A12 SM-A125M (Helio P35, hasta Android 12). Solo sirve para medir rendimiento; la app funciona en cualquier Android 10 o más nuevo.
 - [x] **Firma para Windows:** SignPath Foundation, gratis para proyectos de código abierto.
