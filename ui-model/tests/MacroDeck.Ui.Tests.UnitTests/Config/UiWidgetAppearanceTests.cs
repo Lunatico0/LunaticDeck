@@ -108,6 +108,25 @@ public class UiWidgetAppearanceTests
 		});
 	}
 
+	[TestCase(UiWidgetAppearanceKeys.TextAlign, "left")]
+	[TestCase(UiWidgetAppearanceKeys.LabelPosition, "top")]
+	[TestCase(UiWidgetAppearanceKeys.BorderStyle, "off")]
+	public void Choice_fields_offer_an_explicit_Default_first_with_the_empty_value(string key, string firstReal)
+	{
+		var choice = Node(View("{}", UiWidgetAppearanceFields.Font | UiWidgetAppearanceFields.Border), key);
+
+		var options = choice.Properties[UiConfigProperties.Options].EnumerateArray().ToList();
+		Assert.Multiple(() =>
+		{
+			Assert.That(options[0].GetProperty("value").GetString(), Is.Empty, "the first option is the empty value");
+			Assert.That(options[0].GetProperty("label").GetRawText(), Does.Contain("Widgets.Appearance.Default"));
+			Assert.That(options[1].GetProperty("value").GetString(), Is.EqualTo(firstReal), "the others keep their order");
+			Assert.That(options.Count(option => option.GetProperty("value").GetString() == string.Empty), Is.EqualTo(1));
+			Assert.That(Value(View("{}", UiWidgetAppearanceFields.Font | UiWidgetAppearanceFields.Border), key).GetString(),
+				Is.Empty, "nothing stored selects Default");
+		});
+	}
+
 	[Test]
 	public void Only_the_requested_fields_are_built()
 	{

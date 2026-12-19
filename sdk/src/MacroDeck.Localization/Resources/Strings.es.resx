@@ -328,6 +328,10 @@
   <data name="Widgets.Appearance.LabelPositionBottom" xml:space="preserve">
     <value>Abajo</value>
   </data>
+  <data name="Widgets.Appearance.Default" xml:space="preserve">
+    <value>Predeterminado</value>
+    <comment>Choice that stores no value, so the widget keeps its own default.</comment>
+  </data>
   <data name="Widgets.Appearance.Border" xml:space="preserve">
     <value>Borde</value>
   </data>

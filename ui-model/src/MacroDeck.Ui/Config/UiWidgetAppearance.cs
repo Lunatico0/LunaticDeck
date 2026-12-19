@@ -327,6 +327,7 @@ public static class UiWidgetAppearance
 			Label = MacroDeckStrings.Widgets.Appearance.TextAlign(),
 			Binding = Bind.To(align),
 			Options = UiValue.Of<IReadOnlyList<UiOption>>([
+				DefaultOption(),
 				UiOption.Of("left", MacroDeckStrings.Widgets.Appearance.TextAlignLeft()),
 				UiOption.Of("center", MacroDeckStrings.Widgets.Appearance.TextAlignCenter()),
 				UiOption.Of("right", MacroDeckStrings.Widgets.Appearance.TextAlignRight())
@@ -338,11 +339,19 @@ public static class UiWidgetAppearance
 			Label = MacroDeckStrings.Widgets.Appearance.LabelPosition(),
 			Binding = Bind.To(position),
 			Options = UiValue.Of<IReadOnlyList<UiOption>>([
+				DefaultOption(),
 				UiOption.Of("top", MacroDeckStrings.Widgets.Appearance.LabelPositionTop()),
 				UiOption.Of("center", MacroDeckStrings.Widgets.Appearance.LabelPositionCenter()),
 				UiOption.Of("bottom", MacroDeckStrings.Widgets.Appearance.LabelPositionBottom())
 			])
 		};
+	}
+
+	// The choice that stores nothing. UiOption.Of refuses an empty value, so it is built by hand: without it the
+	// picker shows an empty box while nothing is stored.
+	private static UiOption DefaultOption()
+	{
+		return new UiOption { Value = string.Empty, Label = MacroDeckStrings.Widgets.Appearance.Default() };
 	}
 
 	private static UiObjectInput BorderField(JsonElement data, UiWidgetAppearanceFields fields)
@@ -387,6 +396,7 @@ public static class UiWidgetAppearance
 					Label = MacroDeckStrings.Widgets.Appearance.BorderStyle(),
 					Binding = Bind.To(style),
 					Options = UiValue.Of<IReadOnlyList<UiOption>>([
+						DefaultOption(),
 						UiOption.Of(Off, MacroDeckStrings.Widgets.Appearance.BorderOff()),
 						UiOption.Of(UiComponentBorderStyles.Static, MacroDeckStrings.Widgets.Appearance.BorderStatic()),
 						UiOption.Of(UiComponentBorderStyles.Heartbeat,

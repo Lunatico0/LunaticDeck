@@ -37,8 +37,7 @@ describe('FooterBarComponent', () => {
   }
 
   const cases: Array<[string, string]> = [
-    ['Join Discord', 'https://github.com/Lunatico0/LunaticDeck/issues'],
-    ['Report Bug', 'https://github.com/Lunatico0/LunaticDeck/issues'],
+    ['Report a problem', 'https://github.com/Lunatico0/LunaticDeck/issues/new'],
   ];
 
   for (const [label, url] of cases) {
@@ -52,6 +51,15 @@ describe('FooterBarComponent', () => {
       expect(event.defaultPrevented).toBeTrue();
     });
   }
+
+  it('offers only the LunaticDeck report link, with no Discord or Macro Deck link', () => {
+    const labels = Array.from(fixture.nativeElement.querySelectorAll('a.footer-link'))
+      .map(link => (link as HTMLElement).textContent?.trim());
+
+    expect(labels).toEqual(['Report a problem']);
+    expect(fixture.nativeElement.textContent).not.toContain('Discord');
+    expect(fixture.nativeElement.textContent).not.toContain('Report Bug');
+  });
 
   it('shows exactly what NavigationService.versionLabel supplies, live', () => {
     expect(fixture.nativeElement.textContent).toContain('Version 3.0.0');

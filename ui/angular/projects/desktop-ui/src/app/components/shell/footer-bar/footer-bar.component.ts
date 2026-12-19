@@ -4,7 +4,7 @@ import { AppStrings } from '@macro-deck/runtime';
 import { LocalizationService, TranslatePipe } from '@shared';
 import { ExternalLinkService } from '../../../services/external-link.service';
 import { NavigationService } from '../../../services';
-import { MACRO_DECK_DISCORD_URL, MACRO_DECK_ISSUES_URL } from '../../../util/macro-deck-links';
+import { LUNATICDECK_NEW_ISSUE_URL } from '../../../util/macro-deck-links';
 
 interface FooterLink {
   readonly label: string;
@@ -29,8 +29,7 @@ export class FooterBarComponent {
     const text = (key: string): string => this.localization.translateKey(key);
 
     return [
-      { label: text(AppStrings.Shell.Footer.JoinDiscord), url: MACRO_DECK_DISCORD_URL, icon: 'discord' },
-      { label: text(AppStrings.Shell.Footer.ReportBug), url: MACRO_DECK_ISSUES_URL, icon: 'bug' },
+      { label: text(AppStrings.Shell.Footer.ReportBug), url: LUNATICDECK_NEW_ISSUE_URL, icon: 'bug' },
     ];
   });
 

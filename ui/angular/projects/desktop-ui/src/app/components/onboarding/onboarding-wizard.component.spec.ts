@@ -379,16 +379,16 @@ describe('OnboardingWizardComponent', () => {
 
     expect(externalLinks.open.calls.allArgs()).toEqual([
       ['https://github.com/Lunatico0/LunaticDeck'],
-      ['https://github.com/Lunatico0/LunaticDeck/issues'],
       ['https://play.google.com/store/apps/details?id=app.macrodeck.companion'],
       ['https://apps.apple.com/app/id6810664560'],
     ]);
     expect(wizard.textContent).not.toContain('Sponsors');
     expect(wizard.textContent).not.toContain('Ko-fi');
+    expect(wizard.textContent).not.toContain('Discord');
     const divider = wizard.querySelector('.ob-divider')!;
     const rows = Array.from(wizard.querySelectorAll('.ob-option, .ob-divider'));
-    expect(rows.indexOf(divider)).toBe(2);
-    expect(rows.length).toBe(5);
+    expect(rows.indexOf(divider)).toBe(1);
+    expect(rows.length).toBe(4);
     expect(wizard.querySelectorAll('a[href]').length).toBe(0);
   });
 

@@ -18310,44 +18310,11 @@ This portable copy does not update itself. Download the portable ZIP from the Lu
   <data name="Shell.Footer.Donate" xml:space="preserve">
     <value>Donate</value>
   </data>
-  <data name="Shell.Footer.JoinDiscord" xml:space="preserve">
-    <value>Join Discord</value>
-  </data>
   <data name="Shell.Footer.ReportBug" xml:space="preserve">
-    <value>Report Bug</value>
+    <value>Report a problem</value>
   </data>
   <data name="Shell.Footer.Version" xml:space="preserve">
     <value>Version {version}</value>
-  </data>
-  <data name="Shell.GitHubStarPrompt.Heading" xml:space="preserve">
-    <value>Do you like LunaticDeck?</value>
-  </data>
-  <data name="Shell.GitHubStarPrompt.AskText" xml:space="preserve">
-    <value>You have been using LunaticDeck for a while now.</value>
-  </data>
-  <data name="Shell.GitHubStarPrompt.YesAction" xml:space="preserve">
-    <value>Yes!</value>
-  </data>
-  <data name="Shell.GitHubStarPrompt.NoAction" xml:space="preserve">
-    <value>Not really</value>
-  </data>
-  <data name="Shell.GitHubStarPrompt.StarText" xml:space="preserve">
-    <value>A star on GitHub helps other people find LunaticDeck and supports the project.</value>
-  </data>
-  <data name="Shell.GitHubStarPrompt.StarAction" xml:space="preserve">
-    <value>Star on GitHub</value>
-  </data>
-  <data name="Shell.GitHubStarPrompt.NoThanksAction" xml:space="preserve">
-    <value>No thanks</value>
-  </data>
-  <data name="Shell.GitHubStarPrompt.FeedbackText" xml:space="preserve">
-    <value>Share on GitHub what is missing or what bothers you, to help make LunaticDeck better.</value>
-  </data>
-  <data name="Shell.GitHubStarPrompt.FeedbackAction" xml:space="preserve">
-    <value>Give feedback</value>
-  </data>
-  <data name="Shell.GitHubStarPrompt.CloseAction" xml:space="preserve">
-    <value>Close</value>
   </data>
   <data name="Shell.Notifications.Action.EnablePluginAdb" xml:space="preserve">
     <value>Allow</value>
@@ -22211,12 +22178,6 @@ This portable copy does not update itself. Download the portable ZIP from the Lu
   </data>
   <data name="Onboarding.Links.GitHubDescription" xml:space="preserve">
     <value>Source code, releases and issue tracker.</value>
-  </data>
-  <data name="Onboarding.Links.Discord" xml:space="preserve">
-    <value>Discord</value>
-  </data>
-  <data name="Onboarding.Links.DiscordDescription" xml:space="preserve">
-    <value>Get help and talk to the community.</value>
   </data>
   <data name="Onboarding.Links.CompanionPlayStore" xml:space="preserve">
     <value>Companion app on Google Play</value>

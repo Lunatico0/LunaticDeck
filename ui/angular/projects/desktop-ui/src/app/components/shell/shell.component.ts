@@ -1,5 +1,5 @@
-import { AfterViewInit, Component, DestroyRef, ElementRef, ViewChild, computed, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
-import { ModalComponent, ProfileService } from '@shared';
+import { AfterViewInit, Component, DestroyRef, ElementRef, ViewChild, computed, inject, ChangeDetectionStrategy } from '@angular/core';
+import { ProfileService } from '@shared';
 
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -20,11 +20,6 @@ import { StatusbarComponent } from './statusbar/statusbar.component';
 import { SidebarComponent, SidebarProfile } from './sidebar/sidebar.component';
 import { UpdateModalComponent } from './update-modal/update-modal.component';
 import { WhatsNewModalComponent } from './whats-new-modal/whats-new-modal.component';
-import { GitHubStarPromptModalComponent } from './github-star-prompt-modal/github-star-prompt-modal.component';
-import { GitHubStarPromptService } from '../../services/github-star-prompt.service';
-import { MigrationOfferService } from '../../services/migration-offer.service';
-import { MigrationWizardService } from '../../services/migration-wizard.service';
-import { OnboardingService } from '../../services/onboarding.service';
 import { ConnectionPanelComponent } from './connection-panel/connection-panel.component';
 import { NotificationPanelComponent } from './notification-panel/notification-panel.component';
 import { FooterBarComponent } from './footer-bar/footer-bar.component';
@@ -40,7 +35,6 @@ import { FooterBarComponent } from './footer-bar/footer-bar.component';
     MenuPanelComponent,
     UpdateModalComponent,
     WhatsNewModalComponent,
-    GitHubStarPromptModalComponent,
     ConnectionPanelComponent,
     NotificationPanelComponent,
     FooterBarComponent,
@@ -57,27 +51,7 @@ export class ShellComponent implements AfterViewInit {
   protected readonly settingsModal = inject(SettingsModalService);
   protected readonly updateModal = inject(UpdateModalService);
   protected readonly postUpdateChangelog = inject(PostUpdateChangelogService);
-  private readonly githubStarPrompt = inject(GitHubStarPromptService);
-  private readonly onboarding = inject(OnboardingService);
-  private readonly migrationOffer = inject(MigrationOfferService);
-  private readonly migrationWizard = inject(MigrationWizardService);
 
-  private readonly githubStarPromptShown = signal(false);
-
-  private readonly shellIdle = computed(() =>
-    this.postUpdateChangelog.settled()
-    && !this.postUpdateChangelog.isOpen()
-    && !this.updateModal.isOpen()
-    && !this.settingsModal.isSettingsRoute()
-    && this.onboarding.state() === 'done'
-    && !this.migrationOffer.pending()
-    && !this.migrationWizard.isOpen()
-    && ModalComponent.openCount() === 0);
-
-  protected readonly githubStarPromptVisible = computed(() =>
-    this.githubStarPrompt.pending()
-    && (this.githubStarPromptShown()
-      || this.shellIdle()));
 
   protected readonly collapsedSidebarWidthCss = `${SIDEBAR_COLLAPSED_WIDTH}px`;
 
@@ -90,7 +64,6 @@ export class ShellComponent implements AfterViewInit {
   constructor() {
     inject(DestroyRef).onDestroy(() => this.resizeObserver?.disconnect());
     void this.postUpdateChangelog.load();
-    effect(() => this.githubStarPromptShown.set(this.githubStarPromptVisible()));
   }
 
   protected readonly activeNavAction = computed(() => {

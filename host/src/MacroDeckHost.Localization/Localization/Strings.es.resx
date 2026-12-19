@@ -18305,44 +18305,11 @@ Esta copia portátil no se actualiza sola. Descarga el ZIP portátil desde el si
   <data name="Shell.Footer.Donate" xml:space="preserve">
     <value>Donar</value>
   </data>
-  <data name="Shell.Footer.JoinDiscord" xml:space="preserve">
-    <value>Únete a Discord</value>
-  </data>
   <data name="Shell.Footer.ReportBug" xml:space="preserve">
-    <value>Informa de un error</value>
+    <value>Reportar un problema</value>
   </data>
   <data name="Shell.Footer.Version" xml:space="preserve">
     <value>Versión {version}</value>
-  </data>
-  <data name="Shell.GitHubStarPrompt.Heading" xml:space="preserve">
-    <value>¿Te gusta LunaticDeck?</value>
-  </data>
-  <data name="Shell.GitHubStarPrompt.AskText" xml:space="preserve">
-    <value>Ya llevas un tiempo usando LunaticDeck.</value>
-  </data>
-  <data name="Shell.GitHubStarPrompt.YesAction" xml:space="preserve">
-    <value>¡Sí!</value>
-  </data>
-  <data name="Shell.GitHubStarPrompt.NoAction" xml:space="preserve">
-    <value>No mucho</value>
-  </data>
-  <data name="Shell.GitHubStarPrompt.StarText" xml:space="preserve">
-    <value>Una estrella en GitHub ayuda a que otras personas descubran LunaticDeck y apoya el proyecto.</value>
-  </data>
-  <data name="Shell.GitHubStarPrompt.StarAction" xml:space="preserve">
-    <value>Dar una estrella en GitHub</value>
-  </data>
-  <data name="Shell.GitHubStarPrompt.NoThanksAction" xml:space="preserve">
-    <value>No, gracias</value>
-  </data>
-  <data name="Shell.GitHubStarPrompt.FeedbackText" xml:space="preserve">
-    <value>Comparte en GitHub qué echas en falta o qué te molesta para ayudar a mejorar LunaticDeck.</value>
-  </data>
-  <data name="Shell.GitHubStarPrompt.FeedbackAction" xml:space="preserve">
-    <value>Enviar comentarios</value>
-  </data>
-  <data name="Shell.GitHubStarPrompt.CloseAction" xml:space="preserve">
-    <value>Cerrar</value>
   </data>
   <data name="Shell.Notifications.Action.EnablePluginAdb" xml:space="preserve">
     <value>Permitir</value>
@@ -22182,12 +22149,6 @@ Esta copia portátil no se actualiza sola. Descarga el ZIP portátil desde el si
   </data>
   <data name="Onboarding.Links.GitHubDescription" xml:space="preserve">
     <value>Código fuente, versiones y seguimiento de incidencias.</value>
-  </data>
-  <data name="Onboarding.Links.Discord" xml:space="preserve">
-    <value>Discord</value>
-  </data>
-  <data name="Onboarding.Links.DiscordDescription" xml:space="preserve">
-    <value>Consigue ayuda y habla con la comunidad.</value>
   </data>
   <data name="Onboarding.Links.CompanionPlayStore" xml:space="preserve">
     <value>App Companion en Google Play</value>

@@ -1,4 +1,24 @@
 
+/* The host and the runtime grid are custom elements, inline by default, so the grid's `height: 100%`
+   had no box to resolve against and the grid could end up taller than its container, clipped and
+   pushed toward the bottom. Both become blocks that fill the container, and the grid is anchored to
+   the top of the content area (still centered horizontally) instead of centered vertically. */
+:host {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+
+shared-widget-grid {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+
+shared-widget-grid ::ng-deep .grid-wrapper {
+  align-items: flex-start;
+}
+
 /*
  * The desktop layout editor's chrome. Everything here is projected into - or stamped inside - the
  * shared runtime grid, so it carries this component's style scoping rather than the grid's.

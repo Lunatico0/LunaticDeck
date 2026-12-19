@@ -7,10 +7,8 @@ import { NotificationCenterService } from '../../services/notification-center.se
 import { GitHubStarPromptService } from '../../services/github-star-prompt.service';
 import { MigrationOfferService } from '../../services/migration-offer.service';
 import { OnboardingService } from '../../services/onboarding.service';
-import { PostUpdateChangelogService } from '../../services/post-update-changelog.service';
-import { UpdateModalService } from '../../services/update-modal.service';
 import { MIN_CONTENT_WIDTH_REM, NavigationService, SIDEBAR_EXPANDED_WIDTH } from '../../services';
-import { ModalComponent, ProfileService } from '@shared';
+import { ProfileService } from '@shared';
 import { ShellComponent } from './shell.component';
 import { NARROW_MENU_QUERY, NarrowMenuService } from './narrow-menu.service';
 import { provideLocalizationTesting } from '../../../testing/localization-test-support';
@@ -509,135 +507,16 @@ describe('ShellComponent modal queue', () => {
     delete (window as { macroDeckShell?: unknown }).macroDeckShell;
   });
 
-  const shown = (selector = 'app-github-star-prompt-modal'): boolean => {
+  const shown = (selector: string): boolean => {
     fixture.detectChanges();
     return !!fixture.nativeElement.querySelector(selector);
   };
 
-  async function settle(changelog: ShellPostUpdateChangelog | null): Promise<void> {
-    resolveChangelog(changelog);
+  it('never asks for a GitHub star, even when the host says the prompt is due', async () => {
+    githubStarPromptStub.pending.set(true);
+    resolveChangelog(null);
     await new Promise(resolve => setTimeout(resolve));
-  }
 
-  it('does not appear before the What\'s New check has finished', async () => {
-    githubStarPromptStub.pending.set(true);
-
-    expect(shown()).toBeFalse();
-
-    await settle(null);
-    expect(shown()).toBeTrue();
-  });
-
-  it('waits for the What\'s New modal of an installed update and follows it', async () => {
-    githubStarPromptStub.pending.set(true);
-    await settle({ version: '3.2.0', notes: 'notes', notesUrl: null, publishedAt: null });
-
-    expect(shown()).toBeFalse();
-    expect(shown('app-whats-new-modal')).toBeTrue();
-
-    TestBed.inject(PostUpdateChangelogService).dismiss();
-
-    expect(shown()).toBeTrue();
-    expect(shown('app-whats-new-modal')).toBeFalse();
-  });
-
-  it('never covers an update or settings modal the user opened, and appears once it is closed', async () => {
-    await settle(null);
-    const updateModal = TestBed.inject(UpdateModalService);
-    const router = TestBed.inject(Router);
-    updateModal.open();
-    githubStarPromptStub.pending.set(true);
-
-    expect(shown()).toBeFalse();
-    expect(shown('app-update-modal')).toBeTrue();
-
-    updateModal.close();
-    await router.navigateByUrl('/settings/appearance');
-    expect(shown()).toBeFalse();
-
-    await router.navigateByUrl('/deck');
-    expect(shown()).toBeTrue();
-  });
-
-  it('waits while a page has a dialog open, and stays once shown when another dialog opens over it', async () => {
-    await settle(null);
-    const pageDialog = TestBed.createComponent(ModalComponent);
-    pageDialog.detectChanges();
-    githubStarPromptStub.pending.set(true);
-
-    expect(shown()).toBeFalse();
-
-    pageDialog.destroy();
-    expect(shown()).toBeTrue();
-
-    const laterDialog = TestBed.createComponent(ModalComponent);
-    laterDialog.detectChanges();
-    expect(shown()).toBeTrue();
-    laterDialog.destroy();
-  });
-
-  it('waits for onboarding and the migration offer', async () => {
-    await settle(null);
-    const onboarding = TestBed.inject(OnboardingService);
-    const migrationOffer = TestBed.inject(MigrationOfferService);
-    onboarding.state.set('unknown');
-    migrationOffer.pending.set(true);
-    githubStarPromptStub.pending.set(true);
-
-    expect(shown()).toBeFalse();
-    onboarding.state.set('done');
-    expect(shown()).toBeFalse();
-    migrationOffer.pending.set(false);
-    expect(shown()).toBeTrue();
-  });
-
-  describe('GitHub star prompt', () => {
-    const starPrompt = 'app-github-star-prompt-modal';
-    it('appears once nothing else is open', async () => {
-      githubStarPromptStub.pending.set(true);
-      expect(shown(starPrompt)).toBeFalse();
-
-      await settle(null);
-
-      expect(shown(starPrompt)).toBeTrue();
-    });
-
-    it('does not appear while onboarding is still running', async () => {
-      await settle(null);
-      const onboarding = TestBed.inject(OnboardingService);
-      onboarding.state.set('pending');
-      githubStarPromptStub.pending.set(true);
-
-      expect(shown(starPrompt)).toBeFalse();
-
-      onboarding.state.set('done');
-      expect(shown(starPrompt)).toBeTrue();
-    });
-
-    it('follows the What\'s New modal of an installed update in the same session', async () => {
-      githubStarPromptStub.pending.set(true);
-      await settle({ version: '3.2.0', notes: 'notes', notesUrl: null, publishedAt: null });
-
-      expect(shown(starPrompt)).toBeFalse();
-
-      TestBed.inject(PostUpdateChangelogService).dismiss();
-
-      expect(shown(starPrompt)).toBeTrue();
-    });
-
-    it('never covers a dialog the user opened and stays once shown', async () => {
-      await settle(null);
-      const router = TestBed.inject(Router);
-      await router.navigateByUrl('/settings/appearance');
-      githubStarPromptStub.pending.set(true);
-
-      expect(shown(starPrompt)).toBeFalse();
-
-      await router.navigateByUrl('/deck');
-      expect(shown(starPrompt)).toBeTrue();
-
-      await router.navigateByUrl('/settings/appearance');
-      expect(shown(starPrompt)).toBeTrue();
-    });
+    expect(shown('app-github-star-prompt-modal')).toBeFalse();
   });
 });

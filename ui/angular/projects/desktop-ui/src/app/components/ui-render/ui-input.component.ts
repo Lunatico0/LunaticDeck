@@ -39,7 +39,8 @@ const Properties = UiConfigProperties;
 
 // Option sources a provider's tree may name for the host to fill. Only these ids: resolving any other host
 // source would hand a plugin's tree lists it was never documented to reach.
-const HOST_RESOLVED_OPTION_SOURCES: readonly string[] = ['macrodeck.fonts'];
+const FONTS_OPTION_SOURCE = 'macrodeck.fonts';
+const HOST_RESOLVED_OPTION_SOURCES: readonly string[] = [FONTS_OPTION_SOURCE];
 
 @Component({
   selector: 'shared-ui-input',
@@ -477,10 +478,16 @@ export class UiInputComponent {
         optionsSourceId,
         parameterName: this.node().id,
       });
-      this.hostOptions.set((response.options ?? []).map(option => ({
+      const listed = (response.options ?? []).map(option => ({
         value: option.value,
         label: resolveLocalizedText(option.label, this.localization) || option.value,
-      })));
+      }));
+      // The fonts have no entry for "no font chosen", so without this the picker would show an empty box.
+      this.hostOptions.set(
+        optionsSourceId === FONTS_OPTION_SOURCE
+          ? [{ value: '', label: this.localization.translateKey(AppStrings.Widgets.Appearance.Font.Default) }, ...listed]
+          : listed,
+      );
     } catch {
       this.hostOptions.set([]);
     }

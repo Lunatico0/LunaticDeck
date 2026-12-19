@@ -33,7 +33,20 @@ describe('shared-ui-node options a provider tree asks the host for', () => {
     const select = await render(dynamicChoice({ optionsSourceId: 'macrodeck.fonts', dynamicOptions: true }));
 
     expect(requests.map(request => request.optionsSourceId)).toEqual(['macrodeck.fonts']);
-    expect(select.options).toEqual([{ value: 'inter-bold', label: 'Inter Bold' }]);
+    expect(select.options.slice(1)).toEqual([{ value: 'inter-bold', label: 'Inter Bold' }]);
+  });
+
+  it('offers an explicit Default first for the fonts, selected while nothing is stored', async () => {
+    const select = await render(dynamicChoice({ optionsSourceId: 'macrodeck.fonts', dynamicOptions: true }));
+
+    expect(select.options[0]).toEqual({ value: '', label: 'Default' });
+    expect(select.selectedLabel()).toBe('Default');
+  });
+
+  it('does not add a Default to a source other than the fonts', async () => {
+    const select = await render(dynamicChoice({ optionsSourceId: 'macrodeck.variables', dynamicOptions: true }));
+
+    expect(select.options).toEqual([]);
   });
 
   it('does not ask the host for another Macro Deck source', async () => {

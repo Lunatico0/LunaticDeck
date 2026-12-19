@@ -327,6 +327,10 @@
   <data name="Widgets.Appearance.LabelPositionBottom" xml:space="preserve">
     <value>Bottom</value>
   </data>
+  <data name="Widgets.Appearance.Default" xml:space="preserve">
+    <value>Default</value>
+    <comment>Choice that stores no value, so the widget keeps its own default.</comment>
+  </data>
   <data name="Widgets.Appearance.Border" xml:space="preserve">
     <value>Border</value>
   </data>
