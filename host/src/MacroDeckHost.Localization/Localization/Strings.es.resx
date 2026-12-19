@@ -24824,6 +24824,24 @@ Esta copia portátil no se actualiza sola. Descarga el ZIP portátil desde el si
   <data name="Integrations.LunaticAssist.Widget.IdleNoTime" xml:space="preserve">
     <value>No hay mensajes sin contestar.</value>
   </data>
+  <data name="Integrations.LunaticAssist.Widget.MoreReplies" xml:space="preserve">
+    <value>...</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Widget.Config.Style" xml:space="preserve">
+    <value>Estilo del texto</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Widget.Config.StyleDescription" xml:space="preserve">
+    <value>Elige cómo muestra el texto el widget.</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Widget.Config.StyleCurrent" xml:space="preserve">
+    <value>Estándar</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Widget.Config.StyleLargeText" xml:space="preserve">
+    <value>Texto grande</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Widget.Config.StyleAutoFit" xml:space="preserve">
+    <value>Ajustar a la pregunta</value>
+  </data>
   <data name="Integrations.LunaticBattery.Name" xml:space="preserve">
     <value>Lunatic Battery</value>
   </data>
@@ -24916,6 +24934,54 @@ Esta copia portátil no se actualiza sola. Descarga el ZIP portátil desde el si
   </data>
   <data name="Integrations.LunaticBattery.Widget.Config.DeviceAbsent" xml:space="preserve">
     <value>{id} (no conectado)</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.LowWord" xml:space="preserve">
+    <value>Baja</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Config.Style" xml:space="preserve">
+    <value>Estilo</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Config.StyleDescription" xml:space="preserve">
+    <value>Cómo se dibujan los dispositivos.</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Config.StyleCurrent" xml:space="preserve">
+    <value>Anillos</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Config.StyleBigNumbers" xml:space="preserve">
+    <value>Números grandes</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Config.StyleBarList" xml:space="preserve">
+    <value>Lista con barras</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Config.StyleSingleRing" xml:space="preserve">
+    <value>Un solo anillo</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Config.ShowName" xml:space="preserve">
+    <value>Mostrar el nombre del dispositivo</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Config.ShowNameDescription" xml:space="preserve">
+    <value>Dibuja el nombre debajo de cada número.</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Config.Sort" xml:space="preserve">
+    <value>Orden</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Config.SortDescription" xml:space="preserve">
+    <value>El orden de las filas.</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Config.SortPinned" xml:space="preserve">
+    <value>Fijados primero</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Config.SortLowest" xml:space="preserve">
+    <value>Menor carga primero</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Config.Device" xml:space="preserve">
+    <value>Dispositivo</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Config.DeviceDescription" xml:space="preserve">
+    <value>El dispositivo que muestra el anillo.</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Config.DeviceAuto" xml:space="preserve">
+    <value>Automático (fijado o menor carga)</value>
   </data>
   <data name="Devices.Page.Subtitle" xml:space="preserve">
     <value>Los teléfonos y tablets que usan este deck.</value>

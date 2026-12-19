@@ -35,6 +35,8 @@ internal sealed class AssistUiProvider(IAssistDeckSource source, Func<IUiResourc
 		var icon = new UiState<UiResource?>(
 			await AssistWidgetIcons.ResolveAsync(resources?.Invoke(), cancellationToken).ConfigureAwait(false));
 
+		var look = AssistWidgetLook.Parse(UiWidgetSurface.Data(surface));
+
 		if (UiWidgetSurface.IsSampleRequested(surface))
 		{
 			var sample = new UiState<AssistWidgetState>(AssistWidgetStateResolver.Sample());
@@ -42,9 +44,10 @@ internal sealed class AssistUiProvider(IAssistDeckSource source, Func<IUiResourc
 				AssistWidgetView.Build(sample,
 					_ => UiEventOutcome.Rejected("The preview does not send replies."),
 					UiWidgetSafeArea.RadiusOf(surface),
-					icon)));
+					icon,
+					look)));
 		}
 
-		return new AssistWidgetSession(surface, source, TimeZoneInfo.Local, icon);
+		return new AssistWidgetSession(surface, source, TimeZoneInfo.Local, icon, look);
 	}
 }

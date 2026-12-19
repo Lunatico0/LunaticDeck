@@ -21,7 +21,7 @@ internal sealed class BatteryWidgetSession : IUiSession
 
 	private bool _disposed;
 
-	public BatteryWidgetSession(UiSurface surface, IBatteryWidgetSource source, BatteryWidgetFilter? filter = null)
+	public BatteryWidgetSession(UiSurface surface, IBatteryWidgetSource source, BatteryWidgetFilter? filter = null, BatteryWidgetLook? look = null)
 	{
 		ArgumentNullException.ThrowIfNull(surface);
 		ArgumentNullException.ThrowIfNull(source);
@@ -29,7 +29,7 @@ internal sealed class BatteryWidgetSession : IUiSession
 		_source = source;
 		_filter = filter ?? BatteryWidgetFilter.None;
 		_state = new UiState<BatteryWidgetState>(BatteryWidgetStateResolver.Resolve(source.Current, _filter));
-		_view = new UiView(surface, BatteryWidgetView.Build(_state, UiWidgetSafeArea.RadiusOf(surface)));
+		_view = new UiView(surface, BatteryWidgetView.Build(_state, UiWidgetSafeArea.RadiusOf(surface), look));
 		_view.Changed += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
 		_view.HandlerFaulted += (_, fault)
 			=> Faulted?.Invoke(this, new UiSessionFaultedEventArgs(fault.Exception.Message, fault.Exception));

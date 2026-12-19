@@ -30,7 +30,8 @@ internal sealed class AssistWidgetSession : IUiSession
 		UiSurface surface,
 		IAssistDeckSource source,
 		TimeZoneInfo zone,
-		UiState<UiResource?>? icon = null)
+		UiState<UiResource?>? icon = null,
+		AssistWidgetLook? look = null)
 	{
 		ArgumentNullException.ThrowIfNull(surface);
 		ArgumentNullException.ThrowIfNull(source);
@@ -39,7 +40,7 @@ internal sealed class AssistWidgetSession : IUiSession
 		_source = source;
 		_zone = zone;
 		_state = new UiState<AssistWidgetState>(AssistWidgetStateResolver.Resolve(source.Current, zone));
-		_view = new UiView(surface, AssistWidgetView.Build(_state, Press, UiWidgetSafeArea.RadiusOf(surface), icon));
+		_view = new UiView(surface, AssistWidgetView.Build(_state, Press, UiWidgetSafeArea.RadiusOf(surface), icon, look));
 		_view.Changed += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
 		_view.HandlerFaulted += (_, fault)
 			=> Faulted?.Invoke(this, new UiSessionFaultedEventArgs(fault.Exception.Message, fault.Exception));

@@ -48,11 +48,15 @@ internal sealed class BatteryUiProvider(IBatteryWidgetSource source) : IUiProvid
 		if (UiWidgetSurface.IsSampleRequested(surface))
 		{
 			var sample = new UiState<BatteryWidgetState>(BatteryWidgetStateResolver.Sample());
+			var sampleLook = BatteryWidgetLook.Parse(UiWidgetSurface.Data(surface));
 			return Task.FromResult<IUiSession?>(new UiViewSession(new UiView(surface,
-				BatteryWidgetView.Build(sample, UiWidgetSafeArea.RadiusOf(surface)))));
+				BatteryWidgetView.Build(sample, UiWidgetSafeArea.RadiusOf(surface), sampleLook))));
 		}
 
-		return Task.FromResult<IUiSession?>(new BatteryWidgetSession(surface, source, BatteryWidgetFilter.Parse(UiWidgetSurface.Data(surface))));
+		var data = UiWidgetSurface.Data(surface);
+		var look = BatteryWidgetLook.Parse(data);
+		return Task.FromResult<IUiSession?>(
+			new BatteryWidgetSession(surface, source, look.FilterFor(BatteryWidgetFilter.Parse(data)), look));
 	}
 
 	private static bool IsDevicesDialog(UiSurface surface)
