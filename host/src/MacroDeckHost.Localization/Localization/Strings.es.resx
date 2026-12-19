@@ -24803,6 +24803,21 @@ Esta copia portátil no se actualiza sola. Descarga el ZIP portátil desde el si
   <data name="Integrations.LunaticAssist.Widget.Config.StyleAutoFit" xml:space="preserve">
     <value>Ajustar a la pregunta</value>
   </data>
+  <data name="Integrations.LunaticAssist.Widget.Config.PillFill" xml:space="preserve">
+    <value>Color de relleno de las píldoras de respuesta</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Widget.Config.PillFillDescription" xml:space="preserve">
+    <value>Elige el relleno de las píldoras de respuesta rápida. Restablécelo para usar el verde azulado oscuro por defecto.</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Widget.Config.PillInk" xml:space="preserve">
+    <value>Color de texto de las píldoras de respuesta</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Widget.Config.PillInkDescription" xml:space="preserve">
+    <value>Elige el color del texto de las píldoras de respuesta rápida. Restablécelo para usar el blanco por defecto.</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Widget.Config.PillContrastLow" xml:space="preserve">
+    <value>Este color de texto se lee mal sobre este relleno. Elige un relleno más oscuro o un texto más claro, o restablece los dos.</value>
+  </data>
   <data name="Integrations.LunaticBattery.Name" xml:space="preserve">
     <value>Lunatic Battery</value>
   </data>

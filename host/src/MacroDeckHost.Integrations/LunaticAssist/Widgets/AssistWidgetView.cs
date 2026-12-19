@@ -589,8 +589,10 @@ internal static class AssistWidgetView
 		};
 	}
 
-	// The reply as a pill: a brand-colored capsule behind a transparent button, so the touch, the focus and the press
-	// feedback stay the button's. A capsule rounds by half its own smaller side, so no radius is needed, but it also
+	// The label has no shadow: the web client gives every text inside a button a blurred dark one so it reads over
+	// artwork, and on a flat fill it only smudges the glyphs.
+	// The reply as a pill: a capsule in the user's fill (the palette's pill fill by default) behind a transparent
+	// button, so the touch, the focus and the press feedback stay the button's. A capsule rounds by half its own smaller side, so no radius is needed, but it also
 	// fills whatever box it is given: the box has a FIXED height (40 px, scaled with the text size), never a fill, or
 	// the capsule would stretch over the free space of a tall tile. Long labels shrink to their minimum size and then
 	// clip at two lines.
@@ -610,7 +612,7 @@ internal static class AssistWidgetView
 					{
 						Key = $"{key}Pill",
 						Shape = UiComponentShapes.Capsule,
-						Color = UiValue.Of(LunaticPalette.Brand)
+						Color = UiValue.Of(look.PillFillColor)
 					},
 					button
 				]
@@ -649,7 +651,8 @@ internal static class AssistWidgetView
 					MinSize = Sz(minTextSize, look),
 					Weight = UiComponentTextWeights.SemiBold,
 					Align = UiComponentAlignments.Center,
-					Color = LunaticPalette.OnBrand,
+					Color = look.PillInkColor,
+					Shadow = false,
 					Wrap = true,
 					MaxLines = ReplyMaxLines
 				}, look, ink: false)
@@ -677,7 +680,8 @@ internal static class AssistWidgetView
 					MinSize = Sz(minTextSize, look),
 					Weight = UiComponentTextWeights.SemiBold,
 					Align = UiComponentAlignments.Center,
-					Color = LunaticPalette.OnBrand,
+					Color = look.PillInkColor,
+					Shadow = false,
 					Wrap = true,
 					MaxLines = ReplyMaxLines
 				}, look, ink: false)

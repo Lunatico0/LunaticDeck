@@ -51,8 +51,7 @@ internal static class LunaticWidgetText
 	// own colors should decide: no background, transparent, or one too faint to matter.
 	public static string? InkOn(string? background)
 	{
-		if (background is not { Length: 7 or 9 } || background[0] != '#'
-			|| !int.TryParse(background.AsSpan(1, 6), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var rgb))
+		if (background is not { Length: 7 or 9 } || LunaticContrast.Luminance(background) is not { } luminance)
 		{
 			return null;
 		}
@@ -64,13 +63,6 @@ internal static class LunaticWidgetText
 			return null;
 		}
 
-		var luminance = 0.2126 * Linear(rgb >> 16 & 0xff) + 0.7152 * Linear(rgb >> 8 & 0xff) + 0.0722 * Linear(rgb & 0xff);
 		return luminance > DarkInkAbove ? LunaticPalette.OnBrand : LunaticPalette.Ink;
-	}
-
-	private static double Linear(int channel)
-	{
-		var value = channel / 255d;
-		return value <= 0.03928 ? value / 12.92 : Math.Pow((value + 0.055) / 1.055, 2.4);
 	}
 }

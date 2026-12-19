@@ -131,7 +131,7 @@ internal sealed class AssistWidgetLayoutTests
 	[TestCase("current", 2, 1)]
 	[TestCase("largeText", 4, 2)]
 	[TestCase("autoFit", 4, 2)]
-	public void EveryReply_IsAPill_FilledWithTheBrand_OverATransparentButton(string style, int columns, int rows)
+	public void EveryReply_IsAPill_FilledWithThePillColor_OverATransparentButton(string style, int columns, int rows)
 	{
 		var host = Render(Waiting(Title, "Sí", "No"), columns, rows, style);
 
@@ -145,10 +145,10 @@ internal sealed class AssistWidgetLayoutTests
 			{
 				Assert.That(pill.Type, Is.EqualTo(UiComponents.Shape));
 				Assert.That(pill.Text("shape"), Is.EqualTo(UiComponentShapes.Capsule), "round by its own height, never by a huge radius");
-				Assert.That(pill.Text("color"), Is.EqualTo(LunaticPalette.Brand));
+				Assert.That(pill.Text("color"), Is.EqualTo(LunaticPalette.PillFill));
 				Assert.That(button.Parent.Children[0], Is.SameAs(pill), "painted behind the button");
 				Assert.That(button.Text("background"), Is.EqualTo("transparent"));
-				Assert.That(label.Text("color"), Is.EqualTo(LunaticPalette.OnBrand));
+				Assert.That(label.Text("color"), Is.EqualTo(LunaticPalette.PillInk));
 				Assert.That(label.Number("maxLines"), Is.EqualTo(2));
 			});
 		}
@@ -189,9 +189,9 @@ internal sealed class AssistWidgetLayoutTests
 	}
 
 	[Test]
-	public void TheLabelOnTheFill_HasTheContrastOfTheBrandButtons()
+	public void TheLabelOnTheFill_HasTheContrastWcagAaAsksForText()
 	{
-		Assert.That(Contrast(LunaticPalette.OnBrand, LunaticPalette.Brand), Is.GreaterThanOrEqualTo(4.5), "WCAG AA for text");
+		Assert.That(Contrast(LunaticPalette.PillInk, LunaticPalette.PillFill), Is.GreaterThanOrEqualTo(4.5), "WCAG AA for text");
 	}
 
 	// ---- helpers ----------------------------------------------------------------------------------------------

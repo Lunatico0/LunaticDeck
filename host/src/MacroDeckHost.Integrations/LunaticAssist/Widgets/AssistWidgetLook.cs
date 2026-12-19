@@ -1,6 +1,7 @@
 using System.Text.Json;
 using MacroDeck.Ui.Config;
 using MacroDeckHost.Integrations.Ui;
+using MacroDeckHost.LunaticDesign;
 
 namespace MacroDeckHost.Integrations.LunaticAssist.Widgets;
 
@@ -20,6 +21,10 @@ internal sealed record AssistWidgetLook
 {
 	public const string StyleKey = "style";
 
+	public const string PillFillKey = "pillFill";
+
+	public const string PillInkKey = "pillInk";
+
 	public const string CurrentValue = "current";
 
 	public const string LargeTextValue = "largeText";
@@ -38,6 +43,11 @@ internal sealed record AssistWidgetLook
 	// #rrggbb: the tint of an image has no alpha.
 	public string? IconColor { get; init; }
 
+	// #rrggbb: what the user chose for the fill and the text of the reply pills; null is the palette's default.
+	public string? PillFill { get; init; }
+
+	public string? PillInk { get; init; }
+
 	public string? FontFaceId { get; init; }
 
 	// Replaces the title (or the state word, or the short name) of the style.
@@ -48,6 +58,17 @@ internal sealed record AssistWidgetLook
 
 	// The color of the text: the user's, else one that reads on the user's background, else null (the theme's).
 	public string? Ink => LabelColor ?? LunaticWidgetText.InkOn(BackgroundColor);
+
+	public string PillFillColor => PillFill ?? LunaticPalette.PillFill;
+
+	public string PillInkColor => PillInk ?? LunaticPalette.PillInk;
+
+	// What the editor warns about: a pair the user chose, in the raw form the picker stores, that reads badly.
+	public static bool IsPillContrastLow(string? fill, string? ink)
+	{
+		var look = new AssistWidgetLook { PillFill = ReadPillColor(fill), PillInk = ReadPillColor(ink) };
+		return !LunaticContrast.IsReadable(look.PillInkColor, look.PillFillColor);
+	}
 
 	public static string ValueOf(AssistWidgetStyle style)
 	{
@@ -69,21 +90,31 @@ internal sealed record AssistWidgetLook
 			BackgroundColor = WidgetBackgroundColor.Normalize(values.BackgroundColor),
 			LabelColor = WidgetBackgroundColor.NormalizeColor(values.LabelColor),
 			IconColor = WidgetBackgroundColor.NormalizeColor(values.IconColor) is { } icon ? icon[..7] : null,
+			PillFill = ReadPillColor(ReadString(data, PillFillKey)),
+			PillInk = ReadPillColor(ReadString(data, PillInkKey)),
 			FontFaceId = values.FontFaceId is { Length: > 0 } face ? face : null,
 			Label = values.Label?.Trim() is { Length: > 0 } label ? label : null,
 			FontScale = LunaticWidgetText.FontScale(values.FontSize)
 		};
 	}
 
-	private static AssistWidgetStyle ReadStyle(JsonElement data)
+	private static string? ReadPillColor(string? raw)
 	{
-		var raw = data.ValueKind == JsonValueKind.Object
-			&& data.TryGetProperty(StyleKey, out var value)
+		return WidgetBackgroundColor.NormalizeColor(raw) is { } color ? color[..7] : null;
+	}
+
+	private static string? ReadString(JsonElement data, string key)
+	{
+		return data.ValueKind == JsonValueKind.Object
+			&& data.TryGetProperty(key, out var value)
 			&& value.ValueKind == JsonValueKind.String
 				? value.GetString()
 				: null;
+	}
 
-		return raw switch
+	private static AssistWidgetStyle ReadStyle(JsonElement data)
+	{
+		return ReadString(data, StyleKey) switch
 		{
 			LargeTextValue => AssistWidgetStyle.LargeText,
 			AutoFitValue => AssistWidgetStyle.AutoFit,

@@ -16,6 +16,12 @@ public static class LunaticPalette
 	/// <summary>--on-brand: text drawn over --brand.</summary>
 	public const string OnBrand = "#03201c";
 
+	/// <summary>--pill-fill: default fill of the Assist reply pills.</summary>
+	public const string PillFill = "#0f766e";
+
+	/// <summary>--pill-ink: default text over --pill-fill.</summary>
+	public const string PillInk = "#ffffff";
+
 	/// <summary>--surface: keys, widgets and panels.</summary>
 	public const string Surface = "#0d171b";
 
@@ -64,6 +70,8 @@ public static class LunaticPalette
 		["--brand"] = Brand,
 		["--brand-ink"] = BrandInk,
 		["--on-brand"] = OnBrand,
+		["--pill-fill"] = PillFill,
+		["--pill-ink"] = PillInk,
 		["--surface"] = Surface,
 		["--surface-raised"] = SurfaceRaised,
 		["--ink"] = Ink,

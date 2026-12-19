@@ -17,7 +17,10 @@ internal static class AssistWidgetConfigView
 	public static UiElement Build(JsonElement data)
 	{
 		var flows = new UiState<JsonElement>(ReadFlows(data));
-		var style = new UiState<string>(AssistWidgetLook.ValueOf(AssistWidgetLook.Parse(data).Style));
+		var look = AssistWidgetLook.Parse(data);
+		var style = new UiState<string>(AssistWidgetLook.ValueOf(look.Style));
+		var pillFill = new UiState<string>(look.PillFill ?? string.Empty);
+		var pillInk = new UiState<string>(look.PillInk ?? string.Empty);
 
 		return new UiWidgetConfiguration
 		{
@@ -39,6 +42,31 @@ internal static class AssistWidgetConfigView
 							UiOption.Of(AssistWidgetLook.LargeTextValue, Strings.Config.StyleLargeText()),
 							UiOption.Of(AssistWidgetLook.AutoFitValue, Strings.Config.StyleAutoFit())
 						])
+					},
+					new UiColorInput
+					{
+						Key = AssistWidgetLook.PillFillKey,
+						Label = Strings.Config.PillFill(),
+						Description = Strings.Config.PillFillDescription(),
+						Binding = Bind.To(pillFill),
+						SupportsReset = true
+					},
+					new UiColorInput
+					{
+						Key = AssistWidgetLook.PillInkKey,
+						Label = Strings.Config.PillInk(),
+						Description = Strings.Config.PillInkDescription(),
+						Binding = Bind.To(pillInk),
+						SupportsReset = true
+					},
+					new UiWhen
+					{
+						Key = "pillContrast",
+						Condition = () => AssistWidgetLook.IsPillContrastLow(pillFill.Value, pillInk.Value),
+						Content = () => new UiBanner
+						{
+							Key = "pillContrastWarning", Severity = "warning", Text = Strings.Config.PillContrastLow()
+						}
 					},
 					UiWidgetAppearance.Section(data,
 						UiWidgetAppearanceFields.Border

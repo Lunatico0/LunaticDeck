@@ -17,6 +17,8 @@
   --brand-edge: rgba(45,212,191,0.45); /* Borde de tecla prendida (R3Teclas, R4Offline) */
   --brand-ring: rgba(45,212,191,0.18); /* Aro del campo que toma el próximo dígito (R4Emparejar) */
   --on-brand: #03201c; /* Texto sobre teal */
+  --pill-fill: #0f766e; /* Relleno por defecto de las píldoras de respuesta de Assist */
+  --pill-ink: #ffffff; /* Texto por defecto de las píldoras: sobre --pill-fill da 5.47:1 */
   --danger: #fb7185; /* Aviso: silenciado, batería baja */
   --on-danger: #2a0710; /* Texto e ícono sobre rojo */
   --danger-soft: rgba(251,113,133,0.16); /* Fondo del destino que no entra al mover un widget (el borde es --danger) */
