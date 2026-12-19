@@ -21,7 +21,7 @@ public static class BatteryWidgetType
 
 	// Free-form beyond these keys on purpose: the border and the user's flows live beside them.
 	private const string DataSchema = """
-		{"type":"object","properties":{"devices":{"type":"array","items":{"type":"string"}},"maxDevices":{"type":"integer","minimum":0,"maximum":12},"flows":{"type":["string","array"]}}}
+		{"type":"object","properties":{"devices":{"type":"array","items":{"type":"string"}},"maxDevices":{"type":"integer","minimum":0,"maximum":12},"flows":{"type":["string","array"]},"style":{"type":"string"},"sort":{"type":"string"},"deviceId":{"type":"string"},"showName":{"type":"boolean"}}}
 		""";
 
 	internal static WidgetTypeDescriptor Descriptor()
@@ -29,6 +29,11 @@ public static class BatteryWidgetType
 		return new WidgetTypeDescriptor(LocalId, Strings.Name(), Strings.Description(), null, DataSchema, true)
 		{
 			SupportsFlows = true,
+			AppearanceProperties =
+			[
+				WidgetAppearanceProperty.BackgroundColor, WidgetAppearanceProperty.Label, WidgetAppearanceProperty.LabelColor,
+				WidgetAppearanceProperty.Font, WidgetAppearanceProperty.AccentColor, WidgetAppearanceProperty.IconColor
+			],
 			// A tap with no action of the user's opens the battery list on the client that tapped.
 			DefaultShortPressAction = new WidgetDefaultAction(ShowDevicesActionDefinition.ActionId)
 		};

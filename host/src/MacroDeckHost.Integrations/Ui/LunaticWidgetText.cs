@@ -2,7 +2,7 @@ using System.Globalization;
 using MacroDeck.Ui.Components;
 using MacroDeckHost.LunaticDesign;
 
-namespace MacroDeckHost.Integrations.LunaticShared;
+namespace MacroDeckHost.Integrations.Ui;
 
 // What the Lunatic widgets share to let the user's Appearance values reach their text: the size scale the
 // Appearance "Size (%)" field means, and an ink that reads on a background the user picked.

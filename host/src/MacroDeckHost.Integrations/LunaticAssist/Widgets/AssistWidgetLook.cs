@@ -1,6 +1,5 @@
 using System.Text.Json;
 using MacroDeck.Ui.Config;
-using MacroDeckHost.Integrations.LunaticShared;
 using MacroDeckHost.Integrations.Ui;
 
 namespace MacroDeckHost.Integrations.LunaticAssist.Widgets;

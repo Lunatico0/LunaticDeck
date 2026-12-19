@@ -23,6 +23,21 @@ internal static class BatteryWidgetConfigView
 		var devices = new UiState<IReadOnlyList<string>>(filter.DeviceIds);
 		var max = new UiState<double>(filter.Max ?? 0);
 		var flows = new UiState<JsonElement>(ReadFlows(data));
+		var look = BatteryWidgetLook.Parse(data);
+		var style = new UiState<string>(BatteryWidgetLook.ValueOf(look.Style));
+		var sort = new UiState<string>(BatteryWidgetLook.ValueOf(look.Sort));
+		var device = new UiState<string>(look.DeviceId ?? string.Empty);
+		var showName = new UiState<bool>(look.ShowName);
+
+		UiValue<UiVisibleWhen> Only(string value)
+		{
+			return new UiVisibleWhen
+			{
+				ParameterName = BatteryWidgetLook.StyleKey,
+				Values = [value],
+				SiblingValue = () => style.Value
+			};
+		}
 
 		return new UiWidgetConfiguration
 		{
@@ -56,7 +71,63 @@ internal static class BatteryWidgetConfigView
 							.. _presets.Select(preset => UiOption.Of(preset.ToString(CultureInfo.InvariantCulture)))
 						])
 					},
-					UiWidgetAppearance.Section(data, UiWidgetAppearanceFields.Border)
+					new UiChoiceInput
+					{
+						Key = BatteryWidgetLook.StyleKey,
+						Label = Strings.Config.Style(),
+						Description = Strings.Config.StyleDescription(),
+						Binding = Bind.To(style),
+						Options = UiValue.Of<IReadOnlyList<UiOption>>(
+						[
+							UiOption.Of(BatteryWidgetLook.CurrentValue, Strings.Config.StyleCurrent()),
+							UiOption.Of(BatteryWidgetLook.BigNumbersValue, Strings.Config.StyleBigNumbers()),
+							UiOption.Of(BatteryWidgetLook.BarListValue, Strings.Config.StyleBarList()),
+							UiOption.Of(BatteryWidgetLook.SingleRingValue, Strings.Config.StyleSingleRing())
+						])
+					},
+					new UiBooleanInput
+					{
+						Key = BatteryWidgetLook.ShowNameKey,
+						Label = Strings.Config.ShowName(),
+						Description = Strings.Config.ShowNameDescription(),
+						Binding = Bind.To(showName),
+						VisibleWhen = Only(BatteryWidgetLook.BigNumbersValue)
+					},
+					new UiChoiceInput
+					{
+						Key = BatteryWidgetLook.SortKey,
+						Label = Strings.Config.Sort(),
+						Description = Strings.Config.SortDescription(),
+						Binding = Bind.To(sort),
+						Options = UiValue.Of<IReadOnlyList<UiOption>>(
+						[
+							UiOption.Of(BatteryWidgetLook.PinnedValue, Strings.Config.SortPinned()),
+							UiOption.Of(BatteryWidgetLook.LowestValue, Strings.Config.SortLowest())
+						]),
+						VisibleWhen = Only(BatteryWidgetLook.BarListValue)
+					},
+					new UiChoiceInput
+					{
+						Key = BatteryWidgetLook.DeviceIdKey,
+						Label = Strings.Config.Device(),
+						Description = Strings.Config.DeviceDescription(),
+						Binding = Bind.To(device),
+						Options = UiValue.Of<IReadOnlyList<UiOption>>(
+						[
+							new UiOption { Value = string.Empty, Label = Strings.Config.DeviceAuto() },
+							.. Options(snapshot, new BatteryWidgetFilter(look.DeviceId is { } id ? [id] : [], null))
+						]),
+						VisibleWhen = Only(BatteryWidgetLook.SingleRingValue)
+					},
+					UiWidgetAppearance.Section(data,
+						UiWidgetAppearanceFields.Border
+						| UiWidgetAppearanceFields.BackgroundColor
+						| UiWidgetAppearanceFields.TransparentBackground
+						| UiWidgetAppearanceFields.Label
+						| UiWidgetAppearanceFields.LabelColor
+						| UiWidgetAppearanceFields.AccentColor
+						| UiWidgetAppearanceFields.Font
+						| UiWidgetAppearanceFields.IconColor)
 				]
 			},
 			Editor = new UiWidgetEditor

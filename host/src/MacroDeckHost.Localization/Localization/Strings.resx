@@ -24965,6 +24965,54 @@ This portable copy does not update itself. Download the portable ZIP from the Lu
   <data name="Integrations.LunaticBattery.Widget.Config.DeviceAbsent" xml:space="preserve">
     <value>{id} (not connected)</value>
   </data>
+  <data name="Integrations.LunaticBattery.Widget.LowWord" xml:space="preserve">
+    <value>Low</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Config.Style" xml:space="preserve">
+    <value>Style</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Config.StyleDescription" xml:space="preserve">
+    <value>How the devices are drawn.</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Config.StyleCurrent" xml:space="preserve">
+    <value>Rings</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Config.StyleBigNumbers" xml:space="preserve">
+    <value>Big numbers</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Config.StyleBarList" xml:space="preserve">
+    <value>Bar list</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Config.StyleSingleRing" xml:space="preserve">
+    <value>Single ring</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Config.ShowName" xml:space="preserve">
+    <value>Show the device name</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Config.ShowNameDescription" xml:space="preserve">
+    <value>Draws the name below each number.</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Config.Sort" xml:space="preserve">
+    <value>Order</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Config.SortDescription" xml:space="preserve">
+    <value>The order of the rows.</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Config.SortPinned" xml:space="preserve">
+    <value>Pinned first</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Config.SortLowest" xml:space="preserve">
+    <value>Lowest charge first</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Config.Device" xml:space="preserve">
+    <value>Device</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Config.DeviceDescription" xml:space="preserve">
+    <value>The device the ring shows.</value>
+  </data>
+  <data name="Integrations.LunaticBattery.Widget.Config.DeviceAuto" xml:space="preserve">
+    <value>Automatic (pinned or lowest)</value>
+  </data>
   <data name="Devices.Page.Subtitle" xml:space="preserve">
     <value>The phones and tablets that use this deck.</value>
   </data>
