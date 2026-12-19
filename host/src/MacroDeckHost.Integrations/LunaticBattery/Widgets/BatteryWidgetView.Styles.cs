@@ -13,14 +13,20 @@ namespace MacroDeckHost.Integrations.LunaticBattery.Widgets;
 internal static partial class BatteryWidgetView
 {
 	// A: the percent is the main element, the name sits below it. Two columns.
-	private const double BigPercentPx = 30;
+	private const double BigPercentPx = 36;
 	private const double BigPercentMinPx = 16;
 	private const double BigCellPx = 100;
+	// The name is as legible as the text of the Assist widget (its 16 px), clipped to one line.
+	private const double BigNamePx = 16;
+	private const double BigNameMinPx = 12;
 
 	// B: name and percent on one line, the bar below.
 	private const double ListTextPx = 14;
 	private const double ListTextMinPx = 10;
 	private const double BarPx = 6;
+	// The column of the percent: room for "100%" (4 characters of semibold digits) at ListTextPx, so a long name
+	// gives way and never the number.
+	private const double ListPercentColumnPx = 44;
 
 	// Name, low word and title of every style.
 	private const double SmallTextPx = 12;
@@ -239,6 +245,11 @@ internal static partial class BatteryWidgetView
 		};
 	}
 
+	private static UiTextRun BigName(int index, Func<LunaticBatteryDevice?> device, BatteryWidgetLook look)
+	{
+		return Name(index, device, look, BigNamePx) with { MinSize = Sz(Fixed(BigNameMinPx), look) };
+	}
+
 	private static UiStack BigCell(int index, Func<LunaticBatteryDevice?> device, BatteryWidgetLook look)
 	{
 		return new UiStack
@@ -260,7 +271,7 @@ internal static partial class BatteryWidgetView
 					Children =
 					[
 						.. Glyphs(index, device, look),
-						.. look.ShowName ? [Name(index, device, look)] : Array.Empty<UiElement>()
+						.. look.ShowName ? [BigName(index, device, look)] : Array.Empty<UiElement>()
 					]
 				},
 				LowWord(index, device, look)
@@ -360,7 +371,15 @@ internal static partial class BatteryWidgetView
 									Children =
 									[
 										LowWord(index, Device, look, ListTextPx),
-										Percent(index, Device, Fixed(ListTextPx), Fixed(ListTextMinPx), look)
+										new UiModifier
+										{
+											Key = $"p{index}percentColumn",
+											Frame = new UiFrame { Width = Sz(Fixed(ListPercentColumnPx), look) },
+											Child = Percent(index, Device, Fixed(ListTextPx), Fixed(ListTextMinPx), look) with
+											{
+												Align = UiComponentAlignments.End
+											}
+										}
 									]
 								}
 							]

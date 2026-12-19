@@ -191,7 +191,7 @@ internal sealed class BatteryWidgetStyleTests
 	// ---- bigNumbers (A) ---------------------------------------------------------------------------------------
 
 	[Test]
-	public void BigNumbers_DrawsThePercentAtThirtyPixels_WithTheNameBelow()
+	public void BigNumbers_DrawsTheBigPercent_WithALegibleNameBelow()
 	{
 		var host = Render(Snapshot(80, 60, 40, 20), 2, 2, Style("bigNumbers"));
 
@@ -199,10 +199,12 @@ internal sealed class BatteryWidgetStyleTests
 		var name = Node(host, "p0name");
 		Assert.Multiple(() =>
 		{
-			Assert.That(Px(percent, "size"), Is.EqualTo(30).Within(1e-9));
+			Assert.That(Px(percent, "size"), Is.EqualTo(36).Within(1e-9));
 			Assert.That(name.Text("text"), Is.EqualTo("D0"));
 			Assert.That(Percents(host), Is.EqualTo(new[] { "80", "60", "40", "20" }));
-			Assert.That(Px(name, "size"), Is.LessThan(30));
+			Assert.That(Px(name, "size"), Is.GreaterThanOrEqualTo(16), "as legible as the Assist text");
+			Assert.That(Px(name, "size"), Is.LessThan(Px(percent, "size")));
+			Assert.That(name.Number("maxLines"), Is.EqualTo(1), "one line, clipped");
 		});
 	}
 
@@ -295,6 +297,37 @@ internal sealed class BatteryWidgetStyleTests
 			Assert.That(Bar(host, 2).Number("end"), Is.EqualTo(0.4).Within(1e-9));
 			Assert.That(Bar(host, 0).Number("start"), Is.EqualTo(0));
 		});
+	}
+
+	// The column of the percent keeps room for "100%" at its size, so a long name gives way, never the number.
+	[Test]
+	public void BarList_ThePercent_HasAColumnWideEnoughForFourCharacters_AndTheNameYields()
+	{
+		var host = Render(Snapshot(80, 100), 2, 2, Style("barList"));
+
+		foreach (var position in new[] { 0, 1 })
+		{
+			var percent = PercentNode(host, position);
+			var column = percent.Parent!;
+			var width = Px(column.Property(UiComponentProperties.Frame)!.Value.GetProperty("width"));
+			Assert.Multiple(() =>
+			{
+				Assert.That(column.Id, Does.EndWith($".p{position}percentColumn"));
+				Assert.That(width, Is.GreaterThanOrEqualTo(4 * Px(percent, "size") * 0.65), "room for 100%");
+				Assert.That(percent.Text("align"), Is.EqualTo(UiComponentAlignments.End));
+				Assert.That(Node(host, $"p{position}who").Flag("fill"), Is.True, "the name side takes what is left");
+			});
+		}
+	}
+
+	[Test]
+	public void BarList_ThePercentColumn_GrowsWithTheFontSize()
+	{
+		var normal = PercentNode(Render(Snapshot(80), 2, 2, Style("barList")), 0).Parent!;
+		var big = PercentNode(Render(Snapshot(80), 2, 2, Style("barList", ("fontSize", 150))), 0).Parent!;
+
+		Assert.That(Px(big.Property(UiComponentProperties.Frame)!.Value.GetProperty("width")),
+			Is.EqualTo(Px(normal.Property(UiComponentProperties.Frame)!.Value.GetProperty("width")) * 1.5).Within(1e-9));
 	}
 
 	[TestCase(3)]
@@ -547,7 +580,7 @@ internal sealed class BatteryWidgetStyleTests
 	}
 
 	[TestCase("current", 2, 1, 12.0)]
-	[TestCase("bigNumbers", 2, 2, 30.0)]
+	[TestCase("bigNumbers", 2, 2, 36.0)]
 	[TestCase("barList", 2, 2, 14.0)]
 	[TestCase("singleRing", 1, 1, 20.0)]
 	public void FontSize_ScalesTheBaseAndTheCapTogether(string style, int columns, int rows, double basePx)
