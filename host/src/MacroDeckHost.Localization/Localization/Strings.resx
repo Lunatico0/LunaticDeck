@@ -24854,6 +24854,24 @@ This portable copy does not update itself. Download the portable ZIP from the Lu
   <data name="Integrations.LunaticAssist.Widget.IdleNoTime" xml:space="preserve">
     <value>No unanswered messages.</value>
   </data>
+  <data name="Integrations.LunaticAssist.Widget.MoreReplies" xml:space="preserve">
+    <value>...</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Widget.Config.Style" xml:space="preserve">
+    <value>Text style</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Widget.Config.StyleDescription" xml:space="preserve">
+    <value>Choose how the widget shows its text.</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Widget.Config.StyleCurrent" xml:space="preserve">
+    <value>Standard</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Widget.Config.StyleLargeText" xml:space="preserve">
+    <value>Large text</value>
+  </data>
+  <data name="Integrations.LunaticAssist.Widget.Config.StyleAutoFit" xml:space="preserve">
+    <value>Fit the question</value>
+  </data>
   <data name="Integrations.LunaticBattery.Name" xml:space="preserve">
     <value>Lunatic Battery</value>
   </data>
