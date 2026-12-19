@@ -690,7 +690,7 @@ internal sealed class AssistWidgetStyleTests
 
 	private static double ButtonHeight(UiTestNode button)
 	{
-		var frame = button.Parent!.Property(UiComponentProperties.Frame)!.Value;
+		var frame = button.Parent!.Parent!.Property(UiComponentProperties.Frame)!.Value;
 		return Px(frame.GetProperty("height"));
 	}
 

@@ -20,6 +20,9 @@ internal sealed record AssistWidgetState
 
 	public string? Summary { get; init; }
 
+	// The conversation's title; null when the server sends none or an empty one.
+	public string? Title { get; init; }
+
 	public IReadOnlyList<string> Suggestions { get; init; } = [];
 
 	// When the last message arrived, as HH:mm in the PC's time zone.
@@ -36,6 +39,7 @@ internal sealed record AssistWidgetState
 			&& State == other.State
 			&& Unanswered == other.Unanswered
 			&& Summary == other.Summary
+			&& Title == other.Title
 			&& LastTime == other.LastTime
 			&& Suggestions.SequenceEqual(other.Suggestions);
 	}
@@ -63,6 +67,7 @@ internal static class AssistWidgetStateResolver
 			State = deck.State,
 			Unanswered = deck.Unanswered,
 			Summary = deck.Last?.Summary,
+			Title = deck.Last?.Title?.Trim() is { Length: > 0 } title ? title : null,
 			Suggestions = deck.Last?.Suggestions ?? [],
 			LastTime = deck.Last?.Timestamp is { } at
 				? TimeZoneInfo.ConvertTime(at, zone).ToString("HH:mm", CultureInfo.InvariantCulture)

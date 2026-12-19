@@ -83,6 +83,31 @@ public class AssistProtocolTests
 	}
 
 	[Test]
+	public void ParseDeck_ReadsTheOptionalConversationTitle()
+	{
+		var deck = AssistProtocol.ParseDeck("""
+			{"version":1,"state":"waiting","unanswered":1,
+			"last":{"conversationId":"c-1","title":"VelaGo Help","summary":"Hola"}}
+			""");
+
+		Assert.That(deck!.Last!.Title, Is.EqualTo("VelaGo Help"));
+	}
+
+	// The format before the field existed, and a field of the wrong type, both read as no title.
+	[TestCase("""{"summary":"Hola"}""")]
+	[TestCase("""{"summary":"Hola","title":null}""")]
+	[TestCase("""{"summary":"Hola","title":7}""")]
+	[TestCase("""{"summary":"Hola","title":{"a":1}}""")]
+	[TestCase("""{"summary":"Hola","title":["x"]}""")]
+	public void ParseDeck_ReadsNoTitle_WhenItIsMissingOrNotAString(string last)
+	{
+		var deck = AssistProtocol.ParseDeck($$"""{"version":1,"state":"waiting","unanswered":1,"last":{{last}}}""");
+
+		Assert.That(deck!.Last!.Title, Is.Null);
+		Assert.That(deck.Last.Summary, Is.EqualTo("Hola"));
+	}
+
+	[Test]
 	public void ReadEvents_YieldsEachEventNameOnItsBlankLine()
 	{
 		var names = AssistSse.ReadEvents(

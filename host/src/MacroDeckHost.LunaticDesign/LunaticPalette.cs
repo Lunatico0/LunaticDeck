@@ -49,6 +49,15 @@ public static class LunaticPalette
 	/// <summary>--offline-opacity: a widget whose server does not answer.</summary>
 	public const double OfflineOpacity = 0.6;
 
+	/// <summary>--radius-pill: fully rounded ends, in reference pixels; a shape clamps it to half its smaller side.</summary>
+	public const double RadiusPill = 999;
+
+	/// <summary>Token name to radius, for the drift test.</summary>
+	public static IReadOnlyDictionary<string, double> Radii { get; } = new Dictionary<string, double>
+	{
+		["--radius-pill"] = RadiusPill,
+	};
+
 	/// <summary>Token name to color, for the drift test.</summary>
 	public static IReadOnlyDictionary<string, string> Colors { get; } = new Dictionary<string, string>
 	{

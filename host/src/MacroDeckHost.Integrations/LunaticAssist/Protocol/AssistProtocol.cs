@@ -100,7 +100,8 @@ internal static class AssistProtocol
 			Text(last, "summary"),
 			Text(last, "content"),
 			suggestions,
-			timestamp);
+			timestamp,
+			Text(last, "title"));
 	}
 
 	private static string? Text(JsonElement element, string name)

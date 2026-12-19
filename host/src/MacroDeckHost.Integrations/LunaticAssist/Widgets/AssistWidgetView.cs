@@ -42,6 +42,9 @@ internal static class AssistWidgetView
 	private const double _buttonMinTextPx = 12;
 	private const int _autoFitMaxLines = 8;
 
+	// A quick reply wraps to two lines before it is clipped.
+	private const int ReplyMaxLines = 2;
+
 	private static readonly UiLength _smallAvatar = UiLength.Capped(0.5, 64);
 	private static readonly UiLength _avatar = UiLength.Capped(0.34, 44);
 	private static readonly UiLength _headerAvatar = UiLength.Capped(0.22, 32);
@@ -202,6 +205,22 @@ internal static class AssistWidgetView
 		return look.Label is { } label ? UiText.Of(label) : fallback;
 	}
 
+	// The text beside the icon: the Appearance label wins, then the conversation title, then the style's own text.
+	private static UiText Heading(UiState<AssistWidgetState> state, AssistWidgetLook look, Func<UiText> fallback)
+	{
+		return look.Label is { } label
+			? UiText.Of(label)
+			: UiText.Optional(() => state.Value.Title is { } title ? UiText.Of(title) : fallback());
+	}
+
+	// Bold for a conversation title; the text it replaces keeps the weight it had.
+	private static UiValue<string> HeadingWeight(UiState<AssistWidgetState> state, AssistWidgetLook look, string plain)
+	{
+		return look.Label is not null
+			? UiValue.Of(plain)
+			: UiValue.From(() => state.Value.Title is null ? plain : UiComponentTextWeights.Bold);
+	}
+
 	private static bool Legible(AssistWidgetLook look)
 	{
 		return look.Style != AssistWidgetStyle.Current;
@@ -328,10 +347,10 @@ internal static class AssistWidgetView
 						Styled(new UiTextRun
 						{
 							Key = "title",
-							Text = Named(look, Names.Name()),
+							Text = Heading(state, look, () => Names.Name()),
 							Size = Sz(_titleText, look),
 							MinSize = Sz(_minText, look),
-							Weight = UiComponentTextWeights.SemiBold,
+							Weight = HeadingWeight(state, look, UiComponentTextWeights.SemiBold),
 							Role = UiComponentTextRoles.Primary,
 							MaxLines = 1,
 							Fill = true
@@ -375,7 +394,7 @@ internal static class AssistWidgetView
 						}, look)
 					]
 				},
-				MessageText(state, 3, look, _text, _minText) with { Fill = true },
+				Middle(MessageText(state, 3, look, _text, _minText)),
 				Replies("replies", state, reply, () => Replies(Offered(state.Value), columns), look, _text, _minText)
 			]
 		};
@@ -412,9 +431,9 @@ internal static class AssistWidgetView
 						Styled(new UiTextRun
 						{
 							Key = "state",
-							Text = look.Label is { } label ? UiText.Of(label) : UiText.Optional(() => StateWord(state.Value)),
+							Text = Heading(state, look, () => StateWord(state.Value)),
 							Size = Sz(Fixed(_largeStateWordPx), look),
-							Weight = UiComponentTextWeights.SemiBold,
+							Weight = HeadingWeight(state, look, UiComponentTextWeights.SemiBold),
 							Role = UiComponentTextRoles.Primary,
 							MaxLines = 1,
 							Fill = true
@@ -427,7 +446,7 @@ internal static class AssistWidgetView
 						}
 					]
 				},
-				MessageText(state, 3, look, Fixed(_largeMessagePx), Fixed(_legibleTextPx)) with { Fill = true },
+				Middle(MessageText(state, 3, look, Fixed(_largeMessagePx), Fixed(_legibleTextPx))),
 				Replies("replies", state, reply, () => Offered(state.Value), look, Fixed(_legibleTextPx), Fixed(_buttonMinTextPx),
 					tall: true, more: true)
 			]
@@ -457,9 +476,29 @@ internal static class AssistWidgetView
 					Key = "top",
 					Direction = UiComponentDirections.Horizontal,
 					Align = UiComponentAlignments.Center,
-					Children = [Avatar(state, _avatar, icon, true, look)]
+					Gap = _gap,
+					Children =
+					[
+						Avatar(state, _avatar, icon, true, look),
+						new UiWhen
+						{
+							Key = "titleGate",
+							Condition = () => look.Label is not null || state.Value.Title is not null,
+							Content = () => Styled(new UiTextRun
+							{
+								Key = "title",
+								Text = Heading(state, look, () => UiText.Of(string.Empty)),
+								Size = Sz(_titleText, look),
+								MinSize = Sz(_minText, look),
+								Weight = UiComponentTextWeights.Bold,
+								Role = UiComponentTextRoles.Primary,
+								MaxLines = 1,
+								Fill = true
+							}, look)
+						}
+					]
 				},
-				Styled(new UiTextRun
+				Middle(Styled(new UiTextRun
 				{
 					Key = "message",
 					Text = UiText.Optional(() => Message(state.Value)),
@@ -467,12 +506,25 @@ internal static class AssistWidgetView
 					MinSize = Sz(Fixed(_legibleTextPx), look),
 					Role = UiComponentTextRoles.Primary,
 					Wrap = true,
-					MaxLines = _autoFitMaxLines,
-					Fill = true
-				}, look),
+					MaxLines = _autoFitMaxLines
+				}, look)),
 				Replies("replies", state, reply, () => Offered(state.Value), look, Fixed(_legibleTextPx), Fixed(_buttonMinTextPx),
 					tall: true, more: false)
 			]
+		};
+	}
+
+	// The web client sizes a text by its width only, so a Fill on a text never makes it taller and the rows below stay
+	// glued to it. A stack does take the height it is given: the message goes inside one that fills the free space
+	// between the header and the replies, which pushes the replies to the bottom edge of the tile.
+	private static UiStack Middle(UiElement message)
+	{
+		return new UiStack
+		{
+			Key = "middle",
+			Direction = UiComponentDirections.Vertical,
+			Fill = true,
+			Children = [message]
 		};
 	}
 
@@ -490,6 +542,7 @@ internal static class AssistWidgetView
 			Size = Sz(size, look),
 			MinSize = Sz(minSize, look),
 			Role = UiComponentTextRoles.Primary,
+			Wrap = true,
 			MaxLines = maxLines
 		}, look);
 	}
@@ -513,9 +566,7 @@ internal static class AssistWidgetView
 			{
 				Key = $"reply{slot}Gate",
 				Condition = () => offered().Count > slot,
-				Content = () => tall
-					? Tall($"reply{slot}Box", ReplyButton(slot, reply, offered, look, textSize, minTextSize), look)
-					: ReplyButton(slot, reply, offered, look, textSize, minTextSize)
+				Content = () => Pill($"reply{slot}", ReplyButton(slot, reply, offered, look, textSize, minTextSize), look)
 			})
 		];
 
@@ -525,7 +576,7 @@ internal static class AssistWidgetView
 			{
 				Key = "moreGate",
 				Condition = () => offered().Count > MaxReplies,
-				Content = () => Tall("moreBox", MoreButton(look, textSize, minTextSize), look)
+				Content = () => Pill("more", MoreButton(look, textSize, minTextSize), look)
 			});
 		}
 
@@ -538,15 +589,32 @@ internal static class AssistWidgetView
 		};
 	}
 
-	// The button as tall as the spec asks (40 px, grown with the text size), sharing the row with its neighbours.
-	private static UiModifier Tall(string key, UiElement button, AssistWidgetLook look)
+	// The reply as a pill: a brand-colored capsule behind a transparent button, so the touch, the focus and the press
+	// feedback stay the button's. A capsule rounds by half its own smaller side, so no radius is needed, but it also
+	// fills whatever box it is given: the box has a FIXED height (40 px, scaled with the text size), never a fill, or
+	// the capsule would stretch over the free space of a tall tile. Long labels shrink to their minimum size and then
+	// clip at two lines.
+	private static UiModifier Pill(string key, UiButton button, AssistWidgetLook look)
 	{
 		return new UiModifier
 		{
-			Key = key,
+			Key = $"{key}Box",
 			Fill = true,
 			Frame = new UiFrame { Height = Sz(Fixed(_buttonHeightPx), look) },
-			Child = button
+			Child = new UiLayer
+			{
+				Key = $"{key}Layer",
+				Children =
+				[
+					new UiShape
+					{
+						Key = $"{key}Pill",
+						Shape = UiComponentShapes.Capsule,
+						Color = UiValue.Of(LunaticPalette.Brand)
+					},
+					button
+				]
+			}
 		};
 	}
 
@@ -564,6 +632,7 @@ internal static class AssistWidgetView
 			Align = UiComponentAlignments.Center,
 			Justify = UiComponentJustify.Center,
 			Padding = _buttonPadding,
+			Background = "transparent",
 			Events =
 			[
 				UiEventHandler.On(UiComponentEvents.Press, _ => offered() is { } replies && replies.Count > slot
@@ -580,7 +649,9 @@ internal static class AssistWidgetView
 					MinSize = Sz(minTextSize, look),
 					Weight = UiComponentTextWeights.SemiBold,
 					Align = UiComponentAlignments.Center,
-					MaxLines = 1
+					Color = LunaticPalette.OnBrand,
+					Wrap = true,
+					MaxLines = ReplyMaxLines
 				}, look, ink: false)
 			]
 		};
@@ -595,6 +666,7 @@ internal static class AssistWidgetView
 			Align = UiComponentAlignments.Center,
 			Justify = UiComponentJustify.Center,
 			Padding = _buttonPadding,
+			Background = "transparent",
 			Children =
 			[
 				Styled(new UiTextRun
@@ -605,7 +677,9 @@ internal static class AssistWidgetView
 					MinSize = Sz(minTextSize, look),
 					Weight = UiComponentTextWeights.SemiBold,
 					Align = UiComponentAlignments.Center,
-					MaxLines = 1
+					Color = LunaticPalette.OnBrand,
+					Wrap = true,
+					MaxLines = ReplyMaxLines
 				}, look, ink: false)
 			]
 		};

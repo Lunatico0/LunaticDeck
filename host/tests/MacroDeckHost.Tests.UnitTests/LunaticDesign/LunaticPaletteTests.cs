@@ -59,6 +59,25 @@ public partial class LunaticPaletteTests
 	}
 
 	[Test]
+	public void EveryRadius_MatchesItsToken()
+	{
+		var tokens = ReadTokens();
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(LunaticPalette.Radii, Contains.Key("--radius-pill"));
+			foreach (var (token, value) in LunaticPalette.Radii)
+			{
+				Assert.That(tokens, Contains.Key(token), $"{token} is not in {TokensFile}");
+				if (tokens.TryGetValue(token, out var css))
+				{
+					Assert.That(value, Is.EqualTo(double.Parse(css.Replace("px", string.Empty), CultureInfo.InvariantCulture)), token);
+				}
+			}
+		});
+	}
+
+	[Test]
 	public void EveryConstant_IsListedWithItsToken()
 	{
 		var constants = typeof(LunaticPalette)
@@ -69,7 +88,8 @@ public partial class LunaticPaletteTests
 
 		Assert.That(constants,
 			Is.EquivalentTo(LunaticPalette.Colors.Values.Cast<object>().Concat(
-				LunaticPalette.Opacities.Values.Cast<object>())));
+				LunaticPalette.Opacities.Values.Cast<object>()).Concat(
+				LunaticPalette.Radii.Values.Cast<object>())));
 	}
 
 	[Test]

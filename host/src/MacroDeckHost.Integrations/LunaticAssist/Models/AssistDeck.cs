@@ -16,7 +16,8 @@ internal sealed record AssistLast(
 	string? Summary,
 	string? Content,
 	IReadOnlyList<string> Suggestions,
-	DateTimeOffset? Timestamp);
+	DateTimeOffset? Timestamp,
+	string? Title = null);
 
 // What GET /api/deck answers, already checked.
 internal sealed record AssistDeck(AssistState State, int Unanswered, AssistLast? Last)
