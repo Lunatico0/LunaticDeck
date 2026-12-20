@@ -58,6 +58,8 @@ A release should not be considered production-ready merely because an unsigned c
 
 Every signed package carries `host/install-manifest.json`: the version, commit, size and SHA-256 of each file it installs under `host/`, signed with the updater key into `install-manifest.json.sig`. On startup the bootstrapper checks the installation against it and tells the user when files are missing or do not match, which is what an interrupted update or antivirus software holding back files leaves behind. Builds without the updater key carry no manifest and skip the check; builds with it fail the check when the manifest itself is missing.
 
+For local development installs, an empty file named `.lunatic-dev-install` inside the installed `host/` folder (next to `install-manifest.json`) makes the bootstrapper skip the whole check and log that it did; it is created by hand, never staged or packaged (`stage-host.sh` starts from a clean publish folder and the manifest only lists what is staged), and without it the check stays strict.
+
 The manifest is written after the last step that changes the host files and before bundling, and every package is verified against it after bundling. The AppImage gets its own manifest, because linuxdeploy may patch the host's libraries. A failing verify step blocks the release on purpose: shipping it would show every user of that package a damaged-installation notice.
 
 - [`ci/scripts/make-install-manifest.mjs`](../../ci/scripts/make-install-manifest.mjs) - write, rewrite and verify.

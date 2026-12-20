@@ -19,6 +19,7 @@ use crate::logging;
 
 pub const MANIFEST_FILE: &str = "install-manifest.json";
 pub const SIGNATURE_FILE: &str = "install-manifest.json.sig";
+pub const DEV_MARKER_FILE: &str = ".lunatic-dev-install";
 const FORMAT_VERSION: u32 = 1;
 const MANIFEST_REQUIREMENT: &str = env!("MACRODECK_INSTALL_MANIFEST");
 const LOGGED_PATHS: usize = 20;
@@ -83,6 +84,7 @@ impl Damage {
 pub enum Verdict {
     NoManifest,
     Intact,
+    DevInstall,
     Damaged(Damage),
 }
 
@@ -125,7 +127,15 @@ pub fn signature_is_valid(data: &[u8], signature: &str, public_key: &str) -> boo
     key.verify(data, &signature, true).is_ok()
 }
 
+// Development installs are never packaged: the marker is created by hand next to the host files.
+pub fn dev_marker_present(host_dir: &Path) -> bool {
+    host_dir.join(DEV_MARKER_FILE).is_file()
+}
+
 pub fn stat_pass(host_dir: &Path, expected: &Expectations) -> StatPass {
+    if dev_marker_present(host_dir) {
+        return StatPass::Done(Verdict::DevInstall);
+    }
     let damaged = |damage| StatPass::Done(Verdict::Damaged(damage));
     let bytes = match fs::read(host_dir.join(MANIFEST_FILE)) {
         Ok(bytes) => bytes,
@@ -620,6 +630,9 @@ fn conclude(app: &AppHandle, verdict: Verdict, hashed: Option<(usize, usize)>) {
         Verdict::NoManifest => {
             logging::info("[integrity] no install manifest in this build; skipping the check")
         }
+        Verdict::DevInstall => logging::info(&format!(
+            "[integrity] skipped: development install marker {DEV_MARKER_FILE} found in the host directory; manifest, signature and version are not checked"
+        )),
         Verdict::Intact => {
             let (files, hashed) = hashed.unwrap_or_default();
             logging::info(&format!(
@@ -826,6 +839,44 @@ mod tests {
             missing: missing.iter().map(|path| path.to_string()).collect(),
             modified: modified.iter().map(|path| path.to_string()).collect(),
         })
+    }
+
+    #[test]
+    fn the_development_marker_is_a_file_named_exactly_that() {
+        let dir = installed_copy("marker");
+        assert!(!dev_marker_present(&dir));
+        fs::write(dir.join(".lunatic-dev-install"), "").unwrap();
+        assert!(dev_marker_present(&dir));
+    }
+
+    #[test]
+    fn a_directory_named_like_the_marker_does_not_count() {
+        let dir = installed_copy("marker-dir");
+        fs::create_dir_all(dir.join(".lunatic-dev-install")).unwrap();
+        assert!(!dev_marker_present(&dir));
+    }
+
+    #[test]
+    fn a_development_install_skips_the_check_and_never_reports_damage() {
+        let dir = installed_copy("dev-install");
+        fs::remove_file(dir.join(MANIFEST_FILE)).unwrap();
+        fs::remove_file(dir.join("wwwroot/admin/main.js")).unwrap();
+        assert_eq!(
+            check(&dir, &fixture_key(), VERSION, true),
+            Verdict::Damaged(Damage::ManifestMissing)
+        );
+        fs::write(dir.join(".lunatic-dev-install"), "").unwrap();
+        assert_eq!(
+            check(&dir, &fixture_key(), "9.9.9", true),
+            Verdict::DevInstall
+        );
+    }
+
+    #[test]
+    fn a_development_install_is_not_damage() {
+        let delivery = Delivery::default();
+        assert!(!delivery.try_start(true));
+        assert!(!matches!(Verdict::DevInstall, Verdict::Damaged(_)));
     }
 
     #[test]
