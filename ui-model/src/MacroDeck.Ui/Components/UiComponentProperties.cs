@@ -342,6 +342,11 @@ public static class UiComponentProperties
 	/// true; a reader that does not implement the key draws the button as it always did.</summary>
 	public const string Busy = "busy";
 
+	/// <summary>Whether a <see cref="UiTextRun" /> takes as many lines as its parent has room for, as a
+	/// boolean - see <see cref="UiTextRun.FillLines" />. Absent means the run is bounded by
+	/// <see cref="MaxLines" /> alone.</summary>
+	public const string FillLines = "fillLines";
+
 	/// <summary>The property keys this profile ships.</summary>
 	public static readonly IReadOnlyList<string> WellKnown =
 	[
@@ -352,6 +357,6 @@ public static class UiComponentProperties
 		Digits, Answer, Placeholder, Rotation, OriginX, OriginY, Shape, CornerRadius, StrokeColor,
 		StrokeWidth, Path, Icon, Columns, Rows, MinCellSize, ColumnSpan, RowSpan, StartAngle, EndAngle, On, Selected,
 		Modifiers, Frame, Clip, Mask, Variants, Spans, Overflow, Anchor, Stream, Shadow,
-		TrackColor, Tone, Busy
+		TrackColor, Tone, Busy, FillLines
 	];
 }

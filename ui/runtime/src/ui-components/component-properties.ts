@@ -79,6 +79,7 @@ export const UiComponentProperties = {
   TrackColor: 'trackColor',
   Tone: 'tone',
   Busy: 'busy',
+  FillLines: 'fillLines',
 } as const;
 
 export const UI_COMPONENT_PROPERTIES_WELL_KNOWN: readonly string[] =

@@ -23,6 +23,10 @@ export interface TextFit {
   apply(available: number): number | undefined;
 
   settled?(): void;
+
+  // Only a text that depends on the height of its parent (fill lines): the scope watches that parent too
+  // and settles again when this number moves, even though the text's own width did not.
+  room?(): number;
 }
 
 export interface MountedFit {
@@ -31,6 +35,7 @@ export interface MountedFit {
   signature: string;
   lastSize: number | undefined;
   lastWidth: number;
+  lastRoom: number | undefined;
   moved: boolean;
 }
 
@@ -248,8 +253,13 @@ export function createTextFitScope(): TextFitScope {
     for (let index = 0; index < fits.length; index++) {
       const entry = fits[index];
       const width = elementWidth(entry.element);
-      if (Math.abs(entry.lastWidth - width) < 1) continue;
+      const room = entry.fit.room?.();
+      const widthMoved = Math.abs(entry.lastWidth - width) >= 1;
+      const roomMoved = room !== entry.lastRoom
+        && (room === undefined || entry.lastRoom === undefined || Math.abs(entry.lastRoom - room) >= 1);
+      if (!widthMoved && !roomMoved) continue;
       entry.lastWidth = width;
+      entry.lastRoom = room;
       entry.moved = true;
       moved = true;
     }
@@ -264,6 +274,9 @@ export function createTextFitScope(): TextFitScope {
     if (at >= 0) fits.splice(at, 1);
     if (observer === null) return;
     observer.unobserve(entry.element);
+    if (entry.fit.room !== undefined && entry.element.parentElement !== null) {
+      observer.unobserve(entry.element.parentElement);
+    }
     // Nothing else ever calls disconnect, so the last fit leaving is what has to.
     if (fits.length === 0) {
       observer.disconnect();
@@ -280,13 +293,16 @@ export function createTextFitScope(): TextFitScope {
         }
         prior.fit = fit;
         prior.signature = signature;
+        // The room read here is what the next resize is compared with, once the fit knows its parent.
+        if (prior.lastRoom === undefined) prior.lastRoom = fit.room?.();
         return prior;
       }
       // A node rebuilt onto a fresh element re-enters as new, so the observer follows the element.
       if (prior !== null) dropEntry(prior);
 
       const entry: MountedFit = {
-        element, fit, signature, lastSize: undefined, lastWidth: elementWidth(element), moved: true,
+        element, fit, signature, lastSize: undefined, lastWidth: elementWidth(element), lastRoom: fit.room?.(),
+        moved: true,
       };
       fits.push(entry);
       dirty = true;
@@ -299,6 +315,8 @@ export function createTextFitScope(): TextFitScope {
       if (typeof ResizeObserver !== 'undefined') {
         if (observer === null) observer = new ResizeObserver(() => checkWidths());
         observer.observe(element);
+        // The height of the room belongs to the parent, which a resize of the tile moves on its own.
+        if (fit.room !== undefined && element.parentElement !== null) observer.observe(element.parentElement);
       }
       return entry;
     },

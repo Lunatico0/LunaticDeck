@@ -15,7 +15,7 @@ import { textFit } from '../render/text-fit';
 import { px } from './px.util';
 import { forgetTextSpans, paintTextSpans, textSpansSignature, UiTextSpanRun } from './text-spans';
 import { textOutlineFilterId } from './text-outline';
-import { hideClampOverflow } from './text-clamp';
+import { applyFillLines, hideClampOverflow } from './text-clamp';
 
 const MAX_OUTLINE_OF_BASIS = 0.1;
 
@@ -28,6 +28,8 @@ export function paintTextCommon<TState>(
 ): void {
   const element = ctx.element as HTMLElement;
   const maxLines = textMaxLines(node);
+  // Fill lines: as many lines as the box around the text has room for, measured on the client once it is laid out.
+  const fillLines = nodeBoolean(node, UiComponentProperties.FillLines) === true;
   const wraps = textWraps(node);
   const faceId = nodeString(node, UiComponentProperties.FontFace);
   const digits = textDigits(node);
@@ -41,7 +43,7 @@ export function paintTextCommon<TState>(
   const shadowOff = nodeBoolean(node, UiComponentProperties.Shadow) === false;
 
   ctx.setClassName(element, extraClass === null ? 'widget-text' : `widget-text ${extraClass}`);
-  ctx.setClass(element, 'widget-text-clamp', maxLines > 1);
+  ctx.setClass(element, 'widget-text-clamp', maxLines > 1 || fillLines);
   ctx.setClass(element, 'widget-text-tabular', digits !== null);
   ctx.setClass(element, 'widget-text-no-shadow', shadowOff);
   ctx.setClass(element, 'widget-text-outlined', outline !== null);
@@ -70,7 +72,8 @@ export function paintTextCommon<TState>(
   ctx.setStyle(element, 'white-space', wraps ? 'pre-wrap' : (maxLines <= 1 ? 'nowrap' : null));
   ctx.setStyle(element, 'overflow-wrap', wraps ? 'anywhere' : null);
   ctx.setStyle(element, 'text-overflow', !wraps && maxLines <= 1 ? 'ellipsis' : null);
-  ctx.setStyle(element, '-webkit-line-clamp', maxLines > 1 ? String(maxLines) : null);
+  // A fill-lines text gets its clamp from the settled fit, so this write stays null and never fights it.
+  ctx.setStyle(element, '-webkit-line-clamp', maxLines > 1 && !fillLines ? String(maxLines) : null);
   ctx.setStyle(element, 'min-width', digits === null ? null : `${digits}ch`);
 
   let content = text;
@@ -88,10 +91,13 @@ export function paintTextCommon<TState>(
   const minSize = resolveLength(nodeLength(node, UiComponentProperties.MinSize), ctx);
   const fontReady = faceId ? ctx.host.fontReady(faceId) : true;
   const font = faceId ? `${faceId}|${fontReady}` : `|${ctx.host.uiFontKey?.() ?? ''}`;
-  const fit = textFit(element, size, minSize);
-  fit.settled = () => hideClampOverflow(element, maxLines);
+  // A fill-lines text wraps and is cut by its room, so it keeps its declared size: the fit measures a whole
+  // line, and for a text that wraps that would shrink it to the minimum for no reason.
+  const fit = textFit(element, size, fillLines ? size : minSize);
+  if (fillLines) fit.room = () => element.parentElement?.clientHeight ?? 0;
+  fit.settled = () => hideClampOverflow(element, fillLines ? applyFillLines(element, maxLines) : maxLines);
   // Everything that moves a line break belongs here, since the clamp step only reruns when this changes.
-  const lines = `${maxLines}|${wraps}|${textFontWeight(node)}|${digits}|${outline}`;
+  const lines = `${maxLines}|${fillLines}|${wraps}|${textFontWeight(node)}|${digits}|${outline}`;
   ctx.keepFit(element, fit, `${size}|${minSize}|${lines}|${content}|${font}`);
 }
 

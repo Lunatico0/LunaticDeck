@@ -9,6 +9,49 @@ interface TextPosition {
   offset: number;
 }
 
+// Room measured in whole pixels can lose a fraction, which must not cost a line.
+const FILL_LINES_SLACK = 0.02;
+
+const NORMAL_LINE_HEIGHT = 1.2;
+
+// Whole lines that fit in the room, never fewer than one; null where either number is unusable.
+export function fillLineCount(roomPx: number, pitchPx: number): number | null {
+  if (!Number.isFinite(roomPx) || !Number.isFinite(pitchPx) || pitchPx <= 0) return null;
+  return Math.max(1, Math.floor(roomPx / pitchPx + FILL_LINES_SLACK));
+}
+
+// The height the message may use: its parent's content box, in layout pixels (never a painted rect, which a
+// tile's scale or a rotated ancestor would distort). Null when the parent has no height of its own yet.
+export function fillRoomPx(element: HTMLElement): number | null {
+  const parent = element.parentElement;
+  const view = element.ownerDocument.defaultView;
+  if (parent === null || view === null || parent.clientHeight <= 0) return null;
+  const style = view.getComputedStyle(parent);
+  const padding = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
+  return Math.max(0, parent.clientHeight - padding);
+}
+
+function linePitchPx(element: HTMLElement): number | null {
+  const view = element.ownerDocument.defaultView;
+  if (view === null) return null;
+  const style = view.getComputedStyle(element);
+  const pitch = parseFloat(style.lineHeight);
+  if (Number.isFinite(pitch)) return pitch;
+  const size = parseFloat(style.fontSize);
+  return Number.isFinite(size) ? size * NORMAL_LINE_HEIGHT : null;
+}
+
+// Written straight to the element, not through the scoped setStyle: this runs after the fit has settled, and
+// the paint keeps that helper's cache at null for a fill-lines text, so nothing here is ever undone by it.
+// Returns the line count it set, which is the backup limit where the room cannot be measured.
+export function applyFillLines(element: HTMLElement, backupLines: number): number {
+  const room = fillRoomPx(element);
+  const pitch = linePitchPx(element);
+  const lines = (room === null || pitch === null ? null : fillLineCount(room, pitch)) ?? backupLines;
+  element.style.setProperty('-webkit-line-clamp', String(lines));
+  return lines;
+}
+
 function textNodes(element: HTMLElement): Text[] {
   const nodes: Text[] = [];
   const walker = element.ownerDocument.createTreeWalker(element, NodeFilter.SHOW_TEXT);

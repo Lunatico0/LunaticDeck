@@ -268,6 +268,20 @@ public sealed record UiTextRun : UiComponentLeaf
 	/// <c>false</c> draws none. A reader that does not know the key keeps its default.</summary>
 	public UiValue<bool> Shadow { get; init; }
 
+	/// <summary>
+	/// Whether the run takes as many lines as the box around it has room for, clipping with an ellipsis where
+	/// the room ends. Absent or <c>false</c> bounds the run by <see cref="MaxLines" /> alone, as before.
+	///
+	/// <para>
+	/// The room is the height of the run's parent: a reader counts how many lines of the run's own line height
+	/// fit there, never fewer than one, and recounts when the parent or the content changes size. A producer
+	/// puts the run alone in a stack that fills the free space, so the rows beside that stack are already
+	/// excluded from the room. Keep <see cref="MaxLines" /> as a generous fallback: a reader that does not
+	/// know the key bounds the run by it.
+	/// </para>
+	/// </summary>
+	public UiValue<bool> FillLines { get; init; }
+
 	/// <summary>The colour of an outline drawn around the glyphs, as <c>#rrggbb</c>. Drawn only together
 	/// with a positive <see cref="StrokeWidth" />. A reader that does not know the key draws no outline.</summary>
 	public UiValue<string> StrokeColor { get; init; }
@@ -299,6 +313,7 @@ public sealed record UiTextRun : UiComponentLeaf
 		properties.Set(UiComponentProperties.Digits, Digits);
 		properties.Set(UiComponentProperties.Spans, Spans);
 		properties.Set(UiComponentProperties.Shadow, Shadow);
+		properties.Set(UiComponentProperties.FillLines, FillLines);
 		properties.Set(UiComponentProperties.StrokeColor, StrokeColor);
 		properties.Set(UiComponentProperties.StrokeWidth, StrokeWidth.Value);
 	}

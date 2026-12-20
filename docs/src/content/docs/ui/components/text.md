@@ -152,6 +152,7 @@ A localization reference resolves in each reader's own active language.
 | `Color` (`color`) | `#rrggbb` or `#rrggbbaa` | `Role` decides | A literal colour that overrides `Role`. The alpha pair makes it translucent over whatever is behind the run. |
 | `Align` (`align`) | `UiComponentAlignments`: `start`, `center`, `end`, `stretch`, `baseline` | `start` | Alignment within the run's own box. |
 | `MaxLines` (`maxLines`) | `int` | One; no limit when `Wrap` is true | How many lines the run may occupy before it ellipsizes. |
+| `FillLines` (`fillLines`) | `bool` | `false` | Use as many lines as the box around the run has room for, measured by the client once laid out, and ellipsize after the last one. The run keeps its declared size. `MaxLines` is the fallback where the client cannot measure. |
 | `Wrap` (`wrap`) | `bool` | One line, ellipsized | Whether the run may break across lines at all. |
 | `FontFace` (`fontFace`) | Font catalogue identifier | The reader's default face | The typeface, from Macro Deck's font catalogue. |
 | `Digits` (`digits`) | `double`, digit widths | Exactly as wide as the content | How many digit widths the run reserves. |

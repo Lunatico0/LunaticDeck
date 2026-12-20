@@ -65,8 +65,10 @@ public class UiComponentVocabularyTests
 		"endAngle",
 		"on", "selected",
 		"modifiers", "frame", "clip", "mask", "variants", "spans", "overflow", "anchor", "stream", "shadow",
-		"trackColor", "tone", "busy"
+		"trackColor", "tone", "busy", "fillLines"
 	];
+
+	private static readonly string[] _plainWrappedTextKeys = ["text", "maxLines", "wrap"];
 
 	private static readonly string[] _expectedIconsVersion1 =
 	[
@@ -435,6 +437,7 @@ public class UiComponentVocabularyTests
 					Color = "#f0f0f0",
 					Align = UiComponentAlignments.Center,
 					MaxLines = 2,
+					FillLines = true,
 					Wrap = true,
 					FontFace = "app.macro-deck.font.condensed",
 					Shadow = false,
@@ -1128,6 +1131,32 @@ public class UiComponentVocabularyTests
 			Assert.That(styled.Properties["shadow"].GetBoolean(), Is.False);
 			Assert.That(styled.Properties["strokeColor"].GetString(), Is.EqualTo("#112233"));
 			Assert.That(styled.Properties["strokeWidth"].GetRawText(), Is.EqualTo("""{"basis":0.02}"""));
+		});
+	}
+
+	[Test]
+	public void Text_fill_lines_reaches_the_wire_only_when_declared()
+	{
+		var tree = UiViewBuilder.Build(WidgetSurface(),
+			new UiStack
+			{
+				Key = "root",
+				Children =
+				[
+					new UiTextRun { Key = "plain", Text = "a", Wrap = true, MaxLines = 3 },
+					new UiTextRun { Key = "filled", Text = "b", Wrap = true, MaxLines = 8, FillLines = true }
+				]
+			});
+
+		var plain = tree.Root.Children[0];
+		var filled = tree.Root.Children[1];
+
+		Assert.Multiple(() =>
+		{
+			Assert.That(plain.Properties.ContainsKey("fillLines"), Is.False, "absent keeps today's wire bytes");
+			Assert.That(plain.Properties.Keys, Is.EquivalentTo(_plainWrappedTextKeys));
+			Assert.That(filled.Properties["fillLines"].GetBoolean(), Is.True);
+			Assert.That(filled.Properties["maxLines"].GetInt32(), Is.EqualTo(8));
 		});
 	}
 
