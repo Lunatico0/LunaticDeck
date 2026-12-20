@@ -10,6 +10,7 @@ internal static class AssistProtocol
 {
 	public const int Version = 1;
 	public const int MaxSuggestions = 3;
+	public const int MaxRecent = 5;
 
 	public static AssistDeck? ParseDeck(string json)
 	{
@@ -50,7 +51,40 @@ internal static class AssistProtocol
 			? ReadLast(element)
 			: null;
 
-		return new AssistDeck(state, unanswered, last);
+		return new AssistDeck(state, unanswered, last, ReadRecent(root));
+	}
+
+	// "recent" is optional and read the tolerant way: anything that is not an array of message objects with
+	// something to show is skipped, and null means the widget falls back to "last".
+	private static List<AssistLast>? ReadRecent(JsonElement root)
+	{
+		if (!root.TryGetProperty("recent", out var list) || list.ValueKind != JsonValueKind.Array)
+		{
+			return null;
+		}
+
+		List<AssistLast> messages = [];
+		foreach (var item in list.EnumerateArray())
+		{
+			if (messages.Count == MaxRecent)
+			{
+				break;
+			}
+
+			if (item.ValueKind == JsonValueKind.Object && ReadLast(item) is { } message && HasContent(message))
+			{
+				messages.Add(message);
+			}
+		}
+
+		return messages.Count > 0 ? messages : null;
+	}
+
+	private static bool HasContent(AssistLast message)
+	{
+		return !string.IsNullOrEmpty(message.ConversationId)
+			|| !string.IsNullOrEmpty(message.Summary)
+			|| !string.IsNullOrEmpty(message.Content);
 	}
 
 	private static AssistState? ReadState(JsonElement root)

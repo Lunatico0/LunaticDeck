@@ -24818,6 +24818,9 @@ This portable copy does not update itself. Download the portable ZIP from the Lu
   <data name="Integrations.LunaticAssist.Widget.MoreReplies" xml:space="preserve">
     <value>...</value>
   </data>
+  <data name="Integrations.LunaticAssist.Widget.MessagePosition" xml:space="preserve">
+    <value>Message {position} of {total}</value>
+  </data>
   <data name="Integrations.LunaticAssist.Widget.Config.Style" xml:space="preserve">
     <value>Text style</value>
   </data>

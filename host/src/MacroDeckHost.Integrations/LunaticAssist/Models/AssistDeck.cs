@@ -19,8 +19,17 @@ internal sealed record AssistLast(
 	DateTimeOffset? Timestamp,
 	string? Title = null);
 
-// What GET /api/deck answers, already checked.
-internal sealed record AssistDeck(AssistState State, int Unanswered, AssistLast? Last)
+// What GET /api/deck answers, already checked. Recent holds up to five incoming messages, newest first, when the
+// server sends them; null when it does not.
+internal sealed record AssistDeck(
+	AssistState State,
+	int Unanswered,
+	AssistLast? Last,
+	IReadOnlyList<AssistLast>? Recent = null)
 {
 	public static readonly AssistDeck Off = new(AssistState.Off, 0, null);
+
+	// What the widget can page through: Recent, or just Last when the server sends no usable Recent.
+	public IReadOnlyList<AssistLast> Messages
+		=> Recent is { Count: > 0 } ? Recent : Last is { } last ? [last] : [];
 }

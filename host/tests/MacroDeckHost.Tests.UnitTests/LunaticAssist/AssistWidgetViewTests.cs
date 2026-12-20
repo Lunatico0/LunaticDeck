@@ -50,14 +50,14 @@ internal sealed class AssistWidgetViewTests
 	}
 
 	[Test]
-	public void Wide_ShowsTheSummaryInTwoLines_AndOnlyTheFirstReply()
+	public void Wide_ShowsTheSummaryInTheRoomItHas_AndOnlyTheFirstReply()
 	{
 		var host = Render(Waiting(1, "Revisá el PR", "Sí", "No"), 2, 1);
 
 		var summary = host.ByText("Revisá el PR").Single();
 		Assert.Multiple(() =>
 		{
-			Assert.That(summary.Number("maxLines"), Is.EqualTo(2));
+			Assert.That(summary.Flag("fillLines"), Is.True, "as many lines as fit, clipped where the room ends");
 			Assert.That(host.ByText("1"), Is.Not.Empty, "badge count");
 			Assert.That(Buttons(host), Is.EqualTo(new[] { "Sí" }));
 		});

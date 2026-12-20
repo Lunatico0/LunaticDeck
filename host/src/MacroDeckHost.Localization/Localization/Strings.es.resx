@@ -24788,6 +24788,9 @@ Esta copia portátil no se actualiza sola. Descarga el ZIP portátil desde el si
   <data name="Integrations.LunaticAssist.Widget.MoreReplies" xml:space="preserve">
     <value>...</value>
   </data>
+  <data name="Integrations.LunaticAssist.Widget.MessagePosition" xml:space="preserve">
+    <value>Mensaje {position} de {total}</value>
+  </data>
   <data name="Integrations.LunaticAssist.Widget.Config.Style" xml:space="preserve">
     <value>Estilo del texto</value>
   </data>

@@ -176,7 +176,8 @@ internal sealed class AssistWidgetStyleTests
 		Assert.Multiple(() =>
 		{
 			Assert.That(Px(message, "size"), Is.EqualTo(20).Within(1e-9));
-			Assert.That(message.Number("maxLines"), Is.EqualTo(3));
+			Assert.That(message.Number("maxLines"), Is.GreaterThanOrEqualTo(8), "only a fallback now");
+			Assert.That(message.Flag("fillLines"), Is.True, "as many lines as the box around it has room for");
 		});
 	}
 
@@ -274,7 +275,8 @@ internal sealed class AssistWidgetStyleTests
 			Assert.That(Px(message, "size"), Is.EqualTo(32).Within(1e-9), "grows up to");
 			Assert.That(Px(message, "minSize"), Is.EqualTo(16).Within(1e-9), "shrinks down to");
 			Assert.That(message.Flag("wrap"), Is.True, "a long question wraps instead of ellipsizing at one line");
-			Assert.That(message.Number("maxLines"), Is.GreaterThan(3));
+			Assert.That(message.Flag("fillLines"), Is.True);
+			Assert.That(message.Number("maxLines"), Is.GreaterThan(3), "the fallback for a client that ignores fillLines");
 			Assert.That(host.ByType(UiComponents.Text).Where(node => node.Id.EndsWith(".state", StringComparison.Ordinal)), Is.Empty,
 				"no state word: the avatar glyph carries the state");
 		});

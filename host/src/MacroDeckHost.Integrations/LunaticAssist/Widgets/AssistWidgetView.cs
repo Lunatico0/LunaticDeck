@@ -6,6 +6,7 @@ using MacroDeck.Ui.Runtime;
 using MacroDeck.Ui.Widgets;
 using MacroDeckHost.Integrations.Ui;
 using MacroDeckHost.Integrations.LunaticAssist.Models;
+using MacroDeckHost.Integrations.LunaticAssist.Protocol;
 using MacroDeckHost.LunaticDesign;
 using Errors = MacroDeckHost.Localization.AppStrings.Integrations.LunaticAssist.Errors;
 using Names = MacroDeckHost.Localization.AppStrings.Integrations.LunaticAssist;
@@ -40,7 +41,10 @@ internal static class AssistWidgetView
 	private const double _autoFitMaxPx = 32;
 	private const double _buttonHeightPx = 40;
 	private const double _buttonMinTextPx = 12;
-	private const int _autoFitMaxLines = 8;
+
+	// Only a fallback: the message asks for as many lines as its box has room for (FillLines), and a client that does
+	// not know that bounds it by this instead.
+	private const int _messageBackupLines = 8;
 
 	// A quick reply wraps to two lines before it is clipped.
 	private const int ReplyMaxLines = 2;
@@ -63,6 +67,10 @@ internal static class AssistWidgetView
 	private static readonly UiLength _gap = UiLength.Capped(0.04, 5);
 	private static readonly UiLength _buttonPadding = UiLength.Capped(0.04, 5);
 	private static readonly UiSize _stateIcon = UiSize.Capped(0.12, 14);
+	// The position dots: the one on is bigger than the rest (and teal), so it reads without its color (rule 9).
+	private static readonly UiLength _dotOn = Fixed(8);
+	private static readonly UiLength _dotOff = Fixed(5);
+	private static readonly UiLength _dotGap = Fixed(4);
 	private static readonly UiSize _ring =UiSize.Capped(3d / UiLength.Cell, 3);
 
 	public static UiElement Build(
@@ -70,7 +78,8 @@ internal static class AssistWidgetView
 		Func<string, UiEventOutcome> reply,
 		int cornerRadius = UiWidgetSafeArea.DefaultCornerRadius,
 		UiState<UiResource?>? icon = null,
-		AssistWidgetLook? look = null)
+		AssistWidgetLook? look = null,
+		Func<int, UiEventOutcome>? move = null)
 	{
 		ArgumentNullException.ThrowIfNull(state);
 		ArgumentNullException.ThrowIfNull(reply);
@@ -87,17 +96,17 @@ internal static class AssistWidgetView
 			[
 				new UiResponsiveVariant
 				{
-					MinWidth = 3.5, MinHeight = 1.5, Content = Large("large4", state, reply, padding, 4, iconState, style)
+					MinWidth = 3.5, MinHeight = 1.5, Content = Swipeable("large4Swipe", Large("large4", state, reply, padding, 4, iconState, style), move)
 				},
 				new UiResponsiveVariant
 				{
-					MinWidth = 2.5, MinHeight = 1.5, Content = Large("large3", state, reply, padding, 3, iconState, style)
+					MinWidth = 2.5, MinHeight = 1.5, Content = Swipeable("large3Swipe", Large("large3", state, reply, padding, 3, iconState, style), move)
 				},
 				new UiResponsiveVariant
 				{
-					MinWidth = 1.5, MinHeight = 1.5, Content = Large("large2", state, reply, padding, 2, iconState, style)
+					MinWidth = 1.5, MinHeight = 1.5, Content = Swipeable("large2Swipe", Large("large2", state, reply, padding, 2, iconState, style), move)
 				},
-				new UiResponsiveVariant { MinWidth = 1.5, Content = Wide(state, reply, padding, iconState, style) }
+				new UiResponsiveVariant { MinWidth = 1.5, Content = Swipeable("wideSwipe", Wide(state, reply, padding, iconState, style), move) }
 			]
 		};
 
@@ -118,6 +127,36 @@ internal static class AssistWidgetView
 					]
 				}
 				: layout
+		};
+	}
+
+	// A flick across the tile pages between the last messages: left goes to an older one, right back. Only the sizes
+	// that show a message listen: a node that listens to a gesture owns the pointer, and the 1x1 must keep the tile's
+	// own click action (go to a folder, run something).
+	private static UiElement Swipeable(string key, UiElement content, Func<int, UiEventOutcome>? move)
+	{
+		return move is null
+			? content
+			: new UiModifier
+			{
+				Key = key,
+				Events = [UiEventHandler.On(UiComponentEvents.Swipe, data => Swiped(data, move))],
+				Child = content
+			};
+	}
+
+	private static UiEventOutcome Swiped(UiEventData data, Func<int, UiEventOutcome> move)
+	{
+		if (!data.TryGetString(out var direction))
+		{
+			return UiEventOutcome.Rejected("A swipe carries its direction.");
+		}
+
+		return direction switch
+		{
+			"left" => move(1),
+			"right" => move(-1),
+			_ => UiEventOutcome.Accepted
 		};
 	}
 
@@ -293,7 +332,8 @@ internal static class AssistWidgetView
 					Fill = true,
 					Children =
 					[
-						MessageText(state, 2, look, text, minText),
+						Middle(MessageText(state, look, text, minText), UiComponentJustify.Center),
+						Position(state),
 						Replies("replies", state, reply, () => Offered(state.Value).Take(1).ToList(), look, text, minText)
 					]
 				}
@@ -394,7 +434,8 @@ internal static class AssistWidgetView
 						}, look)
 					]
 				},
-				Middle(MessageText(state, 3, look, _text, _minText)),
+				Middle(MessageText(state, look, _text, _minText)),
+				Position(state),
 				Replies("replies", state, reply, () => Replies(Offered(state.Value), columns), look, _text, _minText)
 			]
 		};
@@ -446,7 +487,8 @@ internal static class AssistWidgetView
 						}
 					]
 				},
-				Middle(MessageText(state, 3, look, Fixed(_largeMessagePx), Fixed(_legibleTextPx))),
+				Middle(MessageText(state, look, Fixed(_largeMessagePx), Fixed(_legibleTextPx))),
+				Position(state),
 				Replies("replies", state, reply, () => Offered(state.Value), look, Fixed(_legibleTextPx), Fixed(_buttonMinTextPx),
 					tall: true, more: true)
 			]
@@ -506,8 +548,10 @@ internal static class AssistWidgetView
 					MinSize = Sz(Fixed(_legibleTextPx), look),
 					Role = UiComponentTextRoles.Primary,
 					Wrap = true,
-					MaxLines = _autoFitMaxLines
+					MaxLines = _messageBackupLines,
+					FillLines = true
 				}, look)),
+				Position(state),
 				Replies("replies", state, reply, () => Offered(state.Value), look, Fixed(_legibleTextPx), Fixed(_buttonMinTextPx),
 					tall: true, more: false)
 			]
@@ -517,20 +561,75 @@ internal static class AssistWidgetView
 	// The web client sizes a text by its width only, so a Fill on a text never makes it taller and the rows below stay
 	// glued to it. A stack does take the height it is given: the message goes inside one that fills the free space
 	// between the header and the replies, which pushes the replies to the bottom edge of the tile.
-	private static UiStack Middle(UiElement message)
+	private static UiStack Middle(UiElement message, string? justify = null)
 	{
 		return new UiStack
 		{
 			Key = "middle",
 			Direction = UiComponentDirections.Vertical,
+			Justify = justify is null ? default : UiValue.Of(justify),
 			Fill = true,
 			Children = [message]
 		};
 	}
 
+	// One dot per message, the visible one bigger, centered between the message and the replies. Nothing is drawn
+	// for a single message. The row has a fixed height so it never pushes the text or the replies when it appears.
+	private static UiWhen Position(UiState<AssistWidgetState> state)
+	{
+		return new UiWhen
+		{
+			Key = "positionGate",
+			Condition = () => state.Value.ShowsPosition,
+			Content = () => new UiModifier
+			{
+				Key = "position",
+				Frame = new UiFrame { Height = _dotOn },
+				AccessibilityLabel = UiText.Optional(() => Strings.MessagePosition(
+					(state.Value.Index + 1).ToString(CultureInfo.InvariantCulture),
+					state.Value.Count.ToString(CultureInfo.InvariantCulture))),
+				Child = new UiStack
+				{
+					Key = "positionDots",
+					Direction = UiComponentDirections.Horizontal,
+					Align = UiComponentAlignments.Center,
+					Justify = UiComponentJustify.Center,
+					Gap = _dotGap,
+					Children =
+					[
+						.. Enumerable.Range(0, AssistProtocol.MaxRecent).SelectMany(slot => new UiElement[]
+						{
+							new UiWhen
+							{
+								Key = $"dot{slot}OnGate",
+								Condition = () => state.Value.Count > slot && state.Value.Index == slot,
+								Content = () => PositionDot($"dot{slot}On", _dotOn, LunaticPalette.Brand)
+							},
+							new UiWhen
+							{
+								Key = $"dot{slot}OffGate",
+								Condition = () => state.Value.Count > slot && state.Value.Index != slot,
+								Content = () => PositionDot($"dot{slot}Off", _dotOff, LunaticPalette.InkMuted)
+							}
+						})
+					]
+				}
+			}
+		};
+	}
+
+	private static UiModifier PositionDot(string key, UiLength size, string color)
+	{
+		return new UiModifier
+		{
+			Key = $"{key}Frame",
+			Frame = new UiFrame { Width = size, Height = size },
+			Child = new UiShape { Key = key, Shape = UiComponentShapes.Circle, Color = UiValue.Of(color) }
+		};
+	}
+
 	private static UiTextRun MessageText(
 		UiState<AssistWidgetState> state,
-		int maxLines,
 		AssistWidgetLook look,
 		UiLength size,
 		UiLength minSize)
@@ -543,7 +642,8 @@ internal static class AssistWidgetView
 			MinSize = Sz(minSize, look),
 			Role = UiComponentTextRoles.Primary,
 			Wrap = true,
-			MaxLines = maxLines
+			MaxLines = _messageBackupLines,
+			FillLines = true
 		}, look);
 	}
 

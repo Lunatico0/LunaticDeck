@@ -124,6 +124,51 @@ internal sealed class AssistWidgetLayoutTests
 		});
 	}
 
+	// ---- the message fills its room ---------------------------------------------------------------------------
+
+	// The web client counts how many lines fit in the box around the message and clips there with an ellipsis, so the
+	// message asks for that instead of a fixed number of lines. The fixed number stays only as a fallback for a client
+	// that does not know the property.
+	[TestCase("current", 2, 1)]
+	[TestCase("current", 2, 2)]
+	[TestCase("current", 4, 2)]
+	[TestCase("largeText", 2, 2)]
+	[TestCase("largeText", 3, 2)]
+	[TestCase("largeText", 4, 4)]
+	[TestCase("autoFit", 2, 2)]
+	[TestCase("autoFit", 4, 2)]
+	public void TheMessage_AsksToFillTheRoomOfItsBox_WithAndWithoutRepliesAndDots(string style, int columns, int rows)
+	{
+		foreach (var deck in new[]
+		{
+			Waiting(Title, "Sí", "No"),
+			Waiting(Title),
+			new AssistDeck(AssistState.Waiting, 1, new AssistLast("c-1", Summary, Summary, [], null, Title),
+				[Recent("c-1", Summary, "Sí"), Recent("c-2", "otro", "No")])
+		})
+		{
+			var host = Render(deck, columns, rows, style);
+
+			var message = host.ByType(UiComponents.Text).Single(node => node.Id.EndsWith(".message", StringComparison.Ordinal));
+			Assert.Multiple(() =>
+			{
+				Assert.That(message.Property("fillLines")?.GetRawText(), Is.EqualTo("true"), $"{style} {columns}x{rows}");
+				Assert.That(message.Parent!.Flag("fill"), Is.True, "the box around it takes the space between the header and the rows below");
+				Assert.That(message.Parent!.Children, Has.Count.EqualTo(1));
+				Assert.That(message.Number("maxLines"), Is.GreaterThanOrEqualTo(8), "a high fallback, not the count of lines");
+			});
+		}
+	}
+
+	[Test]
+	public void OnlyTheMessage_AsksToFillTheRoom()
+	{
+		var host = Render(Waiting(Title, "Sí", "No"), 4, 2, "current");
+
+		var others = host.ByType(UiComponents.Text).Where(node => !node.Id.EndsWith(".message", StringComparison.Ordinal));
+		Assert.That(others.Select(node => node.HasProperty("fillLines")), Has.All.False);
+	}
+
 	// ---- the pill buttons -------------------------------------------------------------------------------------
 
 	[TestCase("current", 2, 2)]
@@ -235,6 +280,11 @@ internal sealed class AssistWidgetLayoutTests
 			new UiSurface { Kind = UiSurfaceKinds.Widget, SessionMode = UiSessionModes.Shared });
 		host.SetBox(columns, rows);
 		return host;
+	}
+
+	private static AssistLast Recent(string id, string summary, string suggestion)
+	{
+		return new AssistLast(id, summary, summary, [suggestion], null, Title);
 	}
 
 	private static AssistDeck Waiting(string? title, params string[] suggestions)
